@@ -3,7 +3,7 @@
 A web page for trying every look without installing anything: mock X, YouTube, Instagram and Pinterest pages
 (plus both new tabs) that run the **real** look scripts and the activity tracker, straight from the source repos.
 
-- Top bar: pick the site, the look (Stars / Night Wind / Underwater / Off) and the tracker on or off.
+- Top bar: pick the site (or **Plain**: just the background, running the X version of each look, with one small heart for likes), the look (Stars / Night Wind / Underwater / Off) and the tracker on or off.
 - **Like** presses a real like button on the mock page (pointer + mouse + click events), so the scripts' own like
   detection sees it: the galaxy / swirl / bubbles react and the tracker counts. **Like ×5**, **Unlike**, keys L / U / R.
 - The cogs on the page are the scripts' own menus. Settings, presets and totals are saved in the playground's own

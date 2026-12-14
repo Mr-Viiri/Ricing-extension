@@ -62,6 +62,8 @@
     yt: { host: 'www.youtube.com', path: '/watch', search: '?v=pg-aurora01', title: 'YouTube' },
     ig: { host: 'www.instagram.com', path: '/', search: '', title: 'Instagram' },
     pn: { host: 'www.pinterest.com', path: '/', search: '', title: 'Pinterest' },
+    // an empty page with only the look on it (runs the X versions, the only site that has every look)
+    plain: { host: 'x.com', path: '/home', search: '', title: 'Plain', scripts: 'x' },
   };
   const parts = (location.hash.slice(1) || 'x-stars-1').split('-');
   const site = SITE_HOSTS[parts[0]] ? parts[0] : 'x';
@@ -641,6 +643,38 @@
     return { targets: () => Array.from(grid.querySelectorAll('.pn-save')).map((el) => ({ el, liked: el.classList.contains('pn-saved') })), more };
   }
 
+  // =====================================================================================
+  // Plain: nothing but the look's background, and one small heart so likes still work
+  // =====================================================================================
+  function buildPlain() {
+    css(`
+      html, body { background: #000; color: #e7e9ea; margin: 0; min-height: 100vh; font: 14px/1.3 system-ui, sans-serif; }
+      #react-root, #react-root > div, #react-root > div > div { background: #000; min-height: 100vh; }
+      .pl-like { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;
+        background: rgba(20,20,24,.55); border: 1px solid rgba(255,255,255,.12); color: #bbb; border-radius: 99px; padding: 8px 14px; cursor: pointer; }
+      .pl-like svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+      .pl-like[aria-pressed="true"] { color: #f91880; } .pl-like[aria-pressed="true"] svg { fill: #f91880; stroke: #f91880; }
+    `);
+    const holder = h('div', { role: 'group' });
+    document.body.append(h('div', { id: 'react-root' }, h('div', {}, h('div', {}, holder))));
+    let total = 0;
+    // an X style heart; after each press a fresh one takes its place, so you can like again and again
+    function fresh() {
+      holder.replaceChildren(h('button', { class: 'pl-like', 'aria-pressed': 'false', 'aria-label': total + ' Likes. Like' }, svg(ICON.heart), h('span', { text: String(total) })));
+    }
+    fresh();
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('.pl-like');
+      if (!b || b.getAttribute('aria-pressed') === 'true') return;
+      total++;
+      b.setAttribute('aria-pressed', 'true');
+      b.setAttribute('aria-label', total + ' Likes. Liked');
+      b.lastChild.textContent = String(total);
+      setTimeout(fresh, 900);
+    });
+    return { targets: () => Array.from(holder.querySelectorAll('.pl-like')).map((el) => ({ el, liked: el.getAttribute('aria-pressed') === 'true' })) };
+  }
+
   // ---------- Start: mock page, then the scripts in Tampermonkey's order ----------
   function start() {
     document.title = S.title;
@@ -651,12 +685,12 @@
       @keyframes pgtap { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
       a { color: inherit; text-decoration: none; }
     `);
-    site$ = { x: buildX, yt: buildYT, ig: buildIG, pn: buildPN }[site]();
+    site$ = { x: buildX, yt: buildYT, ig: buildIG, pn: buildPN, plain: buildPlain }[site]();
 
     const files = [];
     if (look === 'stars') files.push('sync-stars');
     if (look === 'wind') files.push('sync-wind');
-    if (look !== 'off') files.push(look + '-' + site);
+    if (look !== 'off') files.push(look + '-' + (S.scripts || site));
     const needsTracker = look === 'wind' || look === 'water';
     if (tracker || needsTracker) files.push('tracker');
     if (!tracker && needsTracker) css('#activity-tracker { display: none !important; }');
