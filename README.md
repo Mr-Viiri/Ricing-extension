@@ -1,5 +1,10 @@
 # Ricing (Firefox extension)
 
+> **The file to install or upload is [`dist/ricing-extension-1.0.0.zip`](dist/ricing-extension-1.0.0.zip)**
+> (open it, then the **Download raw file** button at the top right).
+> Don't use the green Code > Download ZIP button: that zip has everything inside an extra folder, so Firefox and
+> addons.mozilla.org say "manifest.json was not found".
+
 All the looks and the activity tracker in one Firefox add-on:
 
 - **YouTube, X, Instagram, Pinterest**: pick a look per site in the toolbar popup:
@@ -20,10 +25,9 @@ If you set up the old new tab with the `autoconfig` files in the Firefox folder,
 
 ## Try it (temporary, gone when Firefox closes)
 
-1. Download this repo: green **Code** button > **Download ZIP**, and unzip it.
-   (Or use `ricing-extension.zip` from the releases / the file Claude sent you.)
+1. Download [`dist/ricing-extension-1.0.0.zip`](dist/ricing-extension-1.0.0.zip) (Download raw file button).
 2. Open `about:debugging#/runtime/this-firefox` in Firefox.
-3. Click **Load Temporary Add-on...** and pick `extension/manifest.json` (or the zip itself).
+3. Click **Load Temporary Add-on...** and pick that zip (no need to unzip it).
 4. Click the add-on's icon in the toolbar (puzzle piece menu, pin it if you want) to choose the looks.
    After a change, reload the site's tab (the popup has a button for it).
 
@@ -31,15 +35,16 @@ If you set up the old new tab with the `autoconfig` files in the Firefox folder,
 
 Normal Firefox only keeps add-ons that Mozilla has signed. You can get your own copy signed without publishing it:
 
-1. Make a zip of the **contents** of the `extension` folder (manifest.json at the top of the zip),
-   or use the ready `ricing-extension.zip`.
+1. Download [`dist/ricing-extension-1.0.0.zip`](dist/ricing-extension-1.0.0.zip) (Download raw file button).
+   Upload this file as it is: not GitHub's Download ZIP, and don't unzip and re-zip it.
 2. Sign in at <https://addons.mozilla.org/developers/> (a free Firefox account).
 3. **Submit a New Add-on** > choose **On your own** (unlisted: nobody else can find it) > upload the zip.
 4. Answer the questions (no, it collects no data; source code: it's plain unminified JS, so nothing extra is needed).
    The automatic check usually signs it within minutes.
 5. Download the signed `.xpi` from the add-on's page and drag it into a Firefox window > **Add**.
 
-For an update later: bump `"version"` in `manifest.json`, zip again, and upload it as a **new version** of the
+For an update later: bump `"version"` in `manifest.json`, run `npm run zip` (makes `dist/ricing-extension-<version>.zip`),
+and upload that as a **new version** of the
 same add-on. Firefox won't update it by itself (unlisted add-ons only update automatically with an update server).
 
 Firefox Developer Edition or Nightly can also skip signing: `about:config` > `xpinstall.signatures.required` = false,

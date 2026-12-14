@@ -11,8 +11,10 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 - Bump `"version"` in `extension/manifest.json` on every change (the user re-signs it on AMO as unlisted).
 - `node --check` the JS, `npx web-ext lint -s extension` (0 errors/warnings), Playwright mock-page tests with a
   stubbed `browser` API (Claude has no Firefox here). No innerHTML, no secrets.
-- After a change, build `ricing-extension.zip` (`web-ext build -s extension`, not committed) and attach it to the
-  user (project files `ricing-extension/`).
+- After a change: `npm run zip` (lint + `dist/ricing-extension-<version>.zip`, manifest.json at the zip root),
+  delete the old zip in dist/, COMMIT the new one, update the version in README links, attach it to the user.
+  The user once uploaded GitHub's Download ZIP to AMO (nested folder, "manifest.json was not found"): always point
+  them to the dist zip.
 
 ## How it works
 

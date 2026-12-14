@@ -1,0 +1,9 @@
+{
+  "name": "ricing-extension",
+  "private": true,
+  "scripts": {
+    "lint": "web-ext lint -s extension",
+    "zip": "web-ext lint -s extension && web-ext build -s extension -a dist -o -n ricing-extension-{version}.zip"
+  },
+  "devDependencies": { "web-ext": "^10.0.0" }
+}
