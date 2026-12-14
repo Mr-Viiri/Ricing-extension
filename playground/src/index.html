@@ -71,7 +71,7 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
   const V = (window.PG_VERSIONS && window.PG_VERSIONS.scripts) || {};
   // a site offers each look whose script was built (Underwater started on X only), plus Off
   const built = (site) => ['stars', 'wind', 'water'].filter((l) => V[l + '-' + site] || !window.PG_VERSIONS);
-  const HAS = { x: [...built('x'), 'off'], yt: [...built('yt'), 'off'], ig: [...built('ig'), 'off'], pn: [...built('pn'), 'off'], nt: ['stars', 'wind'], plain: built('x') };
+  const HAS = { x: [...built('x'), 'off'], yt: [...built('yt'), 'off'], ig: [...built('ig'), 'off'], pn: [...built('pn'), 'off'], nt: ['stars', 'wind', ...(V['newtab-water'] ? ['water'] : [])], plain: built('x') };
   const KEY = 'pg.shell.v1';
   let st = { site: 'x', look: 'stars', tracker: true };
   try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
@@ -113,7 +113,7 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
     const info = $('info');
     info.replaceChildren();
     const add = (label, text) => { const s = document.createElement('span'); const b = document.createElement('b'); b.textContent = text; s.append(label + ' ', b); info.append(s); };
-    if (nt) add('Running', 'the ' + (st.look === 'stars' ? 'Stars' : 'Night Wind') + ' new tab page');
+    if (nt) add('Running', 'the ' + { stars: 'Stars', wind: 'Night Wind', water: 'Underwater' }[st.look] + ' new tab page');
     else {
       if (st.look !== 'off') add('Look', verLine(st.look + '-' + (st.site === 'plain' ? 'x' : st.site)));
       if (st.tracker || st.look === 'wind' || st.look === 'water') add('Tracker', verLine('tracker') + (st.tracker ? '' : ' (hidden: this look reacts to its likes)'));

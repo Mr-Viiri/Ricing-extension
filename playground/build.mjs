@@ -27,7 +27,7 @@ const SCRIPTS = {
   'wind-ig': 'wind-water-userscripts/scripts/instagram-night-wind.user.js',
   'wind-pn': 'wind-water-userscripts/scripts/pinterest-night-wind.user.js',
   'water-x': 'water-userscripts/scripts/x-underwater.user.js',
-  // not there yet: taken in automatically once they exist (the switcher only offers looks that were built)
+  // optional: the switcher only offers looks that were built
   'water-yt': 'water-userscripts/scripts/youtube-underwater.user.js',
   'water-ig': 'water-userscripts/scripts/instagram-underwater.user.js',
   'water-pn': 'water-userscripts/scripts/pinterest-underwater.user.js',
@@ -38,6 +38,7 @@ const SCRIPTS = {
 const NEWTABS = {
   'newtab-stars': 'star-userscripts/firefox-newtab/newtab.html',
   'newtab-wind': 'wind-water-userscripts/firefox-newtab/newtab.html',
+  'newtab-water': 'water-userscripts/firefox-newtab/newtab.html',
 };
 
 fs.rmSync(out, { recursive: true, force: true });
@@ -67,6 +68,7 @@ for (const [id, from] of Object.entries(SCRIPTS)) {
 // The new tab pages are whole pages: copied as they are, except that opening a site tells the playground instead
 // (the playground can't leave its own page).
 for (const [id, from] of Object.entries(NEWTABS)) {
+  if (!fs.existsSync(path.join(src, from))) { console.warn('note: no ' + from + ', skipped'); continue; }
   let html = fs.readFileSync(path.join(src, from), 'utf8');
   const before = html;
   html = html.replace(/function go\(url\) \{ location\.href = url; \}/,
