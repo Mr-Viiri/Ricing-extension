@@ -68,8 +68,10 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
   const SITES = [['x', 'X'], ['yt', 'YouTube'], ['ig', 'Instagram'], ['pn', 'Pinterest'], ['nt', 'New tab'], ['plain', 'Plain']];
   const LOOKS = [['stars', 'Stars'], ['wind', 'Night Wind'], ['water', 'Underwater'], ['off', 'Off']];
   // which looks exist where (same as the extension: Underwater is X only, the new tab has Stars and Night Wind)
-  const HAS = { x: ['stars', 'wind', 'water', 'off'], yt: ['stars', 'wind', 'off'], ig: ['stars', 'wind', 'off'], pn: ['stars', 'wind', 'off'], nt: ['stars', 'wind'], plain: ['stars', 'wind', 'water'] };
   const V = (window.PG_VERSIONS && window.PG_VERSIONS.scripts) || {};
+  // a site offers each look whose script was built (Underwater started on X only), plus Off
+  const built = (site) => ['stars', 'wind', 'water'].filter((l) => V[l + '-' + site] || !window.PG_VERSIONS);
+  const HAS = { x: [...built('x'), 'off'], yt: [...built('yt'), 'off'], ig: [...built('ig'), 'off'], pn: [...built('pn'), 'off'], nt: ['stars', 'wind'], plain: built('x') };
   const KEY = 'pg.shell.v1';
   let st = { site: 'x', look: 'stars', tracker: true };
   try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}

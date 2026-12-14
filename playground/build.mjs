@@ -27,6 +27,10 @@ const SCRIPTS = {
   'wind-ig': 'wind-water-userscripts/scripts/instagram-night-wind.user.js',
   'wind-pn': 'wind-water-userscripts/scripts/pinterest-night-wind.user.js',
   'water-x': 'water-userscripts/scripts/x-underwater.user.js',
+  // not there yet: taken in automatically once they exist (the switcher only offers looks that were built)
+  'water-yt': 'water-userscripts/scripts/youtube-underwater.user.js',
+  'water-ig': 'water-userscripts/scripts/instagram-underwater.user.js',
+  'water-pn': 'water-userscripts/scripts/pinterest-underwater.user.js',
   'tracker': 'activity-trackers/scripts/activity-tracker.user.js',
   'sync-stars': 'star-userscripts/scripts/star-presets-sync.user.js',
   'sync-wind': 'wind-water-userscripts/scripts/ww-presets-sync.user.js',
@@ -42,7 +46,10 @@ fs.mkdirSync(path.join(out, 'scripts'), { recursive: true });
 const versions = {};
 for (const [id, from] of Object.entries(SCRIPTS)) {
   const file = path.join(src, from);
-  if (!fs.existsSync(file)) throw new Error('missing ' + file + ' (pass the folder that holds the source repos)');
+  if (!fs.existsSync(file)) {
+    if (/^water-(yt|ig|pn)$/.test(id)) continue;   // optional
+    throw new Error('missing ' + file + ' (pass the folder that holds the source repos)');
+  }
   const text = fs.readFileSync(file, 'utf8');
   const head = text.match(/\/\/ ==UserScript==[\s\S]*?\/\/ ==\/UserScript==\n?/);
   if (!head) throw new Error('no userscript header in ' + from);
