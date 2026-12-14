@@ -1,4 +1,4 @@
-// Activity Tracker 1.0, copied from activity-trackers/scripts/activity-tracker.user.js by tools/build.mjs. Edit it there.
+// Activity Tracker 1.1, copied from activity-trackers/scripts/activity-tracker.user.js by tools/build.mjs. Edit it there.
 
 // Replaces Star Activity Tracker and the four night wind Like Trackers. It keeps their storage, so your
 // totals, session, position and fold state carry over. Its colours follow the star or night wind look
@@ -47,7 +47,7 @@
     trackerScale: 1,        // size
     trackerBg: 0.85,        // background opacity
     trackerAccent: CONF.accent,  // 'gradient', 'pink' (middle), 'purple' (outer) or 'yellow' (core)
-    trackerFade: false,     // fade out until the mouse is over it
+    trackerFade: true,      // fade out until the mouse is over it
     trackerTotals: true,    // show the total dashboard
     trackerSession: true,   // show this session's stats
     trackerLock: false,     // stop it from being dragged
@@ -546,8 +546,9 @@
         scale: var(--tk-scale, 1); transform-origin: ${CONF.bottom ? 'bottom' : 'top'} left;
         box-shadow: 0 6px 24px rgba(0,0,0,0.35);
         transition: opacity .35s ease, box-shadow .35s ease, scale .3s ${ease}, translate .3s ${ease};
-        animation: st-in .6s ${ease};
       }
+      /* the slide-in runs once, from its own class, so the like glow can't restart it (that made the panel jump) */
+      #activity-tracker.st-enter { animation: st-in .6s ${ease}; }
       #activity-tracker.st-acc-purple { --tk-a: var(--st-purple); }
       #activity-tracker.st-acc-yellow { --tk-a: var(--st-yellow); }
       #activity-tracker.st-fade:not(:hover):not(.st-dragging):not(.st-glow) { opacity: 0.35; }
@@ -662,6 +663,7 @@
     // ---------- Panel ----------
     const panel = document.createElement('div');
     panel.id = 'activity-tracker';
+    panel.className = 'st-enter';
     document.body.appendChild(panel);
 
     // by default sit next to the site's left menu (see SITES)
@@ -851,7 +853,8 @@
       if (e.target.closest('button')) return;
       setCollapsed(!panel.classList.contains('st-collapsed'));
     });
-    try { setCollapsed(localStorage.getItem(FOLD_KEY) === '1'); } catch (e) {}
+    // starts folded until you unfold it once (then your choice is remembered)
+    try { setCollapsed(localStorage.getItem(FOLD_KEY) !== '0'); } catch (e) {}
 
     // ---------- Look ----------
     function applyLook() {
@@ -909,7 +912,7 @@
     // a like makes the panel glow and a little "+1" float up
     function celebrate(delta) {
       if (!animOn()) return;
-      panel.classList.remove('st-glow');
+      panel.classList.remove('st-glow', 'st-enter');
       void panel.offsetWidth;
       panel.classList.add('st-glow');
       const f = el('span', 'st-float', delta > 0 ? '+1 ✦' : '−1');
@@ -917,7 +920,7 @@
       setTimeout(() => f.remove(), 1300);
     }
     panel.addEventListener('animationend', (e) => {
-      if (e.target === panel) panel.classList.remove('st-glow');
+      if (e.target === panel) panel.classList.remove('st-glow', 'st-enter');
       else if (e.target.classList.contains('st-pop')) e.target.classList.remove('st-pop');
     });
 

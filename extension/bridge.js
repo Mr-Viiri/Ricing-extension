@@ -6,7 +6,8 @@
 // Each theme keeps its own list: star (Stars), ww (Night Wind), water (Underwater).
 (function () {
   'use strict';
-  if (window.top !== window) return;
+  if (window.top !== window || window.__riceBridge) return;
+  window.__riceBridge = true;
 
   const NS = { star: 'presets.star', ww: 'presets.ww', water: 'presets.water' };
 

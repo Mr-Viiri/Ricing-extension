@@ -113,7 +113,7 @@
       top.appendChild(resetButton(s));
       row.appendChild(top);
       if (!st) {
-        row.appendChild(el('div', 'empty', 'Nothing yet: open ' + RICE.SITES[s].name + ' with the tracker on.'));
+        row.appendChild(el('div', 'empty', 'Nothing yet: open ' + RICE.SITES[s].name + ' once.'));
       } else {
         const d = st.days || {};
         const nums = el('div', 'nums');

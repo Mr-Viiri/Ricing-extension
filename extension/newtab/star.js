@@ -8,7 +8,7 @@
 
   // ---------- Colour presets (outer / middle / core of the galaxy, and the coloured stars) ----------
   const PRESETS = {
-    instagram: { name: 'Instagram', purple: '#A855F7', pink: '#FF4696', yellow: '#FFCD46' },
+    instagram: { name: 'Bloom',     purple: '#A855F7', pink: '#FF4696', yellow: '#FFCD46' },
     red:       { name: 'Red',       purple: '#B31217', pink: '#FF2D2D', yellow: '#FFD9CC' },
     fire:      { name: 'Fire',      purple: '#DC2626', pink: '#F97316', yellow: '#FDE047' },
     ocean:     { name: 'Ocean',     purple: '#4F46E5', pink: '#22D3EE', yellow: '#A7F3D0' },
@@ -20,6 +20,7 @@
     density: 1,             // star amount
     colorStars: 0.15,       // share of stars that are coloured
     shooting: true,
+    fps: 30,                // frame rate: 0 = Auto (screen rate), or 60 / 30 / 20 / 15
     likeEffect: true,
     dust: 260,              // glowing dust dots each collected star turns into
     showCount: true,        // small "✦ 12 stars" counter under the galaxy
@@ -28,30 +29,35 @@
     galaxyFlat: 0.42,       // 1 = seen from above, smaller = more from the side
     galaxyAngle: -24,       // degrees the galaxy is turned
     spinSpeed: 1,           // how fast the galaxy turns
-    tilt: true,             // the galaxy leans slightly toward your mouse
-    leanAmount: 1,          // how strongly it leans
     intro: true,            // opening animation when a new tab loads
     nebula: true,           // soft coloured clouds behind the stars
-    parallax: true,         // stars shift with the mouse, near ones more
-    cursorDust: true,       // a little trail of stardust follows the mouse
     arms: 2,                // spiral arms of the galaxy
     twist: 1,               // how tightly the arms wind
     armWidth: 1,            // arm thickness
     coreSize: 1,            // size of the bright core
     looseDust: 0.18,        // share of dust between the arms
-    circles: 1,             // how many times the pieces circle the galaxy (1 to 1.5 at the default)
-    pieceSpeed: 1,
     name: '',               // shown in the greeting
-    h24: true,              // 24-hour clock
-    seconds: false,
+    // clock (the same setting names are used by the other looks' new tabs)
+    clockStyle: 'stardust', // 'stardust' | 'constellation' | 'orbit' | 'glow' | 'minimal' (CLOCK_STYLES)
+    clockHour12: false,     // 12-hour clock with AM / PM
+    clockSeconds: false,
+    clockDate: true,        // show the date under the clock
+    clockDateFormat: 'long',// 'long' | 'full' (with the year) | 'short' | 'numeric' | 'iso'
+    clockSize: 1,
+    clockPos: 'left',       // 'left' (hours over minutes) | 'center' (top centre) | 'corner' (top-left)
+    clockWeight: 300,       // font weight of the digits, 100-700
+    clockParticle: 1,       // size of the dust / stars the digits are made of (small and fine to chunky)
+    clockColor: 'preset', // 'preset' = follows the colour preset, 'custom' = clockCustom
+    clockCustom: '#FFD6EA',
+    clockGlow: 1,           // 0 = no glow, 2 = lots
+    clockAnim: 1,           // twinkle / flow / breathing, 0 = still
     engine: 'google',
     searchStyle: 'glass',   // search bar look: 'glass' (liquid glass) or 'neon'
     showShortcuts: true,
     orbitSpeed: 1,          // how fast the shortcut stars circle the galaxy
     orbitSize: 1,           // size of their orbit
     orbitSpread: 0.7,       // 0 = all on the galaxy's edge, 1 = spread from near the core to the edge
-    dustClock: true,        // clock drawn with dust
-    brandColors: true,      // shortcut stars glow in their site's colours
+    brandColors: true,     // shortcut stars glow in their site's colours
     showGreeting: true,
     preset: 'instagram',
     colors: { purple: '#A855F7', pink: '#FF4696', yellow: '#FFCD46' },
@@ -61,6 +67,32 @@
   const SETTINGS_KEY = 'nt.settings.v1';
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const num01 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+  // Clock choices (cog "Clock" section)
+  const CLOCK_STYLES = { stardust: 'Stardust', constellation: 'Constellation', orbit: 'Orbit', glow: 'Glow digits', minimal: 'Minimal' };
+  const CLOCK_POS = { left: 'Left side', center: 'Top centre', corner: 'Top-left corner' };
+  const DATE_FORMATS = { long: 'Monday 14 December', full: 'Monday 14 December 2026', short: 'Mon 14 Dec', numeric: '14.12.2026', iso: '2026-12-14' };
+  // keep clock values inside what the page can draw
+  function fixClock(o) {
+    if (!CLOCK_STYLES[o.clockStyle]) o.clockStyle = DEFAULTS.clockStyle;
+    if (!CLOCK_POS[o.clockPos]) o.clockPos = DEFAULTS.clockPos;
+    if (!DATE_FORMATS[o.clockDateFormat]) o.clockDateFormat = DEFAULTS.clockDateFormat;
+    if (o.clockColor !== 'custom') o.clockColor = 'preset';
+    if (!/^#[0-9a-f]{6}$/i.test(o.clockCustom)) o.clockCustom = DEFAULTS.clockCustom;
+    o.clockSize = num01(o.clockSize, 0.4, 2);
+    o.clockWeight = num01(Math.round(o.clockWeight / 100) * 100, 100, 700);
+    o.clockGlow = num01(o.clockGlow, 0, 2);
+    o.clockParticle = num01(o.clockParticle, 0.3, 3);
+    o.clockAnim = num01(o.clockAnim, 0, 2);
+  }
+  // settings and presets from before the clock styles had h24 / seconds / dustClock
+  function oldClockKeys(sv, out) {
+    if (!sv || typeof sv !== 'object') return;
+    if (!('clockHour12' in sv) && typeof sv.h24 === 'boolean') out.clockHour12 = !sv.h24;
+    if (!('clockSeconds' in sv) && typeof sv.seconds === 'boolean') out.clockSeconds = sv.seconds;
+    if (!('clockStyle' in sv) && typeof sv.dustClock === 'boolean') out.clockStyle = sv.dustClock ? 'stardust' : 'glow';
+  }
+
   function loadCfg() {
     const out = clone(DEFAULTS);
     try {
@@ -77,13 +109,15 @@
               if (p && isFinite(p.x) && isFinite(p.y)) out.pos[pk] = { x: num01(p.x, 0, 1), y: num01(p.y, 0, 1) };
             }
           } else if (k === 'preset') {
-            if (v === 'custom' || PRESETS[v]) out.preset = v;
+            out.preset = v === 'custom' || PRESETS[v] ? v : 'custom';   // a preset that was removed keeps its colours as Custom
           } else if (typeof v === typeof d && (typeof v !== 'number' || isFinite(v))) {
             out[k] = v;
           }
         }
+        oldClockKeys(sv, out);
       }
     } catch (e) {}
+    fixClock(out);
     return out;
   }
   const cfg = loadCfg();
@@ -164,19 +198,25 @@
     if (hr < 18) return 'Good afternoon';
     return 'Good evening';
   }
+  const p2 = (n) => String(n).padStart(2, '0');
+  function dateText(d, fmt) {
+    if (fmt === 'full') return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    if (fmt === 'short') return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    if (fmt === 'numeric') return d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear();
+    if (fmt === 'iso') return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+    return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
   function tickClock() {
     const d = new Date();
     let hr = d.getHours();
     let suffix = '';
-    if (!cfg.h24) { suffix = hr < 12 ? 'AM' : 'PM'; hr = hr % 12 || 12; }
-    const p2 = (n) => String(n).padStart(2, '0');
-    // hours above minutes, on the left side
-    const lines = [cfg.h24 ? p2(hr) : String(hr), p2(d.getMinutes())];
-    if (cfg.seconds) lines.push(p2(d.getSeconds()));
-    $('nt-time').textContent = lines.join('\n');
-    if (cfg.dustClock) dustClock.show(lines);
+    if (cfg.clockHour12) { suffix = hr < 12 ? 'AM' : 'PM'; hr = hr % 12 || 12; }
+    // [hours, minutes, seconds?]: the clock look decides how they are laid out
+    const parts = [cfg.clockHour12 ? String(hr) : p2(hr), p2(d.getMinutes())];
+    if (cfg.clockSeconds) parts.push(p2(d.getSeconds()));
+    clockFx.show(parts);
     $('nt-ampm').textContent = suffix;
-    $('nt-date').textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('nt-date').textContent = dateText(d, cfg.clockDateFormat);
     const name = (cfg.name || '').trim();
     $('nt-greet').textContent = greetingWord(d.getHours()) + (name ? ', ' + name : '');
   }
@@ -189,12 +229,6 @@
   }
   // The search bar opens out of the galaxy's core: press SPACE (or /), or click the core. Esc closes it.
   let searchOpen = false;
-  // the glass sheen follows the mouse over the search bar
-  $('nt-search').addEventListener('pointermove', (e) => {
-    const r = $('nt-search').getBoundingClientRect();
-    $('nt-search').style.setProperty('--gx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
-    $('nt-search').style.setProperty('--gy', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
-  });
   function openSearch() {
     const f = $('nt-search');
     const G = fxApi.getGeom();
@@ -388,59 +422,107 @@
     });
   }
 
-  // ----- Dust clock: the digits are made of glowing dust that flows into each new time -----
-  const dustClock = (() => {
+  // ----- Clock: five looks (cfg.clockStyle). All of them move on their own, none follow the mouse. -----
+  //   stardust       digits made of glowing dust that flows into each new time (canvas #nt-dust)
+  //   constellation  digits drawn as stars joined by thin lines; the stars glide into each new digit (canvas)
+  //   orbit          analog clock: hour and minute planets (and a seconds moon) on orbit rings round a little sun (canvas)
+  //   glow           soft luminous digits that breathe, with sparkles coming and going (text #nt-time)
+  //   minimal        thin plain digits (text)
+  const CANVAS_CLOCKS = { stardust: true, constellation: true, orbit: true };
+  // constellation digits: lines through points in a 1 x 1 box (x right, y down), a star on every point
+  const GLYPHS = {
+    '0': [[[0.22, 0], [0.78, 0], [1, 0.2], [1, 0.8], [0.78, 1], [0.22, 1], [0, 0.8], [0, 0.2], [0.22, 0]]],
+    '1': [[[0.22, 0.2], [0.6, 0], [0.6, 1]]],
+    '2': [[[0.02, 0.2], [0.25, 0], [0.78, 0], [1, 0.22], [0.94, 0.44], [0, 1], [1, 1]]],
+    '3': [[[0.04, 0.12], [0.3, 0], [0.8, 0], [1, 0.22], [0.8, 0.47], [0.38, 0.49]], [[0.8, 0.47], [1, 0.74], [0.8, 1], [0.25, 1], [0, 0.86]]],
+    '4': [[[0.76, 1], [0.76, 0], [0, 0.68], [1, 0.68]]],
+    '5': [[[0.96, 0], [0.1, 0], [0.03, 0.46], [0.62, 0.4], [0.96, 0.6], [0.92, 0.88], [0.6, 1], [0.2, 1], [0, 0.86]]],
+    '6': [[[0.88, 0.06], [0.55, 0], [0.18, 0.18], [0, 0.6], [0.18, 0.96], [0.62, 1], [0.98, 0.78], [0.86, 0.5], [0.42, 0.44], [0.04, 0.62]]],
+    '7': [[[0, 0], [1, 0], [0.62, 0.5], [0.38, 1]]],
+    '8': [[[0.5, 0], [0.86, 0.1], [0.84, 0.36], [0.5, 0.47], [0.16, 0.36], [0.14, 0.1], [0.5, 0]],
+          [[0.5, 0.47], [0.94, 0.62], [0.9, 0.9], [0.5, 1], [0.1, 0.9], [0.06, 0.62], [0.5, 0.47]]],
+    '9': [[[0.12, 0.94], [0.45, 1], [0.82, 0.82], [1, 0.4], [0.82, 0.04], [0.38, 0], [0.02, 0.22], [0.14, 0.5], [0.58, 0.56], [0.96, 0.38]]],
+    ':': [[[0.5, 0.3]], [[0.5, 0.8]]],
+  };
+  const clockFx = (() => {
     const cv = $('nt-dust');
     const c = cv.getContext('2d');
     const off = document.createElement('canvas');
     const oc = off.getContext('2d', { willReadFrequently: true });
-    const d = Math.min(window.devicePixelRatio || 1, 2);
-    let W = 0, H = 0, key = '', parts = [], last = 0, busyUntil = 0, started = false;   // parts: all dust, for drawing
-    const mouse = { x: -1e4, y: -1e4 };
-    cv.addEventListener('mousemove', (e) => {
-      const r = cv.getBoundingClientRect();
-      mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
-      busyUntil = performance.now() + 600;
-    });
-    cv.addEventListener('mouseleave', () => { mouse.x = mouse.y = -1e4; });
+    const tbox = $('nt-time');
+    const sparks = $('nt-sparks');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let W = 0, H = 0, key = '', last = 0, busyUntil = 0, started = false, style = '', fsNow = 140, orbitR = 0;
+    let parts = [];            // stardust: all dust, for drawing
+    let slots = {};            // stardust: "h0" / "m1" / "s0"... -> { ch, x, y, font, parts } (each digit has its own dust)
+    let cslots = {};           // constellation: same keys -> { ch, sig, nodes, edges, t0, ea0 }
+    let fading = [];           // constellation stars that are going away
+    let textSig = '';
+    const chSpans = {};        // glow / minimal: one span per character
 
-    // Each digit has its own dust, so when the seconds tick only the digit that changed moves.
-    const slots = {};          // "line:char" -> { ch, x, y, font, parts }
-    function layout(lines) {
-      const fs = Math.round(Math.min(200, Math.max(84, window.innerHeight * 0.18)));
-      const font = (px) => '300 ' + px + 'px ' + getComputedStyle(document.body).fontFamily;
-      const pad = 16, lh = fs * 0.9, sfs = Math.round(fs * 0.42);
-      const rows = [
-        { text: lines[0], f: font(fs), y: pad + fs * 0.78, size: fs, x: pad },
-        { text: lines[1], f: font(fs), y: pad + fs * 0.78 + lh, size: fs, x: pad },
-      ];
-      if (lines[2]) rows.push({ text: lines[2], f: font(sfs), y: pad + fs * 0.78 + lh + sfs * 1.2, size: sfs, x: pad + 2 });
-      // a fixed width per row (widest digits), so the canvas doesn't change size every minute
-      let w = 0;
-      rows.forEach((r) => { oc.font = r.f; r.cw = oc.measureText('0').width; w = Math.max(w, r.cw * Math.max(2, r.text.length)); });
-      const nw = Math.ceil(w + pad * 2 + 8);
-      const nh = Math.ceil(pad * 2 + fs * 0.84 + lh + (lines[2] ? sfs * 1.25 : 0));
-      if (nw !== W || nh !== H) {
-        W = nw; H = nh;
-        cv.width = W * d; cv.height = H * d;
-        cv.style.width = W + 'px'; cv.style.height = H + 'px';
-        c.setTransform(d, 0, 0, d, 0, 0);
-        off.width = W; off.height = H;
+    // colours: 0 digits, 1 glow, 2 accent, 3 second glow. Read every frame, so a preset change shows at once.
+    const MAIN = '255, 244, 228';
+    function pal() {
+      if (cfg.clockColor === 'custom') {
+        const cc = hex2rgb(cfg.clockCustom);
+        const lite = cc.split(', ').map((v) => Math.round(+v + (255 - v) * 0.6)).join(', ');
+        return [cc, cc, lite, cc];
       }
+      return [MAIN, PINK, YELLOW, PURPLE];
+    }
+
+    const family = () => getComputedStyle(document.body).fontFamily;
+    function fontSize() {
+      const base = Math.min(200, Math.max(84, window.innerHeight * 0.18));
+      const where = cfg.clockPos === 'corner' ? 0.42 : (cfg.clockPos === 'center' ? 0.62 : 1);
+      return Math.max(24, Math.round(base * where * cfg.clockSize));
+    }
+    function setSize(nw, nh) {
+      nw = Math.ceil(nw); nh = Math.ceil(nh);
+      if (nw === W && nh === H) return;
+      W = nw; H = nh;
+      cv.width = W * dpr; cv.height = H * dpr;
+      cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      off.width = W; off.height = H;
+    }
+
+    // Where every character goes. Left: hours over minutes, seconds small below. Centre / corner: one line.
+    // The canvas keeps a fixed width per row (widest digits), so it doesn't change size every minute.
+    function layout(ln) {
+      const fs = fontSize(), sfs = Math.round(fs * 0.42), pad = 16;
+      fsNow = fs;
+      const font = (px) => cfg.clockWeight + ' ' + px + 'px ' + family();
+      const cellW = (px) => { oc.font = font(px); return oc.measureText('0').width; };
+      const cw = cellW(fs), scw = cellW(sfs);
       const items = [];
-      rows.forEach((r, i) => {
-        oc.font = r.f;
-        let x = r.x;
-        for (let j = 0; j < r.text.length; j++) {
-          const ch = r.text[j];
-          const cw = oc.measureText(ch).width;
-          // digits sit centred in equal cells, so a narrow "1" doesn't shift its neighbour
-          items.push({ key: i + ':' + j, ch, x: Math.round(x + (r.cw - cw) / 2), y: Math.round(r.y), font: r.f, size: r.size, cw: r.cw });
-          x += r.cw;
-        }
-      });
+      const add = (k, ch, cx, y, size, w) => {
+        oc.font = font(size);
+        const gw = oc.measureText(ch).width;
+        // digits sit centred in equal cells, so a narrow "1" doesn't shift its neighbour
+        items.push({ key: k, ch, cx, x: Math.round(cx + (w - gw) / 2), y: Math.round(y), size, cw: w, font: font(size) });
+      };
+      const y0 = pad + fs * 0.78;
+      if (cfg.clockPos === 'left') {
+        const lh = fs * 0.9;
+        for (let j = 0; j < ln[0].length; j++) add('h' + j, ln[0][j], pad + j * cw, y0, fs, cw);
+        for (let j = 0; j < ln[1].length; j++) add('m' + j, ln[1][j], pad + j * cw, y0 + lh, fs, cw);
+        if (ln[2]) for (let j = 0; j < ln[2].length; j++) add('s' + j, ln[2][j], pad + 2 + j * scw, y0 + lh + sfs * 1.2, sfs, scw);
+        setSize(cw * Math.max(2, ln[0].length) + pad * 2 + 8, pad * 2 + fs * 0.84 + lh + (ln[2] ? sfs * 1.25 : 0));
+      } else {
+        oc.font = font(fs);
+        const colW = oc.measureText(':').width + fs * 0.06;
+        let x = pad;
+        for (let j = 0; j < ln[0].length; j++) { add('h' + j, ln[0][j], x, y0, fs, cw); x += cw; }
+        add('c0', ':', x, y0 - fs * 0.05, fs, colW); x += colW;
+        for (let j = 0; j < ln[1].length; j++) { add('m' + j, ln[1][j], x, y0, fs, cw); x += cw; }
+        if (ln[2]) { x += fs * 0.1; for (let j = 0; j < ln[2].length; j++) { add('s' + j, ln[2][j], x, y0, sfs, scw); x += scw; } }
+        setSize(x + pad + 4, pad * 2 + fs * 0.84);
+      }
       return items;
     }
+
+    // ---- Stardust ----
     function samplePoints(it) {
       const x0 = Math.max(0, Math.floor(it.x - 4)), y0 = Math.max(0, Math.floor(it.y - it.size));
       const w = Math.min(W - x0, Math.ceil(it.cw + 8)), h = Math.min(H - y0, Math.ceil(it.size * 1.2));
@@ -450,7 +532,7 @@
       oc.font = it.font;
       oc.fillText(it.ch, it.x, it.y);
       const img = oc.getImageData(x0, y0, w, h).data;
-      const step = Math.max(2, Math.round(it.size / 58));
+      const step = Math.max(2, Math.round(it.size / 58 * Math.max(1, 0.35 + cfg.clockParticle * 0.65)));
       const pts = [];
       for (let y = 0; y < h; y += step) {
         for (let x = 0; x < w; x += step) {
@@ -459,22 +541,14 @@
       }
       return pts;
     }
-    function colour() {
-      const q = Math.random();
-      return q < 0.68 ? '255, 244, 228' : (q < 0.84 ? PINK : (q < 0.93 ? YELLOW : PURPLE));
-    }
-    function show(lines, force) {
-      const k = lines.join('|') + '|' + window.innerHeight;
-      if (k === key && !force) return;
-      key = k;
-      const now = performance.now();
-      const items = layout(lines);
+    const dustColour = () => { const q = Math.random(); return q < 0.68 ? 0 : (q < 0.84 ? 1 : (q < 0.93 ? 2 : 3)); };
+    function showDust(items, now) {
       const seen = {};
       let changed = false;
       items.forEach((it) => {
         seen[it.key] = true;
         const old = slots[it.key];
-        if (old && old.ch === it.ch && old.x === it.x && old.y === it.y && old.font === it.font) return;
+        if (old && old.ch === it.ch && old.x === it.x && old.y === it.y && old.font === it.font && old.pk === cfg.clockParticle) return;
         changed = true;
         const pts = samplePoints(it);
         // match this digit's old dust to the new shape in reading order, so it flows rather than jumps
@@ -486,7 +560,7 @@
           let p = live[i];
           if (!p) {
             p = { x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, a: 0, dead: false,
-              col: colour(), s: 1.1 + Math.random() * 1.2, ph: Math.random() * 6.3, f: 0.6 + Math.random() * 1.4 };
+              ci: dustColour(), s: 1.1 + Math.random() * 1.2, ph: Math.random() * 6.3, f: 0.6 + Math.random() * 1.4 };
             if (started) { p.x = pt[0] + (Math.random() - 0.5) * 50; p.y = pt[1] + (Math.random() - 0.5) * 50; }
             parts.push(p);
           }
@@ -496,7 +570,7 @@
           mine.push(p);
         });
         for (let i = pts.length; i < live.length; i++) live[i].dead = true;   // leftovers float away
-        slots[it.key] = { ch: it.ch, x: it.x, y: it.y, font: it.font, parts: mine };
+        slots[it.key] = { ch: it.ch, x: it.x, y: it.y, font: it.font, pk: cfg.clockParticle, parts: mine };
       });
       Object.keys(slots).forEach((sk) => {
         if (seen[sk]) return;
@@ -507,15 +581,8 @@
       started = true;
       if (changed) busyUntil = now + 2000;
     }
-    function frame(now) {
-      requestAnimationFrame(frame);
-      if (!cfg.dustClock || !W) return;
-      const busy = now < busyUntil;
-      if (now - last < (busy ? 15 : 45)) return;
-      const k = Math.min(3, (now - (last || now)) / 16.7);
-      last = now;
-      c.clearRect(0, 0, W, H);
-      c.globalCompositeOperation = 'lighter';
+    function drawDust(now, k, P) {
+      const A = cfg.clockAnim, PS = cfg.clockParticle;
       const damp = Math.pow(0.82, k);
       let alive = 0;
       for (let i = 0; i < parts.length; i++) {
@@ -526,33 +593,350 @@
         } else if (p.dead) {
           p.vy -= 0.02 * k; p.vx *= damp;              // leftover dust floats away
         }
-        const dx = p.x - mouse.x, dy = p.y - mouse.y, d2 = dx * dx + dy * dy;
-        if (d2 < 1100) {                                // the mouse scatters the dust a little
-          const dd = Math.sqrt(d2) || 1, f = (1100 - d2) / 1100 * 1.4 * k;
-          p.vx += dx / dd * f; p.vy += dy / dd * f;
-        }
         p.x += p.vx * k; p.y += p.vy * k;
         p.a = p.dead ? p.a - 0.025 * k : Math.min(1, p.a + 0.03 * k);
         if (p.dead && p.a <= 0) continue;
         parts[alive++] = p;
         if (p.a <= 0) continue;
-        const tw = 0.6 + 0.4 * Math.sin(now * 0.0016 * p.f + p.ph);
-        const wx = Math.sin(now * 0.0007 * p.f + p.ph) * 0.45, wy = Math.cos(now * 0.0006 * p.f + p.ph * 1.3) * 0.45;
+        const tw = Math.max(0.05, 1 - A * 0.4 * (1 - Math.sin(now * 0.0016 * p.f + p.ph)));
+        const wx = Math.sin(now * 0.0007 * p.f + p.ph) * 0.45 * A, wy = Math.cos(now * 0.0006 * p.f + p.ph * 1.3) * 0.45 * A;
+        const ps = p.s * PS;
         c.globalAlpha = p.a * tw;
-        c.fillStyle = 'rgb(' + p.col + ')';
-        c.fillRect(p.x + wx - p.s / 2, p.y + wy - p.s / 2, p.s, p.s);
+        c.fillStyle = 'rgb(' + P[p.ci] + ')';
+        if (ps > 2.6) {                    // big dust is drawn round
+          c.beginPath();
+          c.arc(p.x + wx, p.y + wy, ps / 2, 0, 6.283);
+          c.fill();
+        } else c.fillRect(p.x + wx - ps / 2, p.y + wy - ps / 2, ps, ps);
       }
       parts.length = alive;
     }
+
+    // ---- Constellation ----
+    const rnd01 = (s) => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    function glyphShape(ch) {
+      const nodes = [], edges = [];
+      const idx = (p) => {
+        for (let i = 0; i < nodes.length; i++) if (Math.abs(nodes[i][0] - p[0]) < 0.01 && Math.abs(nodes[i][1] - p[1]) < 0.01) return i;
+        nodes.push(p);
+        return nodes.length - 1;
+      };
+      (GLYPHS[ch] || []).forEach((pl) => {
+        let prev = -1;
+        pl.forEach((p) => { const i = idx(p); if (prev >= 0 && prev !== i) edges.push([prev, i]); prev = i; });
+      });
+      return { nodes, edges };
+    }
+    function showStars(items, now) {
+      const seen = {};
+      let changed = false;
+      items.forEach((it) => {
+        seen[it.key] = true;
+        const old = cslots[it.key];
+        // the digit's box: the height of a capital, a bit narrower than its cell
+        const bw = it.ch === ':' ? 0 : it.cw * 0.66, bh = it.size * 0.7;
+        const bx = it.cx + (it.cw - bw) / 2, by = it.y - bh;
+        const sig = it.ch + '|' + Math.round(bx) + '|' + Math.round(by) + '|' + Math.round(bh);
+        if (old && old.sig === sig) return;
+        changed = true;
+        const shape = glyphShape(it.ch);
+        const seed = it.ch.charCodeAt(0) * 31 + it.key.charCodeAt(0) * 7 + (+it.key.slice(1) || 0) * 3;
+        const from = old ? old.nodes : null;
+        // the new digit's stars start where the old digit's stars are, then glide into place
+        const nodes = shape.nodes.map((p, i) => {
+          const tx = bx + p[0] * bw, ty = by + p[1] * bh;
+          const o = from && from.length ? from[i % from.length] : null;
+          return {
+            sx: o ? o.x : tx, sy: o ? o.y : ty, x: o ? o.x : tx, y: o ? o.y : ty, tx, ty,
+            r: 0.75 + rnd01(seed + i) * 0.9, a0: o ? 1 : 0,
+            ci: rnd01(seed + i + 50) < 0.7 ? 0 : (rnd01(seed + i + 90) < 0.6 ? 2 : 1),
+            ph: rnd01(seed + i + 20) * 6.3, f: 0.6 + rnd01(seed + i + 40) * 1.2,
+          };
+        });
+        if (from && from.length > nodes.length) fading.push({ s: { nodes: from.slice(nodes.length), edges: [], t0: 0, ea0: 1 }, t0: now });
+        cslots[it.key] = { ch: it.ch, sig, nodes, edges: shape.edges, t0: reduceMotion ? 0 : now, ea0: old ? 1 : 0 };
+      });
+      Object.keys(cslots).forEach((sk) => {
+        if (seen[sk]) return;
+        fading.push({ s: cslots[sk], t0: now });
+        delete cslots[sk];
+        changed = true;
+      });
+      if (changed) busyUntil = now + 1500;
+    }
+    const sprites = {};
+    function sprite(col) {
+      let s = sprites[col];
+      if (s) return s;
+      if (Object.keys(sprites).length > 24) Object.keys(sprites).forEach((sk) => { delete sprites[sk]; });
+      s = document.createElement('canvas');
+      s.width = s.height = 48;
+      const g = s.getContext('2d');
+      const gr = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+      gr.addColorStop(0, 'rgba(255,255,255,1)');
+      gr.addColorStop(0.12, 'rgba(' + col + ',0.95)');
+      gr.addColorStop(0.35, 'rgba(' + col + ',0.3)');
+      gr.addColorStop(1, 'rgba(' + col + ',0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 48, 48);
+      sprites[col] = s;
+      return s;
+    }
+    const ease = (t) => (t >= 1 ? 1 : 1 - Math.pow(1 - Math.max(0, t), 3));
+    function drawStars(now, P) {
+      const A = cfg.clockAnim, G = cfg.clockGlow;
+      const lw = (0.45 + cfg.clockWeight / 450) * Math.max(0.6, fsNow / 140);    // weight: thicker lines and bigger stars
+      const unit = (0.75 + cfg.clockWeight / 600) * Math.max(0.55, fsNow / 120) * cfg.clockParticle;
+      const dur = 600 + 450 * Math.min(1.5, A);
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      const drawSlot = (s, fadeA) => {
+        const e = ease((now - s.t0) / dur);
+        s.nodes.forEach((n) => { n.x = n.sx + (n.tx - n.sx) * e; n.y = n.sy + (n.ty - n.sy) * e; });
+        const ea = fadeA * (s.ea0 + (1 - s.ea0) * e);
+        // lines: a soft wide glow, then the thin bright line
+        if (s.edges.length && ea > 0.01) {
+          c.beginPath();
+          s.edges.forEach(([a, b]) => { c.moveTo(s.nodes[a].x, s.nodes[a].y); c.lineTo(s.nodes[b].x, s.nodes[b].y); });
+          if (G > 0) {
+            c.globalAlpha = ea * 0.13 * G;
+            c.strokeStyle = 'rgb(' + P[3] + ')';
+            c.lineWidth = lw * 6;
+            c.stroke();
+          }
+          c.globalAlpha = ea * 0.6;
+          c.strokeStyle = 'rgb(' + P[1] + ')';
+          c.lineWidth = lw;
+          c.stroke();
+        }
+        s.nodes.forEach((n) => {
+          const na = fadeA * (n.a0 + (1 - n.a0) * e);
+          if (na <= 0.01) return;
+          const tw = Math.max(0.1, 1 - A * 0.45 * (0.5 + 0.5 * Math.sin(now * 0.0021 * n.f + n.ph)));
+          const rc = n.r * unit;
+          c.globalAlpha = na * tw;
+          const gs = rc * (3 + 7 * G);
+          c.drawImage(sprite(P[n.ci]), n.x - gs / 2, n.y - gs / 2, gs, gs);
+          c.fillStyle = '#fff';
+          c.beginPath();
+          c.arc(n.x, n.y, rc * 0.6, 0, 6.283);
+          c.fill();
+          if (n.r > 1.3 && G > 0) {          // the brightest stars get a little cross of light
+            c.globalAlpha = na * tw * 0.6 * Math.min(1, G);
+            c.fillStyle = 'rgb(' + P[n.ci] + ')';
+            const L = rc * (3 + 3 * G);
+            c.fillRect(n.x - L, n.y - 0.5, L * 2, 1);
+            c.fillRect(n.x - 0.5, n.y - L, 1, L * 2);
+          }
+        });
+      };
+      Object.keys(cslots).forEach((sk) => drawSlot(cslots[sk], 1));
+      fading = fading.filter((f) => {
+        const a = 1 - (now - f.t0) / 500;
+        if (a <= 0) return false;
+        drawSlot(f.s, a);
+        return true;
+      });
+    }
+
+    // ---- Orbit ----
+    function sizeOrbit() {
+      const S = Math.round(fontSize() * (cfg.clockPos === 'left' ? 2 : 2.1));
+      orbitR = S / 2;
+      setSize(S + 36, S + 36);
+    }
+    function drawOrbit(now, P) {
+      const A = cfg.clockAnim, G = cfg.clockGlow;
+      const cx = W / 2, cy = H / 2, R = orbitR, u = R / 140;
+      const d = new Date();
+      const sec = d.getSeconds() + d.getMilliseconds() / 1000, min = d.getMinutes() + sec / 60, hr = (d.getHours() % 12) + min / 60;
+      const ang = (f) => f * Math.PI * 2 - Math.PI / 2;
+      const lw = (0.4 + cfg.clockWeight / 500) * Math.max(0.6, u);
+      // the 12 hour marks: little stars round the outside, the quarters brighter
+      for (let i = 0; i < 12; i++) {
+        const a = ang(i / 12), q = i % 3 === 0;
+        const x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
+        const tw = Math.max(0.1, 1 - A * 0.4 * (0.5 + 0.5 * Math.sin(now * 0.0017 + i * 1.7)));
+        c.globalAlpha = (q ? 1 : 0.6) * tw;
+        const gs = (q ? 18 : 11) * u * (0.4 + 0.6 * G) * cfg.clockParticle;
+        c.drawImage(sprite(q ? P[2] : P[0]), x - gs / 2, y - gs / 2, gs, gs);
+        c.fillStyle = '#fff';
+        c.beginPath();
+        c.arc(x, y, (q ? 1.6 : 1) * Math.max(0.7, u) * cfg.clockParticle, 0, 6.283);
+        c.fill();
+      }
+      // orbit rings
+      const rings = [[R * 0.4, P[3]], [R * 0.66, P[1]]];
+      if (cfg.clockSeconds) rings.push([R * 0.86, P[2]]);
+      c.lineWidth = lw;
+      rings.forEach(([r, col]) => {
+        c.globalAlpha = 0.24;
+        c.strokeStyle = 'rgb(' + col + ')';
+        c.beginPath();
+        c.arc(cx, cy, r, 0, 6.283);
+        c.stroke();
+      });
+      // the sun in the middle, breathing slowly
+      const pulse = 1 + A * 0.07 * Math.sin(now * 0.0012);
+      const sg = R * 0.55 * (0.45 + 0.55 * G) * pulse;
+      c.globalAlpha = 0.9;
+      c.drawImage(sprite(P[2]), cx - sg / 2, cy - sg / 2, sg, sg);
+      c.globalAlpha = 1;
+      c.fillStyle = 'rgb(255, 250, 235)';
+      c.beginPath();
+      c.arc(cx, cy, R * 0.045, 0, 6.283);
+      c.fill();
+      // a planet with a fading trail behind it on its ring; the side facing the sun is lit
+      const planet = (r, f, size, col, trail) => {
+        const a = ang(f);
+        c.lineCap = 'round';
+        c.strokeStyle = 'rgb(' + col + ')';
+        c.lineWidth = Math.max(1, size * 0.6);
+        for (let j = 0; j < 12; j++) {
+          const fade = 1 - j / 12;
+          c.globalAlpha = 0.45 * fade * fade;
+          c.beginPath();
+          c.arc(cx, cy, r, a - trail * (j + 1) / 12, a - trail * j / 12);
+          c.stroke();
+        }
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        const g2 = size * (3 + 5 * G);
+        c.globalAlpha = 1;
+        c.drawImage(sprite(col), x - g2 / 2, y - g2 / 2, g2, g2);
+        c.fillStyle = 'rgb(' + col + ')';
+        c.beginPath();
+        c.arc(x, y, size, 0, 6.283);
+        c.fill();
+        c.globalAlpha = 0.75;
+        c.fillStyle = '#fff';
+        c.beginPath();
+        c.arc(x - (x - cx) / r * size * 0.4, y - (y - cy) / r * size * 0.4, size * 0.45, 0, 6.283);
+        c.fill();
+        return [x, y];
+      };
+      planet(R * 0.4, hr / 12, R * 0.068, P[3], 0.55);
+      const mp = planet(R * 0.66, min / 60, R * 0.05, P[1], 0.75);
+      // a tiny moon circles the minute planet
+      const ma = now * 0.0009;
+      c.globalAlpha = 0.9;
+      c.fillStyle = 'rgb(' + P[0] + ')';
+      c.beginPath();
+      c.arc(mp[0] + Math.cos(ma) * R * 0.1, mp[1] + Math.sin(ma) * R * 0.1, Math.max(1, R * 0.014 * cfg.clockParticle), 0, 6.283);
+      c.fill();
+      if (cfg.clockSeconds) planet(R * 0.86, sec / 60, R * 0.026, P[2], 0.9);
+    }
+
+    // ---- Glow digits / Minimal: text, one span per character so only a changed digit animates ----
+    function showText(ln) {
+      const sig = cfg.clockPos + ln.map((s) => s.length).join(',');
+      if (sig !== textSig) {
+        textSig = sig;
+        while (tbox.firstChild) tbox.firstChild.remove();
+        Object.keys(chSpans).forEach((sk) => { delete chSpans[sk]; });
+        const fill = (parent, g, text) => {
+          for (let j = 0; j < text.length; j++) { const s = el('span', 'nt-ch'); parent.appendChild(s); chSpans[g + j] = s; }
+        };
+        if (cfg.clockPos === 'left') {
+          ln.forEach((t, i) => {
+            const row = el('div', 'nt-tl' + (i === 2 ? ' nt-tsec' : ''));
+            fill(row, 'hms'[i], t);
+            tbox.appendChild(row);
+          });
+        } else {
+          const row = el('div', 'nt-tl');
+          fill(row, 'h', ln[0]);
+          row.appendChild(el('span', 'nt-colon', ':'));
+          fill(row, 'm', ln[1]);
+          if (ln[2]) { const sx = el('span', 'nt-tsec'); fill(sx, 's', ln[2]); row.appendChild(sx); }
+          tbox.appendChild(row);
+        }
+      }
+      ln.forEach((t, i) => {
+        for (let j = 0; j < t.length; j++) {
+          const s = chSpans['hms'[i] + j];
+          if (!s || s.textContent === t[j]) continue;
+          const wasSet = s.textContent !== '';
+          s.textContent = t[j];
+          if (wasSet && cfg.clockAnim > 0 && !reduceMotion) { s.classList.remove('nt-new'); void s.offsetWidth; s.classList.add('nt-new'); }
+        }
+      });
+    }
+    function setSparks() {
+      const n = reduceMotion ? 0 : Math.round(4 * cfg.clockAnim);
+      while (sparks.children.length > n) sparks.lastChild.remove();
+      while (sparks.children.length < n) {
+        const s = el('span', 'nt-spark');
+        const place = () => { s.style.left = (4 + Math.random() * 92) + '%'; s.style.top = (6 + Math.random() * 88) + '%'; };
+        place();
+        s.style.animationDelay = (-Math.random() * 3.6).toFixed(2) + 's';    // out of step from the start
+        s.addEventListener('animationiteration', place);
+        sparks.appendChild(s);
+      }
+    }
+
+    function show(ln, force) {
+      const now = performance.now();
+      const st = cfg.clockStyle;
+      if (st !== style) {           // a new look starts fresh (the stardust flies in again)
+        style = st; key = ''; textSig = '';
+        parts = []; slots = {}; cslots = {}; fading = []; started = false;
+      }
+      const k = st + '|' + ln.join('|') + '|' + window.innerHeight + '|' + cfg.clockSize + '|' + cfg.clockPos + '|' + cfg.clockWeight + '|' + cfg.clockParticle;
+      if (k === key && !force) return;
+      key = k;
+      if (st === 'stardust') showDust(layout(ln), now);
+      else if (st === 'constellation') showStars(layout(ln), now);
+      else if (st === 'orbit') sizeOrbit();
+      else showText(ln);
+    }
+    function frame(now) {
+      requestAnimationFrame(frame);
+      const st = cfg.clockStyle;
+      if (!CANVAS_CLOCKS[st] || !W || st !== style) return;
+      const busy = now < busyUntil;
+      const gap = st === 'orbit' ? (cfg.clockSeconds ? 30 : 60) : (busy ? 15 : 45);
+      if (now - last < gap) return;
+      const k = Math.min(3, (now - (last || now)) / 16.7);
+      last = now;
+      c.globalCompositeOperation = 'source-over';
+      c.globalAlpha = 1;
+      c.clearRect(0, 0, W, H);
+      c.globalCompositeOperation = 'lighter';
+      const P = pal();
+      if (st === 'stardust') drawDust(now, k, P);
+      else if (st === 'constellation') drawStars(now, P);
+      else drawOrbit(now, P);
+      c.globalAlpha = 1;
+    }
     requestAnimationFrame(frame);
-    return { show, refresh: () => { key = ''; } };
+    return { show, refresh: () => { key = ''; }, setSparks, fontSize };
   })();
-  window.addEventListener('resize', () => { dustClock.refresh(); tickClock(); });
+
+  // clock look -> page classes and CSS variables (called from applyPage and on resize)
+  function applyClock() {
+    Object.keys(CLOCK_STYLES).forEach((s) => root.classList.toggle('nt-cs-' + s, cfg.clockStyle === s));
+    Object.keys(CLOCK_POS).forEach((p) => root.classList.toggle('nt-cp-' + p, cfg.clockPos === p));
+    root.classList.toggle('nt-no-date', !cfg.clockDate);
+    const custom = cfg.clockColor === 'custom', cc = hex2rgb(cfg.clockCustom);
+    const rs = root.style;
+    rs.setProperty('--nt-cc', custom ? cc : '255, 244, 228');
+    rs.setProperty('--nt-cg1', custom ? cc : 'var(--nt-pink)');
+    rs.setProperty('--nt-cg2', custom ? cc : 'var(--nt-purple)');
+    rs.setProperty('--nt-cglow', String(cfg.clockGlow));
+    rs.setProperty('--nt-canim', String(reduceMotion ? 0 : cfg.clockAnim));
+    rs.setProperty('--nt-cw', String(cfg.clockWeight));
+    rs.setProperty('--nt-cpart', String(cfg.clockParticle));
+    rs.setProperty('--nt-cw2', String(Math.max(100, cfg.clockWeight - 100)));
+    rs.setProperty('--nt-cfs', clockFx.fontSize() + 'px');
+    clockFx.setSparks();
+    clockFx.refresh();
+  }
+  window.addEventListener('resize', () => { applyClock(); tickClock(); });
 
   function applyPage() {
     root.classList.toggle('nt-no-shortcuts', !cfg.showShortcuts);
     root.classList.toggle('nt-no-greet', !cfg.showGreeting);
-    root.classList.toggle('nt-text-clock', !cfg.dustClock);
+    applyClock();
     root.classList.toggle('nt-no-nebula', !cfg.nebula);
     root.classList.toggle('nt-glass', cfg.searchStyle !== 'neon');
     $('nt-q').placeholder = 'Search ' + (ENGINES[cfg.engine] || ENGINES.google).name + ' or type a site';
@@ -591,30 +975,16 @@
     });
   }
 
-  // Mouse, eased, for the parallax and the stardust trail
-  const mouse = { x: -1, y: -1, ex: 0.5, ey: 0.5, lx: -1, ly: -1 };
-  const trail = [];
-  document.addEventListener('mousemove', (e) => {
-    mouse.x = e.clientX; mouse.y = e.clientY;
-    if (!cfg.cursorDust || reduceMotion) return;
-    const dx = mouse.x - mouse.lx, dy = mouse.y - mouse.ly;
-    const dist = Math.hypot(dx, dy);
-    if (mouse.lx < 0 || dist > 6) {
-      const n = Math.min(3, Math.ceil(dist / 14));
-      for (let i = 0; i < n; i++) {
-        trail.push({
-          x: mouse.x - dx * (i / n) + (Math.random() - 0.5) * 6, y: mouse.y - dy * (i / n) + (Math.random() - 0.5) * 6,
-          vx: (Math.random() - 0.5) * 0.25, vy: 0.08 + Math.random() * 0.25, born: performance.now(),
-          life: 700 + Math.random() * 700, r: 0.6 + Math.random() * 1.3, col: Math.random() < 0.6 ? '255, 244, 228' : (Math.random() < 0.6 ? PINK : YELLOW),
-        });
-      }
-      if (trail.length > 160) trail.splice(0, trail.length - 160);
-      mouse.lx = mouse.x; mouse.ly = mouse.y;
-    }
-  }, { passive: true });
   const ctx = canvas.getContext('2d');
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Frame rate setting (cfg.fps): 0 = Auto (the screen's own rate), else the most frames per second.
+  // Nothing is drawn while a video (or anything else) is fullscreen.
+  function frameDue(t, last) {
+    if (document.fullscreenElement) return false;
+    const f = +cfg.fps;
+    return !(f > 0) || t - last >= 1000 / f - 2;
+  }
   let stars = [];
   let shooting = null;
   let w = 0, h = 0, dpr = 1;
@@ -652,68 +1022,38 @@
     };
   }
 
+  let lastDraw = 0;
   function draw(t) {
+    requestAnimationFrame(draw);
+    if (!frameDue(t, lastDraw)) return;
+    const k = lastDraw ? Math.min(4, (t - lastDraw) / 16.67) : 1;   // steps since the last frame
+    lastDraw = t;
     ctx.clearRect(0, 0, w, h);
     const time = t / 1000;
-    // parallax: near (bigger) stars shift more with the mouse
-    if (mouse.x >= 0) { mouse.ex += (mouse.x / w - mouse.ex) * 0.04; mouse.ey += (mouse.y / h - mouse.ey) * 0.04; }
-    const pxs = cfg.parallax && !reduceMotion ? -(mouse.ex - 0.5) * 22 : 0;
-    const pys = cfg.parallax && !reduceMotion ? -(mouse.ey - 0.5) * 14 : 0;
 
     for (const s of stars) {
-      // a star used by the like effect is gone for a few seconds, then a new one fades in elsewhere
-      if (s.hiddenUntil) {
-        if (t < s.hiddenUntil) continue;
-        s.hiddenUntil = 0;
-        s.x = Math.random() * w;
-        s.y = Math.random() * h;
-        s.born = t;
-      }
-      const fade = s.born ? Math.min(1, (t - s.born) / 2000) : 1;
       const tw = reduceMotion ? 0.7 : 0.5 + 0.5 * Math.sin(time * s.speed + s.phase);
-      const alpha = (0.15 + tw * 0.85) * fade;
-      const color = s.col;
-
-      const sx = s.x + pxs * s.r * s.r, sy = s.y + pys * s.r * s.r;
+      const alpha = 0.15 + tw * 0.85;
+  
+      const sx = s.x, sy = s.y;
       ctx.beginPath();
       ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${color}, ${alpha})`;
+      if (s.rgbOf !== s.col) { s.rgbOf = s.col; s.rgb = 'rgb(' + s.col + ')'; }
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = s.rgb;
       ctx.fill();
 
       if (s.r > 1 && tw > 0.7) {
         ctx.beginPath();
         ctx.arc(sx, sy, s.r * 3, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${color}, ${alpha * 0.12})`;
+        ctx.globalAlpha = alpha * 0.12;
         ctx.fill();
       }
     }
 
-    // stardust trail behind the mouse
-    if (trail.length) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      for (let i = trail.length - 1; i >= 0; i--) {
-        const p = trail[i];
-        const k = (t - p.born) / p.life;
-        if (k >= 1) { trail.splice(i, 1); continue; }
-        p.x += p.vx; p.y += p.vy;
-        const a = (1 - k) * (0.6 + 0.4 * Math.sin(t / 60 + i));
-        ctx.fillStyle = 'rgba(' + p.col + ',' + a.toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * (1 - k * 0.5), 0, Math.PI * 2);
-        ctx.fill();
-        if (p.r > 1.4) {
-          ctx.fillStyle = 'rgba(' + p.col + ',' + (a * 0.15).toFixed(3) + ')';
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      ctx.restore();
-    }
-
+    ctx.globalAlpha = 1;
     if (cfg.shooting && !reduceMotion) {
-      if (!shooting && Math.random() < 0.002) spawnShootingStar();
+      if (!shooting && Math.random() < 0.002 * k) spawnShootingStar();
       if (shooting) {
         const tail = 14;
         const grad = ctx.createLinearGradient(
@@ -730,22 +1070,18 @@
         ctx.lineTo(shooting.x - shooting.vx * tail, shooting.y - shooting.vy * tail);
         ctx.stroke();
 
-        shooting.x += shooting.vx;
-        shooting.y += shooting.vy;
-        shooting.life -= 0.012;
+        shooting.x += shooting.vx * k;
+        shooting.y += shooting.vy * k;
+        shooting.life -= 0.012 * k;
         if (shooting.life <= 0 || shooting.x > w + 100 || shooting.y > h + 100) shooting = null;
       }
     }
-
-    requestAnimationFrame(draw);
   }
 
-  // ---------- Like effect: stars fly into a spiral galaxy ----------
-  // A star is sent with the event "nt-star": clicking the sky, searching or opening a shortcut.
+  // ---------- The galaxy in the middle ----------
   function initLikeEffect() {
     const TAU = Math.PI * 2;
     const SPIN = 0.07;          // base rotation speed (radians per second), times cfg.spinSpeed
-    const MAX_CLUSTERS = 120;   // oldest collected dust is retired beyond this many stars
     const BASE_INDEX = 100000;  // seeds of the galaxy's own stars (collected stars use 0, 1, 2...)
     // the galaxy's turn so far; summed up so changing the spin speed doesn't make it jump
     let spinAngle = 0, spinLast = performance.now();
@@ -754,16 +1090,11 @@
       if (now > spinLast) { spinAngle += (now - spinLast) / 1000 * spinSpeed(); spinLast = now; }
       return spinAngle;
     }
-    function spinLater(t) {            // where it will be at time t, at the current speed
-      const now = performance.now();
-      return spinAt(now) + (t - now) / 1000 * spinSpeed();
-    }
     const STORE = 'nt.galaxy.collected';
     let GSIZE = 460;            // galaxy canvas size (css px), set from the window size
 
     const css2 = document.createElement('style');
     css2.textContent = `
-      #nt-fx { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 6; pointer-events: none; }
       #nt-galaxy-glow {
         position: fixed; transform: translate(-50%, -50%); z-index: 0; pointer-events: none;
         filter: blur(9px) saturate(1.3); opacity: 0.85;
@@ -783,22 +1114,6 @@
       }
     `;
     document.head.appendChild(css2);
-
-    // Overlay canvas for the flying stars (above the page, so the flight is visible over reels)
-    const fxCanvas = document.createElement('canvas');
-    fxCanvas.id = 'nt-fx';
-    document.body.appendChild(fxCanvas);
-    const fx = fxCanvas.getContext('2d');
-    let fxW = 0, fxH = 0;
-    function sizeFx() {
-      const d = Math.min(window.devicePixelRatio || 1, 1.5);
-      fxW = window.innerWidth;
-      fxH = window.innerHeight;
-      fxCanvas.width = fxW * d;
-      fxCanvas.height = fxH * d;
-      fx.setTransform(d, 0, 0, d, 0, 0);
-    }
-    sizeFx();
 
     // The galaxy canvas
     const gCanvas = document.createElement('canvas');
@@ -839,7 +1154,7 @@
       countLabel.style.top = (r.top + GSIZE / 2 + R * 0.56 + 14) + 'px';
     }
     sizeGalaxy();
-    window.addEventListener('resize', () => { sizeFx(); sizeGalaxy(); });
+    window.addEventListener('resize', sizeGalaxy);
 
     // Soft glow sprites for the brightest stars and the freshly exploded dust
     function makeSprite(rgb) {
@@ -1030,31 +1345,6 @@
     }
     refreshInfo();
 
-    function addCluster(landed) {
-      const c = makeCluster(alive().length, performance.now(), landed);
-      clusters.push(c);
-      bucketCluster(c);
-      const live = alive();
-      if (live.length > MAX_CLUSTERS) live[0].dead = performance.now();
-      refreshInfo();
-      return c;
-    }
-
-    function removeNewest() {
-      const live = alive();
-      if (!live.length) return;
-      live[live.length - 1].dead = performance.now();
-      refreshInfo();
-    }
-
-    // The galaxy leans a little toward the mouse
-    let mxT = 0.5, myT = 0.5, mx = 0.5, my = 0.5;
-    document.addEventListener('mousemove', (e) => {
-      if (!cfg.tilt) { mxT = 0.5; myT = 0.5; return; }
-      mxT = e.clientX / window.innerWidth;
-      myT = e.clientY / window.innerHeight;
-    }, { passive: true });
-
     // shape of the galaxy on screen, for the orbiting shortcut stars and the search bar
     const geom = { tilt: -0.42, flat: 0.42, radius: 0, maxR: 0 };
     function getGeom() {
@@ -1066,102 +1356,6 @@
     let lastG = 0;
     let lastDrawT = 0;
     let hadContent = false;
-    let piecesActive = false;
-
-    function easeOut(u) { return 1 - Math.pow(1 - u, 3); }
-    function easeInOut(u) { return u * u * (3 - 2 * u); }
-
-    // The star breaks apart: its pieces fly out, circle the galaxy once or so, then each one
-    // spirals onto its own spot and lights up a small clump of dust there.
-    function startPieces(c, now) {
-      c.pieces.forEach((pc) => {
-        pc.t0 = now;
-        pc.phi0 = Math.random() * TAU;
-        const revs = cfg.circles + Math.random() * 0.5;         // circles around the galaxy (1 to 1.5 by default)
-        pc.omega = (3.6 + Math.random() * 1.4) * cfg.pieceSpeed;  // radians per second
-        const tLsec = revs * TAU / pc.omega;
-        pc.ex = Math.min(320 + Math.random() * 180, tLsec * 400);  // the burst outward
-        pc.orbit = tLsec * 1000 - pc.ex;                        // time spent circling
-        const tL = pc.ex + pc.orbit;
-        pc.landD = (700 + Math.random() * 300) / cfg.pieceSpeed; // the spiral down onto its spot
-        pc.rho = 0.86 + Math.random() * 0.14;                   // orbit size, as a share of the galaxy
-        // the landing spot turns with its ring, so aim for where it will be when the piece arrives
-        const tEnd = now + tL + pc.landD;
-        const phiEnd = pc.th + spinLater(tEnd) * RINGS[pc.gi].sp;
-        const phiS = pc.phi0 + pc.omega * tL / 1000;
-        let d = (phiEnd - phiS) % TAU;
-        if (d < 0) d += TAU;
-        pc.dphi = d;
-        pc.landAt = tEnd;
-        pc.landed = false;
-        pc.e = 0;
-        pc.flash = 0;
-        pc.trail = [];
-      });
-    }
-
-    // Position of a flying piece in the galaxy's own plane (units of the galaxy radius)
-    function piecePlane(pc, now) {
-      const t = Math.max(0, now - pc.t0);
-      const tL = pc.ex + pc.orbit;
-      let rho, phi;
-      if (t < pc.ex) {
-        rho = pc.rho * easeOut(t / pc.ex);
-        phi = pc.phi0 + pc.omega * t / 1000;
-      } else if (t < tL) {
-        rho = pc.rho * (1 + 0.025 * Math.sin(t / 260 + pc.phi0));
-        phi = pc.phi0 + pc.omega * t / 1000;
-      } else {
-        const e = easeInOut(Math.min(1, (t - tL) / pc.landD));
-        rho = pc.rho + (pc.r - pc.rho) * e;
-        phi = pc.phi0 + pc.omega * tL / 1000 + pc.dphi * e;
-      }
-      return [rho * Math.cos(phi), rho * Math.sin(phi)];
-    }
-
-    // The flying pieces: small glowing dots, each with a short trail
-    function drawPieces(now, tilt, flat) {
-      const ct = Math.cos(tilt), st = Math.sin(tilt);
-      g.save();
-      g.globalCompositeOperation = 'lighter';
-      for (const c of clusters) {
-        if (c.dead) continue;
-        for (const pc of c.pieces) {
-          if (pc.landed || !pc.landAt) continue;
-          const u = piecePlane(pc, now);
-          const px = u[0] * radius;
-          const py = u[1] * radius * flat;
-          const x = GSIZE / 2 + px * ct - py * st;
-          const y = GSIZE / 2 + px * st + py * ct;
-          pc.trail.push(x, y);
-          if (pc.trail.length > 30) pc.trail.splice(0, 2);
-
-          const vis = Math.min(1, Math.max(0, (now - pc.t0) / 90));
-          const rgb = 'rgb(' + COLS[pc.col] + ')';
-          g.fillStyle = rgb;
-          for (let i = 0; i < pc.trail.length; i += 2) {
-            const a = i / pc.trail.length;
-            g.globalAlpha = a * 0.5 * vis;
-            g.beginPath();
-            g.arc(pc.trail[i], pc.trail[i + 1], pc.size * 0.5 * (0.3 + 0.7 * a), 0, TAU);
-            g.fill();
-          }
-          const hs = pc.size * 3.4;                              // glow halo
-          g.globalAlpha = 0.95 * vis;
-          g.drawImage(SPRITES[pc.col], x - hs, y - hs, hs * 2, hs * 2);
-          g.globalAlpha = vis;
-          g.fillStyle = rgb;                                     // the piece itself (2-4 px)
-          g.beginPath();
-          g.arc(x, y, pc.size / 2, 0, TAU);
-          g.fill();
-          g.fillStyle = 'rgba(255,255,255,0.9)';
-          g.beginPath();
-          g.arc(x, y, pc.size / 4, 0, TAU);
-          g.fill();
-        }
-      }
-      g.restore();
-    }
 
     function drawGalaxy(now) {
       const dtG = Math.min(100, Math.max(1, now - (lastDrawT || now - 33)));
@@ -1174,7 +1368,6 @@
 
       if (!clusters.length) {
         if (hadContent) { g.clearRect(0, 0, GSIZE, GSIZE); gl.clearRect(0, 0, glowCanvas.width, glowCanvas.height); hadContent = false; radius = 0; }
-        piecesActive = false;
         return;
       }
       hadContent = true;
@@ -1186,40 +1379,23 @@
       radius = radius ? radius + (target - radius) * (1 - Math.pow(0.95, k33)) : target;
       const sizeScale = Math.min(1.2, Math.max(0.8, GSIZE / 720));   // fine dust, even on a huge galaxy
       pulse *= Math.pow(0.94, k33);
-      const ease8 = 1 - Math.pow(0.92, k33);
-      mx += (mxT - mx) * ease8;
-      my += (myT - my) * ease8;
-      const lean = typeof cfg.leanAmount === 'number' ? cfg.leanAmount : 1;
-      const tilt = (cfg.galaxyAngle || 0) * Math.PI / 180 + (mx - 0.5) * 0.16 * lean;
-      const flat = Math.min(1, Math.max(0.12, cfg.galaxyFlat + (my - 0.5) * 0.12 * lean));
+      const tilt = (cfg.galaxyAngle || 0) * Math.PI / 180;
+      const flat = Math.min(1, Math.max(0.12, cfg.galaxyFlat));
       // intro: the galaxy swirls into place, fast at first and slowing to its calm turn
       const iu = introStart ? Math.min(1, (now - introStart) / 2600) : 1;
       const spinNow = spinAt(now) - 2.2 * Math.pow(1 - iu, 3);
       if (iu < 1) pulse = Math.max(pulse, 0.9 * (1 - iu));
       geom.tilt = tilt; geom.flat = flat; geom.radius = radius; geom.maxR = maxR;
 
-      // landings: a piece that has arrived lights up its dust with a quick flash
-      let active = false;
+      // every star is already in place: its dust fades in over 0.9 s after it was added, and fades out when it goes
       for (const c of clusters) {
         c.f = c.dead ? Math.max(0, 1 - (now - c.dead) / 900) : 1;
         for (const pc of c.pieces) {
-          if (!pc.landed && pc.landAt && now >= pc.landAt) {
-            pc.landed = true;
-            pc.landT = pc.landAt;
-            pulse = Math.max(pulse, 0.45);
-          }
-          if (pc.landed) {
-            const k = Math.min(1, Math.max(0, (now - pc.landT) / 900));
-            pc.e = 1 - Math.pow(1 - k, 3);
-            pc.flash = k < 1 ? 1 - k : 0;
-          } else {
-            pc.e = 0;
-            pc.flash = 0;
-            if (pc.landAt && !c.dead) active = true;
-          }
+          const k = Math.min(1, Math.max(0, (now - pc.landT) / 900));
+          pc.e = 1 - Math.pow(1 - k, 3);
+          pc.flash = k < 1 ? 1 - k : 0;
         }
       }
-      piecesActive = active;
 
       g.clearRect(0, 0, GSIZE, GSIZE);
       g.save();
@@ -1313,7 +1489,6 @@
       }
 
       g.restore();
-      drawPieces(now, tilt, flat);
       g.restore();
       gl.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
       gl.drawImage(gCanvas, 0, 0, glowCanvas.width, glowCanvas.height);
@@ -1321,180 +1496,11 @@
 
     function galaxyLoop(now) {
       requestAnimationFrame(galaxyLoop);
-      // full speed while pieces are flying, otherwise about 30 frames per second
-      if (!piecesActive && now - lastG < 33) return;
+      if (!frameDue(now, lastG)) return;
       lastG = now;
       drawGalaxy(now);
     }
     requestAnimationFrame(galaxyLoop);
-
-    // ----- Flying stars, rings and sparks -----
-    const parts = [];
-    const rings = [];
-    const flights = [];
-    let running = false;
-    let lastT = 0;
-
-    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-
-    function burst(x, y, n, speed, life) {
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * TAU;
-        const v = speed * (0.4 + Math.random() * 0.9);
-        parts.push({
-          x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-          age: 0, life: life * (0.6 + Math.random() * 0.6),
-          size: 0.8 + Math.random() * 1.8,
-          col: Math.random() < 0.3 ? WHITE : pick(PALETTE),
-        });
-      }
-    }
-
-    // The star reaches the galaxy and breaks into 7-10 glowing pieces (no ring, no shockwave)
-    function arrive() {
-      const c = addCluster(false);
-      startPieces(c, performance.now());
-    }
-
-    function drawStarCore(x, y, r, col) {
-      const glow = col === WHITE ? PINK : col;
-      fx.beginPath();
-      fx.arc(x, y, r * 3, 0, TAU);
-      fx.fillStyle = 'rgba(' + glow + ', 0.25)';
-      fx.fill();
-      fx.beginPath();
-      fx.arc(x, y, r, 0, TAU);
-      fx.fillStyle = 'rgb(' + col + ')';
-      fx.fill();
-    }
-
-    function frame(now) {
-      const ms = Math.max(0, Math.min(now - lastT, 50));
-      lastT = now;
-      const dt = ms / 16.67;
-      fx.clearRect(0, 0, fxW, fxH);
-
-      for (let i = rings.length - 1; i >= 0; i--) {
-        const r = rings[i];
-        r.age += ms;
-        const k = r.age / r.life;
-        if (k >= 1) { rings.splice(i, 1); continue; }
-        fx.beginPath();
-        fx.arc(r.x, r.y, 4 + k * 46, 0, TAU);
-        fx.strokeStyle = 'rgba(' + r.col + ', ' + ((1 - k) * 0.8) + ')';
-        fx.lineWidth = 2 * (1 - k) + 0.5;
-        fx.stroke();
-      }
-
-      for (let i = parts.length - 1; i >= 0; i--) {
-        const p = parts[i];
-        p.age += ms;
-        const k = p.age / p.life;
-        if (k >= 1) { parts.splice(i, 1); continue; }
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vx *= Math.pow(0.96, dt);
-        p.vy *= Math.pow(0.96, dt);
-        fx.beginPath();
-        fx.arc(p.x, p.y, p.size * (1 - k * 0.5), 0, TAU);
-        fx.fillStyle = 'rgba(' + p.col + ', ' + (1 - k) + ')';
-        fx.fill();
-      }
-
-      for (let i = flights.length - 1; i >= 0; i--) {
-        const f = flights[i];
-        const el = Math.max(0, now - f.start);
-
-        if (el < f.charge) {
-          // the star swells for a moment right where it was
-          const k = el / f.charge;
-          drawStarCore(f.sx, f.sy, 1.5 + k * 4.5, f.col);
-          continue;
-        }
-
-        const t = (el - f.charge) / f.dur;
-        if (t >= 1) {
-          flights.splice(i, 1);
-          arrive(f.tx, f.ty);
-          continue;
-        }
-        const e = t * t * (3 - 2 * t);                      // ease in and out
-        const u = 1 - e;
-        const x = u * u * f.sx + 2 * u * e * f.cx + e * e * f.tx;
-        const y = u * u * f.sy + 2 * u * e * f.cy + e * e * f.ty;
-
-        f.trail.push({ x, y });
-        if (f.trail.length > 16) f.trail.shift();
-        for (let j = 0; j < f.trail.length; j++) {
-          const q = f.trail[j];
-          const a = j / f.trail.length;
-          fx.beginPath();
-          fx.arc(q.x, q.y, 4.5 * a, 0, TAU);
-          // the trail shifts from purple at the tail through pink to the star's colour
-          fx.fillStyle = 'rgba(' + (a < 0.4 ? PURPLE : (a < 0.75 ? PINK : f.col)) + ', ' + (a * 0.5) + ')';
-          fx.fill();
-        }
-        drawStarCore(x, y, 6 - 2.5 * e, f.col);
-      }
-
-      if (rings.length || parts.length || flights.length) {
-        requestAnimationFrame(frame);
-      } else {
-        running = false;
-        fx.clearRect(0, 0, fxW, fxH);
-      }
-    }
-
-    function ensureLoop() {
-      if (running) return;
-      running = true;
-      lastT = performance.now();
-      requestAnimationFrame(frame);
-    }
-
-    function galaxyCenter() {
-      const r = gCanvas.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    }
-
-    function launchStar() {
-      const visible = stars.filter((s) => !s.hiddenUntil && s.x > 0 && s.x < w && s.y > 0 && s.y < h);
-      const big = visible.filter((s) => s.r > 0.9);
-      const pool = big.length ? big : visible;
-      const dest = galaxyCenter();
-      if (!pool.length) { arrive(dest.x, dest.y); ensureLoop(); return; }
-
-      const s = pool[Math.floor(Math.random() * pool.length)];
-      s.hiddenUntil = performance.now() + 6000 + Math.random() * 4000;
-      s.born = 0;
-      const col = s.col === WHITE ? pick([WHITE, PINK]) : s.col;
-
-      const dx = dest.x - s.x;
-      const dy = dest.y - s.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const off2 = (Math.random() < 0.5 ? -1 : 1) * (80 + Math.random() * 120);
-
-      flights.push({
-        sx: s.x, sy: s.y, tx: dest.x, ty: dest.y,
-        cx: (s.x + dest.x) / 2 + (-dy / len) * off2,
-        cy: (s.y + dest.y) / 2 + (dx / len) * off2,
-        start: performance.now(), charge: 350, dur: 1000, trail: [], col,
-      });
-      burst(s.x, s.y, 9, 2.4, 500);
-      rings.push({ x: s.x, y: s.y, age: 0, life: 500, col });
-      ensureLoop();
-    }
-
-    document.addEventListener('nt-star', () => {
-      if (!cfg.likeEffect) return;
-      if (reduceMotion) { addCluster(true); pulse = 1; }
-      else launchStar();
-    });
-    document.addEventListener('nt-unstar', () => {
-      if (!cfg.likeEffect) return;
-      if (flights.length) flights.pop();                    // cancel a star that is still flying
-      else removeNewest();
-    });
 
     // Rebuild the landed dust with the current spiral settings (same seeds, so it is the same galaxy)
     let reshapeTimer = 0;
@@ -1511,7 +1517,6 @@
       }, 120);
     }
     function resetGalaxy() {
-      flights.length = 0;
       clusters = clusters.filter((c) => c.base);
       rebuild();
       refreshInfo();
@@ -1689,6 +1694,17 @@
       row.appendChild(sw);
       menu.appendChild(row);
     }
+    function addSelect(label, key, opts, after) {
+      const row = h('div', 'igm-row');
+      row.appendChild(h('span', 'igm-lab', label));
+      const sel = document.createElement('select');
+      opts.forEach(([v, t]) => { const o = h('option', null, t); o.value = v; sel.appendChild(o); });
+      sel.addEventListener('change', () => { cfg[key] = sel.value; saveCfg(); after(); });
+      syncers.push(() => { sel.value = cfg[key]; });
+      row.appendChild(sel);
+      menu.appendChild(row);
+      return sel;
+    }
     function addButtons(list) {
       const box = h('div', 'igm-btns');
       list.forEach(([label, fn, danger]) => {
@@ -1711,9 +1727,8 @@
     addSlider('Star amount', 'density', 0.2, 2.5, 0.1, x2, restars);
     addSlider('Coloured stars', 'colorStars', 0, 0.6, 0.02, pct, restars);
     addToggle('Shooting stars', 'shooting', () => {});
+    addSelect('Frame rate', 'fps', [['0', 'Auto (screen rate)'], ['60', '60 fps'], ['30', '30 fps'], ['20', '20 fps'], ['15', '15 fps (lightest)']], () => { cfg.fps = +cfg.fps || 0; saveCfg(); });
     addToggle('Nebula clouds', 'nebula', applyPage);
-    addToggle('Stars shift with the mouse', 'parallax', () => {});
-    addToggle('Stardust behind the mouse', 'cursorDust', () => {});
     addToggle('Opening animation', 'intro', () => {});
 
     // ----- Like effect -----
@@ -1734,8 +1749,6 @@
     addSlider('Core size', 'coreSize', 0.5, 2, 0.05, x2, reshape);
     addSlider('Dust between arms', 'looseDust', 0, 0.5, 0.02, pct, reshape);
     addSlider('Dust density', 'dust', 60, 400, 10, (v) => String(Math.round(v)), reshape);
-    addToggle('Galaxy leans toward mouse', 'tilt', () => {});
-    addSlider('Lean strength', 'leanAmount', 0, 3, 0.1, x2, () => {});
     addButtons([
       ['Move galaxy here', () => startMove()],
       ['Reset position', () => {
@@ -1784,6 +1797,49 @@
       });
     }
 
+    // ----- Clock: its own look, size and place (same setting names as the other looks' new tabs) -----
+    section('Clock');
+    const clockNow = () => { applyClock(); tickClock(); };
+    addSelect('Clock style', 'clockStyle', Object.keys(CLOCK_STYLES).map((k) => [k, CLOCK_STYLES[k]]), clockNow);
+    addSelect('Position', 'clockPos', Object.keys(CLOCK_POS).map((k) => [k, CLOCK_POS[k]]), clockNow);
+    addSlider('Clock size', 'clockSize', 0.5, 1.8, 0.05, x2, clockNow);
+    const WEIGHTS = { 100: 'Thin', 200: 'Extra light', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold' };
+    addSlider('Font weight', 'clockWeight', 100, 700, 100, (v) => WEIGHTS[v] || String(v), clockNow);
+    addSlider('Particle size', 'clockParticle', 0.4, 2.5, 0.05, x2, clockNow);
+    addToggle('12-hour clock', 'clockHour12', clockNow);
+    addToggle('Show seconds', 'clockSeconds', clockNow);
+    addToggle('Show date', 'clockDate', clockNow);
+    {
+      const today = new Date();
+      addSelect('Date format', 'clockDateFormat', Object.keys(DATE_FORMATS).map((k) => [k, dateText(today, k)]), clockNow);
+    }
+    {
+      const row = h('div', 'igm-row');
+      row.appendChild(h('span', 'igm-lab', 'Clock colour'));
+      const box = h('span', null);
+      box.style.cssText = 'display:flex;align-items:center;gap:6px';
+      const sel = document.createElement('select');
+      [['preset', 'Follows preset'], ['custom', 'Custom']].forEach(([v, t]) => {
+        const o = h('option', null, t); o.value = v; sel.appendChild(o);
+      });
+      const ci = document.createElement('input');
+      ci.type = 'color';
+      sel.addEventListener('change', () => { cfg.clockColor = sel.value; saveCfg(); clockNow(); });
+      ci.addEventListener('input', () => {
+        cfg.clockCustom = ci.value;
+        cfg.clockColor = 'custom';
+        sel.value = 'custom';
+        saveCfg(); clockNow();
+      });
+      syncers.push(() => { sel.value = cfg.clockColor; ci.value = cfg.clockCustom.toLowerCase(); });
+      box.appendChild(sel);
+      box.appendChild(ci);
+      row.appendChild(box);
+      menu.appendChild(row);
+    }
+    addSlider('Glow', 'clockGlow', 0, 2, 0.05, pct, clockNow);
+    addSlider('Animation', 'clockAnim', 0, 2, 0.05, pct, clockNow);
+
     // ----- New tab -----
     section('New tab');
     {
@@ -1800,9 +1856,6 @@
       menu.appendChild(row);
     }
     addToggle('Greeting', 'showGreeting', applyPage);
-    addToggle('24-hour clock', 'h24', applyPage);
-    addToggle('Show seconds', 'seconds', applyPage);
-    addToggle('Dust clock', 'dustClock', applyPage);
     {
       const row = h('div', 'igm-row');
       row.appendChild(h('span', 'igm-lab', 'Search with'));
@@ -1839,7 +1892,7 @@
     {
       const LOCAL_KEY = 'nt.presets.v1';
       // settings that make up a look; site-only things like positions stay out
-      const SHARE = Object.keys(DEFAULTS).filter((k) => k !== 'pos' && k !== 'name');   // the whole look, clock and orbits too
+      const SHARE = Object.keys(DEFAULTS).filter((k) => k !== 'pos' && k !== 'name' && k !== 'fps');   // the whole look, clock and orbits too (not the frame rate)
       const cleanList = (a) => (Array.isArray(a) ? a.filter((p) => p && typeof p.name === 'string' && p.s && typeof p.s === 'object') : []);
       let saved = [];
       try { saved = cleanList(JSON.parse(localStorage.getItem(LOCAL_KEY))); } catch (e) {}
@@ -1882,17 +1935,19 @@
       }
 
       function applyLookFrom(s) {
+        oldClockKeys(s, cfg);
         Object.keys(s).forEach((k) => {
           if (!SHARE.includes(k) || !(k in DEFAULTS)) return;
           const v = s[k], d = DEFAULTS[k];
           if (k === 'colors') {
             Object.keys(d).forEach((ck) => { if (v && /^#[0-9a-f]{6}$/i.test(v[ck])) cfg.colors[ck] = v[ck]; });
           } else if (k === 'preset') {
-            if (v === 'custom' || PRESETS[v]) cfg.preset = v;
+            cfg.preset = v === 'custom' || PRESETS[v] ? v : 'custom';   // a preset that was removed keeps its colours as Custom
           } else if (typeof v === typeof d && (typeof v !== 'number' || isFinite(v))) {
             cfg[k] = v;
           }
         });
+        fixClock(cfg);
         setPalette(); fxApi.refreshPalette(); makeStars();
         saveCfg(); applyCfg(); syncAll(); fxApi.reshape();
       }

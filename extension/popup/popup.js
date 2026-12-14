@@ -46,7 +46,7 @@ async function change(siteId) {
 
 function trackerHint(id) {
   const p = state.sites[id];
-  return !p.tracker && RICE.NEEDS_TRACKER.includes(p.look) ? 'hidden, still counts likes for the look' : '';
+  return p.tracker ? '' : 'panel hidden, still counts likes';
 }
 
 function render() {
@@ -75,7 +75,7 @@ function render() {
       change(id);
     });
     sw.appendChild(cb);
-    sw.appendChild(el('span', null, 'Activity tracker'));
+    sw.appendChild(el('span', null, 'Tracker panel'));
     t.appendChild(sw);
     const hint = el('span', 'hint', trackerHint(id));
     t.appendChild(hint);

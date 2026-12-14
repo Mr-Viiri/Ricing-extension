@@ -5,7 +5,8 @@
 // The popup's "Reset totals" leaves a request here; it is done the next time the site is open.
 (function () {
   'use strict';
-  if (window.top !== window) return;
+  if (window.top !== window || window.__riceStats) return;
+  window.__riceStats = true;
 
   const host = location.hostname;
   const SITE = /(^|\.)youtube\.com$/.test(host) ? 'yt' : /(^|\.)(x|twitter)\.com$/.test(host) ? 'x'

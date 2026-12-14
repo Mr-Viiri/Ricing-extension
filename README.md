@@ -1,6 +1,6 @@
 # Ricing (Firefox extension)
 
-> **The file to install or upload is [`dist/ricing-extension-1.0.0.zip`](dist/ricing-extension-1.0.0.zip)**
+> **The file to install or upload is [`dist/ricing-extension-1.2.0.zip`](dist/ricing-extension-1.2.0.zip)**
 > (open it, then the **Download raw file** button at the top right).
 > Don't use the green Code > Download ZIP button: that zip has everything inside an extra folder, so Firefox and
 > addons.mozilla.org say "manifest.json was not found".
@@ -16,7 +16,7 @@ Every like you give becomes part of the sky, the wind or the water.
 | --- | --- |
 | **Stars** ✦ A black sky full of twinkling stars. Each like sends a star flying into your galaxy, which grows as you go. The galaxy can also be a black hole or a little solar system. | <img src="docs/screenshots/instagram-stars.jpg" alt="Instagram with Stars"> |
 | **Night Wind** 🌙 A night sky with soft clouds, swirling wind and a moon that follows the real moon phase. Likes stir up a gust that swirls into the wind. | <img src="docs/screenshots/youtube-night-wind.jpg" alt="YouTube with Night Wind"> |
-| **Underwater** 🐟 Deep blue water with light coming from above, currents, and schools of fish that swim with the flow. Likes send up bubbles. On X now; YouTube, Instagram and Pinterest are coming. | <img src="docs/screenshots/x-underwater.jpg" alt="X with Underwater"> |
+| **Underwater** 🐟 Deep blue water with light coming from above, currents, and schools of fish that swim with the flow. Likes send up bubbles. | <img src="docs/screenshots/x-underwater.jpg" alt="X with Underwater"> |
 
 Every look has its own **cog menu** on the page with lots to tweak: colours and presets, how many stars, fish or wind
 streaks there are, speed, size, glow, how the like effect looks, and more.
@@ -26,24 +26,24 @@ streaks there are, speed, size, glow, how the like effect looks, and more.
 ## New tab
 
 A full-screen new tab with a clock, a greeting, search (press space or /) and your favourite sites as little lights
-circling in the middle. Pick Stars or Night Wind in the popup (Underwater is on its way). The clock comes in several
+circling in the middle. Pick Stars, Night Wind or Underwater in the popup. The clock comes in several
 styles, from stardust digits to wind-blown particles, all in the page's cog menu.
 
 <p align="center"><img src="docs/screenshots/newtab-stars.jpg" width="32%" alt="Stars new tab"> <img src="docs/screenshots/newtab-night-wind.jpg" width="32%" alt="Night Wind new tab"> <img src="docs/screenshots/newtab-underwater.jpg" width="32%" alt="Underwater new tab"></p>
 
 ## The popup
 
-Click the ✦ icon in the toolbar to choose a look for each site, or Off, and switch the activity tracker on or off.
+Click the ✦ icon in the toolbar to choose a look for each site, or Off, and show or hide the tracker panel.
 The **Tracker** tab gives a summary of your likes and time online, today and all time, with a small chart of
-the last two weeks (coming in the next version).
+the last two weeks.
 
 <p align="center"><img src="docs/screenshots/popup-looks.jpg" width="300" alt="Popup: looks per site"> <img src="docs/screenshots/popup-tracker.jpg" width="300" alt="Popup: tracker summary"></p>
 
 ## Activity tracker
 
 A small panel on each site that counts your likes and time online, for this session and in total. It stays
-folded and faded until you hover it, and you can drag it anywhere. Under Night Wind and Underwater it also tells the
-look when you like something, so it keeps counting even with its panel hidden.
+folded and faded until you hover it, and you can drag it anywhere. It is also what tells every look that you liked
+something, so it always runs; hiding its panel in the popup only hides it.
 
 ## My presets
 
@@ -65,7 +65,7 @@ If you set up the old new tab with the `autoconfig` files in the Firefox folder,
 
 ## Try it (temporary, gone when Firefox closes)
 
-1. Download [`dist/ricing-extension-1.0.0.zip`](dist/ricing-extension-1.0.0.zip) (Download raw file button).
+1. Download [`dist/ricing-extension-1.2.0.zip`](dist/ricing-extension-1.2.0.zip) (Download raw file button).
 2. Open `about:debugging#/runtime/this-firefox` in Firefox.
 3. Click **Load Temporary Add-on...** and pick that zip (no need to unzip it).
 4. Click the add-on's icon in the toolbar (puzzle piece menu, pin it if you want) to choose the looks.
@@ -75,7 +75,7 @@ If you set up the old new tab with the `autoconfig` files in the Firefox folder,
 
 Normal Firefox only keeps add-ons that Mozilla has signed. You can get your own copy signed without publishing it:
 
-1. Download [`dist/ricing-extension-1.0.0.zip`](dist/ricing-extension-1.0.0.zip) (Download raw file button).
+1. Download [`dist/ricing-extension-1.2.0.zip`](dist/ricing-extension-1.2.0.zip) (Download raw file button).
    Upload this file as it is: not GitHub's Download ZIP, and don't unzip and re-zip it.
 2. Sign in at <https://addons.mozilla.org/developers/> (a free Firefox account).
 3. **Submit a New Add-on** > choose **On your own** (unlisted: nobody else can find it) > upload the zip.
@@ -97,8 +97,9 @@ then install the zip from `about:addons` > cog > Install Add-on From File.
   page's cog > My presets > Copy code, then Import it on the new one (if you still have it).
 - Presets from Tampermonkey's sync storage can't be read by the add-on, but every site hands its own saved presets
   over the first time you open its cog, so they come back as you visit the sites.
-- Night Wind and Underwater have no like detector of their own: they react to the tracker. So under those looks the
-  tracker always runs, and switching it off only hides its panel.
+- If a Tampermonkey look or tracker is still on, the add-on's own stays off on that page, so nothing is drawn or
+  counted twice. Turn the Tampermonkey script off and reload to get the add-on's back.
+- Tabs that were already open when Firefox started (or when you installed the add-on) get their look too, no reload needed.
 
 ## For changes (Claude's notes are in CLAUDE.md)
 

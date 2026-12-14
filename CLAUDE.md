@@ -18,20 +18,27 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 
 ## How it works
 
-- `common.js` (`RICE`): sites, looks (`stars`, `wind`, `water` = X only, `off`), defaults (Night Wind everywhere,
-  tracker on, new tab wind; a guess, the user can change it). Settings key `rice.settings` in `browser.storage.local`.
-- `background.js`: `browser.contentScripts.register` the chosen look file `looks/<look>-<site>.js` + tracker per
-  site, again on every settings change. Wind/water need the tracker's `ww-like` events, so the tracker always runs
-  with them; tracker "off" then only hides `#activity-tracker` with CSS. Writes `rice.newtab` to the extension's
-  localStorage for the new tab.
+- `common.js` (`RICE`): sites, looks (`stars`, `wind`, `water`, `off`; all on all four sites), new tabs (`star`,
+  `wind`, `water`), defaults (Night Wind everywhere, panel on, new tab wind; a guess). Settings key `rice.settings`
+  in `browser.storage.local`; `tracker` = panel shown.
+- The tracker ALWAYS runs: since Dec 2026 it is the only like detector (all looks listen to `ww-like`). Popup
+  "Tracker panel" off only hides `#activity-tracker` with CSS.
+- `loader.js` (static content script, idle) asks `background.js` (`rice-plan`) for the site's look, waits 600 ms, skips
+  the look if any look cog (`#<ys|xs|igs|pns|yw|xw|iw|pw|yu|xu|iu|pu>-cog`) is already there (= Tampermonkey script
+  still on), and asks the background to `tabs.executeScript` it (`rice-inject`). 1.8 s later the same for the
+  tracker unless `#activity-tracker` exists. Replaced `contentScripts.register` (1.0/1.1), which missed tabs restored
+  at startup. The background also injects bridge/stats/loader into already-open matching tabs at start (each guards
+  against running twice with a `window.__rice*` flag).
 - `bridge.js` (static content script, document_start): replaces the Tampermonkey Presets Sync scripts for the
   `star`, `ww` and `water` presets events, lists in `presets.star|ww|water` in storage.local.
 - Per-site settings and tracker totals stay in the sites' own localStorage (content scripts share it), so nothing
-  had to migrate. The new tab is a new origin: its settings start fresh.
-- `newtab/index.html` + `newtab.js`: fetches `star.html` or `wind.html`, copies head styles + body in, then adds the
-  page's script file (extension pages can't run inline scripts).
+  had to migrate. The new tabs are a new origin: their settings start fresh.
+- `newtab/index.html` + `newtab.js`: fetches `star.html`, `wind.html` or `water.html`, copies head styles + body in,
+  then adds the page's script file (extension pages can't run inline scripts). `background.js` mirrors the choice
+  to the extension's localStorage `rice.newtab`.
 - `popup/`: also the options page. Tabs Looks | Tracker (`tracker.js`, remembers the tab in `rice.popupTab`).
 - `stats.js` (static content script, idle): every 5 s copies `<key>.total.v1` / `.session.v1` from the site into
   `stats.<site>` in storage.local and adds the change since `lastLikes/lastMs` to a per-day bucket (`days`, 60 days
   kept; days only exist from when it first ran). Popup "Reset totals" removes `stats.<site>` and sets
   `stats.reset.<site>`; stats.js then double-clicks the tracker's own Reset totals button (or writes zero totals).
+- Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

@@ -1,24 +1,21 @@
-// YouTube Twinkling Stars 2.7, copied from star-userscripts/scripts/youtube-twinkling-stars.user.js by tools/build.mjs. Edit it there.
+// YouTube Twinkling Stars 3.0, copied from star-userscripts/scripts/youtube-twinkling-stars.user.js by tools/build.mjs. Edit it there.
 
 (function () {
   'use strict';
 
   // ---------- Fixed options (the everyday settings live in the cog menu, top right) ----------
-  const GALAXY_LAYER = 'behind';   // 'behind' = behind the page (easy to read), 'front' = on top
   const BG_COLOR = '#050505';
   const BASE_DENSITY = 1 / 9000;   // stars per pixel of screen area at "star amount 1"
 
   // ---------- Colour presets (outer / middle / core of the galaxy, and the coloured stars) ----------
   const PRESETS = {
     red:       { name: 'Red',       purple: '#B31217', pink: '#FF2D2D', yellow: '#FFD9CC' },
-    instagram: { name: 'Instagram', purple: '#A855F7', pink: '#FF4696', yellow: '#FFCD46' },
+    instagram: { name: 'Bloom',     purple: '#A855F7', pink: '#FF4696', yellow: '#FFCD46' },
     fire:      { name: 'Fire',      purple: '#DC2626', pink: '#F97316', yellow: '#FDE047' },
     ocean:     { name: 'Ocean',     purple: '#4F46E5', pink: '#22D3EE', yellow: '#A7F3D0' },
     aurora:    { name: 'Aurora',    purple: '#7C3AED', pink: '#34D399', yellow: '#FDE68A' },
-    pinterest: { name: 'Pinterest', purple: '#7A0716', pink: '#E60023', yellow: '#FFD3D8' },
     nebula:    { name: 'Nebula', purple: '#6D28D9', pink: '#EC4899', yellow: '#FBCFE8' },
     cosmic:    { name: 'Cosmic Purple', purple: '#312E81', pink: '#8B5CF6', yellow: '#E9D5FF' },
-    sunset:    { name: 'Sunset', purple: '#9D174D', pink: '#FB923C', yellow: '#FEF08A' },
     rose:      { name: 'Rose', purple: '#9F1239', pink: '#FB7185', yellow: '#FFE4E6' },
     gold:      { name: 'Gold', purple: '#92400E', pink: '#F59E0B', yellow: '#FFF7D6' },
     emerald:   { name: 'Emerald', purple: '#065F46', pink: '#10B981', yellow: '#D1FAE5' },
@@ -35,7 +32,9 @@
     shooting: true,
     glare: 0.5,             // little light spikes on the brightest stars (0 = off)
     menuAnim: 'cascade',    // settings menu opening: 'cascade', 'smooth' or 'off'
+    fps: 30,                // frame rate: 0 = Auto (screen rate), or 60 / 30 / 20 / 15
     likeEffect: true,
+    baseStars: 40,          // stars the galaxy has of its own, so it is never empty (likes add more)
     collectStyle: 'galaxy', // what the likes build: 'galaxy', 'blackhole' or 'solar'
     dust: 170,              // glowing dust dots each collected star turns into
     showCount: true,        // small "✦ 12 stars" counter under the galaxy
@@ -51,7 +50,7 @@
     preset: 'red',
     colors: { purple: '#B31217', pink: '#FF2D2D', yellow: '#FFD9CC' },
     // Galaxy position as a share of the window (x: 0 = left edge, 1 = right edge; y: 0 = top, 1 = bottom)
-    pos: { main: { x: 0.12, y: 0.42 } },
+    pos: { main: { x: 0.12, y: 0.77 } },   // bottom left, just above where the folded tracker sits
   };
   const SETTINGS_KEY = 'ys.settings.v1';
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -72,7 +71,7 @@
               if (p && isFinite(p.x) && isFinite(p.y)) out.pos[pk] = { x: num01(p.x, 0, 1), y: num01(p.y, 0, 1) };
             }
           } else if (k === 'preset') {
-            if (v === 'custom' || PRESETS[v]) out.preset = v;
+            out.preset = v === 'custom' || PRESETS[v] ? v : 'custom';   // a preset that was removed keeps its colours as Custom
           } else if (typeof v === typeof d && (typeof v !== 'number' || isFinite(v))) {
             out[k] = v;
           }
@@ -82,6 +81,8 @@
     return out;
   }
   const cfg = loadCfg();
+  // the galaxy used to start at the middle left; if it was never moved, follow the new bottom-left default
+  if (cfg.pos.main.x === 0.12 && cfg.pos.main.y === 0.42) cfg.pos.main = clone(DEFAULTS.pos.main);
   let saveTimer = 0;
   function saveCfg() {
     clearTimeout(saveTimer);
@@ -145,6 +146,13 @@
   const ctx = canvas.getContext('2d');
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Frame rate setting (cfg.fps): 0 = Auto (the screen's own rate), else the most frames per second.
+  // Nothing is drawn while a video (or anything else) is fullscreen.
+  function frameDue(t, last) {
+    if (document.fullscreenElement) return false;
+    const f = +cfg.fps;
+    return !(f > 0) || t - last >= 1000 / f - 2;
+  }
   let stars = [];
   let shooting = null;
   let w = 0, h = 0, dpr = 1;
@@ -210,7 +218,12 @@
     return cv;
   })();
 
+  let lastDraw = 0;
   function draw(t) {
+    requestAnimationFrame(draw);
+    if (!frameDue(t, lastDraw)) return;
+    const k = lastDraw ? Math.min(4, (t - lastDraw) / 16.67) : 1;   // steps since the last frame
+    lastDraw = t;
     ctx.clearRect(0, 0, w, h);
     const time = t / 1000;
 
@@ -226,17 +239,18 @@
       const fade = s.born ? Math.min(1, (t - s.born) / 2000) : 1;
       const tw = reduceMotion ? 0.7 : 0.5 + 0.5 * Math.sin(time * s.speed + s.phase);
       const alpha = (0.15 + tw * 0.85) * fade;
-      const color = s.col;
-
+  
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${color}, ${alpha})`;
+      if (s.rgbOf !== s.col) { s.rgbOf = s.col; s.rgb = 'rgb(' + s.col + ')'; }
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = s.rgb;
       ctx.fill();
 
       if (s.r > 1 && tw > 0.7) {
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r * 3, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${color}, ${alpha * 0.12})`;
+        ctx.globalAlpha = alpha * 0.12;
         ctx.fill();
       }
 
@@ -250,8 +264,9 @@
       }
     }
 
+    ctx.globalAlpha = 1;
     if (cfg.shooting && !reduceMotion) {
-      if (!shooting && Math.random() < 0.002) spawnShootingStar();
+      if (!shooting && Math.random() < 0.002 * k) spawnShootingStar();
       if (shooting) {
         const tail = 14;
         const grad = ctx.createLinearGradient(
@@ -268,14 +283,12 @@
         ctx.lineTo(shooting.x - shooting.vx * tail, shooting.y - shooting.vy * tail);
         ctx.stroke();
 
-        shooting.x += shooting.vx;
-        shooting.y += shooting.vy;
-        shooting.life -= 0.012;
+        shooting.x += shooting.vx * k;
+        shooting.y += shooting.vy * k;
+        shooting.life -= 0.012 * k;
         if (shooting.life <= 0 || shooting.x > w + 100 || shooting.y > h + 100) shooting = null;
       }
     }
-
-    requestAnimationFrame(draw);
   }
 
   // ---------- Like effect: stars fly into a spiral galaxy ----------
@@ -286,6 +299,7 @@
     const BASE_FLAT = 0.42;     // 1 = face-on, smaller = more edge-on
     const SPIN = 0.07;          // base rotation speed (radians per second)
     const MAX_CLUSTERS = 80;    // oldest dust is retired beyond this many stars
+    const BASE_INDEX = 100000;  // seeds of the galaxy's own stars (liked stars use 0, 1, 2...)
     const STORE = 'ytStars.collected';
     let GSIZE = 460;            // galaxy canvas size (css px), set from the window size
 
@@ -294,8 +308,7 @@
       #ys-fx { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 6; pointer-events: none; }
       #ys-galaxy {
         position: fixed; transform: translate(-50%, -50%);
-        z-index: ${GALAXY_LAYER === 'front' ? 6 : 0}; pointer-events: none;
-        
+        z-index: 0; pointer-events: none;
       }
       #ys-count {
         position: fixed; z-index: 6; pointer-events: none; display: none;
@@ -510,12 +523,28 @@
       resetBuckets();
       clusters.forEach(bucketCluster);
     }
-    function alive() { return clusters.filter((c) => !c.dead); }
+    function alive() { return clusters.filter((c) => !c.dead && !c.base); }   // liked stars
+    function allAlive() { return clusters.filter((c) => !c.dead); }
+
+    // The galaxy's own stars, so it is full even before you like anything
+    function buildBase() {
+      clusters = clusters.filter((c) => !c.base);
+      const n = Math.round(Math.min(150, Math.max(0, typeof cfg.baseStars === 'number' ? cfg.baseStars : 40)));
+      const old = performance.now() - 10000;
+      const base = [];
+      for (let i = 0; i < n; i++) {
+        const c = makeCluster(BASE_INDEX + i, old, true);
+        c.base = true;
+        base.push(c);
+      }
+      clusters = base.concat(clusters);
+      rebuild();
+    }
 
     let collected = 0;
     try { collected = parseInt(sessionStorage.getItem(STORE), 10) || 0; } catch (e) {}
     for (let i = 0; i < collected; i++) clusters.push(makeCluster(i, performance.now() - 10000, true));
-    rebuild();
+    buildBase();
 
     function refreshInfo() {
       const n = alive().length;
@@ -825,7 +854,11 @@
       if (c.sol) return c.sol;
       const i = c.index, rnd = rng(i * 4271 + 99);
       let b;
-      if (i < PLANETS) {
+      if (c.base) {
+        const gs = [];
+        for (let k = 0; k < 18; k++) gs.push({ r: 0.86 + rnd() * 0.14, a: rnd() * TAU, s: 0.6 + rnd() * 1, col: Math.floor(rnd() * 4) });
+        b = { kind: 'belt', gs };
+      } else if (i < PLANETS) {
         b = { kind: 'planet', i, ang: rnd() * TAU, size: 3.2 + rnd() * 2.8 + (i === 4 || i === 5 ? 2.6 : 0),
               ci: i % 8, ring: i === 5 || rnd() < 0.2, band: rnd() < 0.5 };
       } else if (i < PLANETS * (1 + MOONS_PER)) {
@@ -993,12 +1026,12 @@
       }
       hadContent = true;
 
-      const n = alive().length;
+      const n = allAlive().length;
       const maxR = (GSIZE / 2) * 0.92;
       const style = styleNow();
       const target = style === 'solar' ? maxR * 0.95
         : maxR * (style === 'blackhole' ? 0.5 + 0.5 * (1 - Math.exp(-n / 25)) : 0.30 + 0.70 * (1 - Math.exp(-n / 30)));
-      radius += (target - radius) * (1 - Math.pow(0.95, k33));
+      radius = radius ? radius + (target - radius) * (1 - Math.pow(0.95, k33)) : target;   // full size from the first frame
       const sizeScale = Math.max(0.85, GSIZE / 460);
       pulse *= Math.pow(0.94, k33);
       const ease8 = 1 - Math.pow(0.92, k33);
@@ -1141,8 +1174,8 @@
 
     function galaxyLoop(now) {
       requestAnimationFrame(galaxyLoop);
-      // full speed while pieces are flying, otherwise about 30 frames per second
-      if (!piecesActive && now - lastG < 33) return;
+      // full speed while pieces are flying, otherwise at the frame rate setting
+      if (!piecesActive && !frameDue(now, lastG)) return;
       lastG = now;
       drawGalaxy(now);
     }
@@ -1321,13 +1354,18 @@
     function reshape() {
       clearTimeout(reshapeTimer);
       reshapeTimer = setTimeout(() => {
-        clusters = clusters.map((c) => (c.dead || c.pieces.some((pc) => !pc.landed) ? c : makeCluster(c.index, c.born, true)));
+        clusters = clusters.map((c) => {
+          if (c.dead || c.pieces.some((pc) => !pc.landed)) return c;
+          const nc = makeCluster(c.index, c.born, true);
+          nc.base = c.base;
+          return nc;
+        });
         rebuild();
       }, 120);
     }
     function resetGalaxy() {
       flights.length = 0;
-      clusters = [];
+      clusters = clusters.filter((c) => c.base);
       rebuild();
       refreshInfo();
     }
@@ -1335,7 +1373,7 @@
       COLS[1] = YELLOW; COLS[2] = PINK; COLS[3] = PURPLE;
       for (let i = 1; i < 4; i++) SPRITES[i] = makeSprite(COLS[i]);
     }
-    return { sizeGalaxy, refreshInfo, refreshPalette, resetGalaxy, reshape, getKey: () => galaxyKey };
+    return { sizeGalaxy, refreshInfo, refreshPalette, resetGalaxy, reshape, buildBase, getKey: () => galaxyKey };
   }
   const fxApi = initLikeEffect();
 
@@ -1350,64 +1388,11 @@
   resize();
   requestAnimationFrame(draw);
 
-  // ---------- Like detection (the galaxy collects a star for every like) ----------
-  // The Activity Tracker script (activity-trackers repo) has its own copy of this, for its counts.
-  function initLikeDetector() {
-    // ---------- Counting likes ----------
-    // A like counts when the like button of a video or Short actually switches on
-    // (checked shortly after your click, so a sign-in popup or a failed click is not counted).
-    // Comment likes and the dislike button are ignored.
-    const recent = new Map();     // "videoId:delta" -> timestamp
-
-    function videoId() {
-      const m = location.pathname.match(/^\/shorts\/([\w-]+)/);
-      if (m) return m[1];
-      return new URLSearchParams(location.search).get('v') || location.pathname;
-    }
-
-    function registerLike(delta) {
-      const key = videoId() + ':' + delta;
-      const now = Date.now();
-      if (recent.has(key) && now - recent.get(key) < 1500) return;
-      recent.set(key, now);
-      for (const [k, tm] of recent) if (now - tm > 5000) recent.delete(k);
-
-      // plays the galaxy effect
-      document.dispatchEvent(new Event(delta > 0 ? 'yt-star-like' : 'yt-star-unlike'));
-    }
-
-    // The video's like button: <like-button-view-model><button aria-pressed="false" ...>
-    // (older layouts: ytd-toggle-button-renderer#like-button)
-    function likeButtonFrom(target) {
-      if (!target || !target.closest) return null;
-      if (target.closest('ytd-comment-engagement-bar, ytd-comment-view-model, ytd-comment-renderer, dislike-button-view-model, #dislike-button')) return null;
-      const wrap = target.closest('like-button-view-model, ytd-like-button-renderer, #like-button, #segmented-like-button');
-      if (!wrap) return null;
-      const btn = wrap.matches('button[aria-pressed]') ? wrap : (target.closest('button[aria-pressed]') || wrap.querySelector('button[aria-pressed]'));
-      return btn && btn.hasAttribute('aria-pressed') ? btn : null;
-    }
-
-    document.addEventListener('click', (e) => {
-      const btn = likeButtonFrom(e.target);
-      if (!btn) return;
-      const before = btn.getAttribute('aria-pressed');
-      const wrap = btn.closest('like-button-view-model, ytd-like-button-renderer, #like-button, #segmented-like-button');
-      let done = false;
-      [350, 900, 1800].forEach((ms) => setTimeout(() => {
-        if (done) return;
-        // YouTube sometimes swaps the button element; read the fresh one from the same spot
-        const cur = btn.isConnected ? btn : (wrap && wrap.isConnected && wrap.querySelector('button[aria-pressed]'));
-        if (!cur) return;
-        const after = cur.getAttribute('aria-pressed');
-        if (after === before) return;
-        done = true;
-        if (before === 'false' && after === 'true') registerLike(1);
-        else if (before === 'true' && after === 'false') registerLike(-1);
-      }, ms));
-    }, true);
-  }
-
-  initLikeDetector();
+  // ---------- Likes come from the Activity Tracker ----------
+  // The tracker (activity-trackers repo) detects likes and fires "ww-like" / "ww-unlike" for every one it
+  // counts; the galaxy plays them as its own "yt-star-like" / "yt-star-unlike" (also used by "Preview a like").
+  document.addEventListener('ww-like', () => document.dispatchEvent(new Event('yt-star-like')));
+  document.addEventListener('ww-unlike', () => document.dispatchEvent(new Event('yt-star-unlike')));
 
   // ======================================================================
   // Cog button (top right) + settings menu
@@ -1603,6 +1588,7 @@
     addSlider('Star amount', 'density', 0.2, 2.5, 0.1, x2, restars);
     addSlider('Coloured stars', 'colorStars', 0, 0.6, 0.02, pct, restars);
     addToggle('Shooting stars', 'shooting', () => {});
+    addSelect('Frame rate', 'fps', [['0', 'Auto (screen rate)'], ['60', '60 fps'], ['30', '30 fps'], ['20', '20 fps'], ['15', '15 fps (lightest)']], () => { cfg.fps = +cfg.fps || 0; saveCfg(); });
     addSlider('Star glare', 'glare', 0, 1, 0.05, pct, () => {});
     addSelect('Menu opening', 'menuAnim', [['cascade', 'Smooth + cascade'], ['smooth', 'Smooth'], ['off', 'Instant']], menuAnimClass);
 
@@ -1611,6 +1597,11 @@
     addToggle('Galaxy effect', 'likeEffect', applyCfg);
     addSelect('Collection style', 'collectStyle',
       [['galaxy', 'Spiral galaxy'], ['blackhole', 'Black hole'], ['solar', 'Solar system']], () => {});
+    let baseTimer = 0;
+    addSlider('Galaxy fullness', 'baseStars', 0, 120, 5, (v) => String(Math.round(v)), () => {
+      clearTimeout(baseTimer);
+      baseTimer = setTimeout(() => fxApi.buildBase(), 150);
+    });
     addSlider('Galaxy size', 'galaxySize', 0.5, 1.8, 0.05, x2, applyCfg);
     addSlider('Spiral arms', 'arms', 1, 6, 1, (v) => String(Math.round(v)), reshape);
     addSlider('Arm twist', 'twist', 0.2, 2.5, 0.05, x2, reshape);
@@ -1677,7 +1668,7 @@
     {
       const LOCAL_KEY = 'stars.presets.v1';
       // settings that make up a look; site-only things like positions stay out
-      const SHARE = ['preset', 'colors', 'density', 'colorStars', 'shooting', 'glare', 'menuAnim', 'likeEffect', 'collectStyle', 'dust', 'showCount',
+      const SHARE = ['preset', 'colors', 'density', 'colorStars', 'shooting', 'glare', 'menuAnim', 'likeEffect', 'collectStyle', 'baseStars', 'dust', 'showCount',
         'galaxySize', 'tilt', 'circles', 'pieceSpeed', 'arms', 'twist', 'armWidth', 'coreSize', 'looseDust'];
       const cleanList = (a) => (Array.isArray(a) ? a.filter((p) => p && typeof p.name === 'string' && p.s && typeof p.s === 'object') : []);
       let saved = [];
@@ -1727,7 +1718,7 @@
           if (k === 'colors') {
             Object.keys(d).forEach((ck) => { if (v && /^#[0-9a-f]{6}$/i.test(v[ck])) cfg.colors[ck] = v[ck]; });
           } else if (k === 'preset') {
-            if (v === 'custom' || PRESETS[v]) cfg.preset = v;
+            cfg.preset = v === 'custom' || PRESETS[v] ? v : 'custom';   // a preset that was removed keeps its colours as Custom
           } else if (typeof v === typeof d && (typeof v !== 'number' || isFinite(v))) {
             cfg[k] = v;
           }

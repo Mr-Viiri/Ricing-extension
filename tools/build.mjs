@@ -18,12 +18,16 @@ const SCRIPTS = [
   ['wind-water-userscripts/scripts/x-night-wind.user.js', 'looks/wind-x.js'],
   ['wind-water-userscripts/scripts/instagram-night-wind.user.js', 'looks/wind-instagram.js'],
   ['wind-water-userscripts/scripts/pinterest-night-wind.user.js', 'looks/wind-pinterest.js'],
+  ['water-userscripts/scripts/youtube-underwater.user.js', 'looks/water-youtube.js'],
   ['water-userscripts/scripts/x-underwater.user.js', 'looks/water-x.js'],
+  ['water-userscripts/scripts/instagram-underwater.user.js', 'looks/water-instagram.js'],
+  ['water-userscripts/scripts/pinterest-underwater.user.js', 'looks/water-pinterest.js'],
   ['activity-trackers/scripts/activity-tracker.user.js', 'tracker/activity-tracker.js'],
 ];
 const NEWTABS = [
   ['star-userscripts/firefox-newtab/newtab.html', 'newtab/star'],
   ['wind-water-userscripts/firefox-newtab/newtab.html', 'newtab/wind'],
+  ['water-userscripts/firefox-newtab/newtab.html', 'newtab/water'],
 ];
 
 const versions = {};
