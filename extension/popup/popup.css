@@ -1,0 +1,34 @@
+:root { color-scheme: dark; --a: #b48cff; --b: #ff5aa5; --c: #ffd27a; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; width: 360px; min-height: 100%; font: 13px/1.4 system-ui, sans-serif; color: #e9e6f5;
+  background: radial-gradient(120% 80% at 80% 0%, #1d1640 0%, #0b0a18 55%, #05050b 100%);
+}
+header { padding: 14px 16px 6px; font-size: 16px; font-weight: 600; letter-spacing: .3px; }
+.logo { background: linear-gradient(90deg, var(--a), var(--b), var(--c)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+main { padding: 4px 12px 14px; }
+.site { padding: 10px 6px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.site:last-child { border-bottom: 0; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.label { font-weight: 600; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 3px; background: rgba(255,255,255,.05); border-radius: 9px; padding: 3px; }
+.seg button {
+  border: 0; border-radius: 7px; padding: 4px 8px; font: inherit; font-size: 12px; color: #bdb7d6;
+  background: transparent; cursor: pointer; transition: background .2s, color .2s;
+}
+.seg button:hover { color: #fff; background: rgba(255,255,255,.06); }
+.seg button[aria-pressed="true"] { color: #fff; background: linear-gradient(135deg, rgba(180,140,255,.45), rgba(255,90,165,.45)); }
+.tracker { margin-top: 6px; color: #a9a3c4; font-size: 12px; }
+.switch { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.switch input { appearance: none; width: 30px; height: 17px; border-radius: 9px; background: rgba(255,255,255,.15); margin: 0; cursor: pointer; transition: background .2s; position: relative; }
+.switch input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: left .2s; }
+.switch input:checked { background: var(--b); }
+.switch input:checked::after { left: 15px; }
+.hint { color: #8a84a8; font-size: 11px; }
+.newtab { margin-top: 6px; padding: 10px 6px; border-top: 1px solid rgba(255,255,255,.12); }
+.note { color: #8a84a8; font-size: 11px; margin: 8px 6px 0; }
+#reload {
+  display: block; width: 100%; margin-top: 10px; padding: 8px; border: 0; border-radius: 9px; font: inherit; font-weight: 600;
+  color: #fff; background: linear-gradient(135deg, #7c4dff, #ff3d8b); cursor: pointer;
+}
+#reload[hidden] { display: none; }

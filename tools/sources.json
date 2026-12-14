@@ -1,0 +1,58 @@
+{
+  "looks/stars-youtube.js": {
+    "from": "star-userscripts/scripts/youtube-twinkling-stars.user.js",
+    "name": "YouTube Twinkling Stars",
+    "version": "2.7"
+  },
+  "looks/stars-x.js": {
+    "from": "star-userscripts/scripts/x-twinkling-stars.user.js",
+    "name": "X (Twitter) Twinkling Stars",
+    "version": "3.5"
+  },
+  "looks/stars-instagram.js": {
+    "from": "star-userscripts/scripts/instagram-reels-stars.user.js",
+    "name": "Instagram Reels Stars + Tracker",
+    "version": "2.7"
+  },
+  "looks/stars-pinterest.js": {
+    "from": "star-userscripts/scripts/pinterest-stars.user.js",
+    "name": "Pinterest Stars + Tracker",
+    "version": "1.6"
+  },
+  "looks/wind-youtube.js": {
+    "from": "wind-water-userscripts/scripts/youtube-night-wind.user.js",
+    "name": "YouTube Night Wind",
+    "version": "1.3"
+  },
+  "looks/wind-x.js": {
+    "from": "wind-water-userscripts/scripts/x-night-wind.user.js",
+    "name": "X Night Wind",
+    "version": "1.4"
+  },
+  "looks/wind-instagram.js": {
+    "from": "wind-water-userscripts/scripts/instagram-night-wind.user.js",
+    "name": "Instagram Night Wind",
+    "version": "1.3"
+  },
+  "looks/wind-pinterest.js": {
+    "from": "wind-water-userscripts/scripts/pinterest-night-wind.user.js",
+    "name": "Pinterest Night Wind",
+    "version": "1.3"
+  },
+  "looks/water-x.js": {
+    "from": "water-userscripts/scripts/x-underwater.user.js",
+    "name": "X Underwater",
+    "version": "2.2"
+  },
+  "tracker/activity-tracker.js": {
+    "from": "activity-trackers/scripts/activity-tracker.user.js",
+    "name": "Activity Tracker",
+    "version": "1.0"
+  },
+  "newtab/star": {
+    "from": "star-userscripts/firefox-newtab/newtab.html"
+  },
+  "newtab/wind": {
+    "from": "wind-water-userscripts/firefox-newtab/newtab.html"
+  }
+}

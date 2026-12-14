@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Tab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ctext x=%2216%22 y=%2224%22 font-size=%2222%22 text-anchor=%22middle%22 fill=%22%23f4f1de%22%3E%E2%98%BE%3C/text%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body {
+    color: #fff;
+    font-family: "Segoe UI Variable Display", "Segoe UI", -apple-system, "SF Pro Display", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #nt-sky { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+  /* ----- opening animation (html.nt-intro is set while it plays) ----- */
+  @keyframes nt-fade-in { from { opacity: 0; } }
+  @keyframes nt-gal-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.86) rotate(-8deg); } }
+  @keyframes nt-left-in { from { opacity: 0; transform: translateY(-50%) translateX(-28px); } }
+  @keyframes nt-date-in { from { opacity: 0; letter-spacing: 0.7em; } }
+  @keyframes nt-star-in { 0% { opacity: 0; transform: scale(0); } 60% { opacity: 1; transform: scale(2.2); } }
+  html.nt-intro #nt-galaxy, html.nt-intro #nt-galaxy-glow { animation: nt-gal-in 2.2s cubic-bezier(.2,.8,.2,1) both; }
+  html.nt-intro #nt-main { animation: nt-left-in 1.4s .5s cubic-bezier(.2,.8,.2,1) both; }
+  html.nt-intro #nt-date { animation: nt-date-in 1.6s .9s cubic-bezier(.2,.8,.2,1) both; }
+  html.nt-intro .nt-star { animation: nt-star-in .9s calc(1s + var(--i, 0) * .14s) cubic-bezier(.2,.8,.2,1) both; }
+  html.nt-intro .nt-name { animation: nt-fade-in .8s calc(1.3s + var(--i, 0) * .14s) ease both; }
+  html.nt-intro #nt-sky, html.nt-intro #nt-nebula { animation: nt-fade-in 1.8s ease both; }
+
+  /* soft nebula clouds that drift very slowly */
+  #nt-nebula {
+    position: fixed; inset: -8%; width: 116vw; height: 116vh; z-index: 0; pointer-events: none;
+    filter: blur(30px); opacity: 0.75; animation: nt-drift 90s ease-in-out infinite alternate;
+  }
+  html.nt-intro #nt-nebula { animation: nt-fade-in 2.4s ease both, nt-drift 90s ease-in-out infinite alternate; }
+  html.nt-no-nebula #nt-nebula { display: none; }
+  @keyframes nt-drift { to { transform: translate(-3%, 2%) scale(1.06) rotate(2deg); } }
+
+  /* left column: greeting, dust clock, date */
+  #nt-main {
+    position: fixed; z-index: 4; left: clamp(24px, 6vw, 110px); top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; align-items: flex-start; pointer-events: none;
+  }
+  #nt-greet {
+    font-size: clamp(15px, 1.6vw, 20px); font-weight: 400; letter-spacing: 0.02em; color: rgba(255,255,255,0.72);
+    margin: 0 0 4px 4px; min-height: 1.3em;
+  }
+  html.nt-no-greet #nt-greet { visibility: hidden; }
+  #nt-clock { position: relative; display: flex; align-items: flex-end; gap: 8px; line-height: 1; }
+  #nt-dust { display: block; pointer-events: auto; filter: drop-shadow(0 0 6px rgba(var(--nt-mid), 0.55)); }
+  #nt-time {
+    display: none; white-space: pre-line; font-size: clamp(80px, 14vh, 170px); font-weight: 200; line-height: 0.95;
+    letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #fff;
+    text-shadow: 0 0 18px rgba(var(--nt-mid), 0.45), 0 0 60px rgba(var(--nt-deep), 0.35);
+  }
+  html.nt-text-clock #nt-time { display: block; }
+  html.nt-text-clock #nt-dust { display: none; }
+  #nt-ampm { font-size: clamp(14px, 1.6vw, 20px); font-weight: 500; color: rgba(255,255,255,0.6); letter-spacing: 0.08em; padding-bottom: 8px; }
+  #nt-date {
+    margin: 12px 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase;
+    color: rgb(var(--nt-mid));
+  }
+
+  /* search: opens out of the galaxy's core (SPACE) */
+  #nt-search {
+    position: fixed; z-index: 30; left: 50%; top: 50%; width: min(560px, calc(100vw - 40px));
+    transform: translate(-50%, -50%) scale(0.04); opacity: 0; pointer-events: none;
+    clip-path: circle(12% at 50% 50%);
+    transition: transform .55s cubic-bezier(.2,.9,.2,1), opacity .35s ease, clip-path .6s cubic-bezier(.2,.9,.2,1);
+  }
+  #nt-search.nt-open {
+    transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; clip-path: circle(160% at 50% 50%);
+  }
+  #nt-search::before {
+    content: ''; position: absolute; left: 50%; top: 50%; width: 140%; height: 420%; transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, rgba(var(--nt-mid), 0.22), rgba(var(--nt-deep), 0.10) 55%, transparent);
+    pointer-events: none; z-index: -1;
+  }
+  #nt-q {
+    width: 100%; box-sizing: border-box; height: 54px; padding: 0 22px 0 50px; border-radius: 27px;
+    background: rgba(12,12,14,0.82); border: 1px solid rgba(var(--nt-mid), 0.55); color: #fff; font: inherit; font-size: 16px;
+    outline: none; backdrop-filter: blur(10px);
+    box-shadow: 0 0 0 4px rgba(var(--nt-mid), 0.10), 0 0 46px rgba(var(--nt-deep), 0.35), 0 0 90px rgba(var(--nt-mid), 0.18);
+  }
+  #nt-q::placeholder { color: #808080; }
+
+  /* liquid glass search bar: a clear, blurry lens with bright rims and a light sheen that follows the mouse */
+  html.nt-glass #nt-q {
+    height: 58px; border-radius: 29px; color: #fff;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.04) 45%, rgba(255,255,255,0.07)),
+      rgba(var(--nt-deep), 0.06);
+    border: 1px solid rgba(255,255,255,0.22);
+    backdrop-filter: blur(16px) saturate(190%) brightness(1.15);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255,255,255,0.55),
+      inset 0 -1px 0 rgba(255,255,255,0.12),
+      inset 0 0 18px rgba(255,255,255,0.08),
+      inset 0 -10px 22px rgba(var(--nt-mid), 0.10),
+      0 10px 40px rgba(0,0,0,0.45),
+      0 0 60px rgba(var(--nt-mid), 0.14);
+    transition: box-shadow .3s ease, background .3s ease;
+  }
+  html.nt-glass #nt-q:focus {
+    box-shadow:
+      inset 0 1.5px 0 rgba(255,255,255,0.7),
+      inset 0 -1px 0 rgba(255,255,255,0.16),
+      inset 0 0 22px rgba(255,255,255,0.12),
+      inset 0 -12px 26px rgba(var(--nt-mid), 0.16),
+      0 12px 44px rgba(0,0,0,0.5),
+      0 0 70px rgba(var(--nt-mid), 0.22);
+  }
+  html.nt-glass #nt-q::placeholder { color: rgba(255,255,255,0.55); }
+  html.nt-glass #nt-search svg { color: rgba(255,255,255,0.8); left: 21px; }
+  #nt-search::after { content: none; }
+  html.nt-glass #nt-search::after {
+    content: ''; position: absolute; inset: 0; border-radius: 29px; pointer-events: none; z-index: 1;
+    background:
+      radial-gradient(120px 46px at var(--gx, 30%) var(--gy, 0%), rgba(255,255,255,0.32), transparent 70%),
+      linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.10) 32%, transparent 44%);
+    background-size: 100% 100%, 260% 100%;
+    background-position: 0 0, var(--gs, 120%) 0;
+    mix-blend-mode: screen;
+    transition: background-position 1.1s cubic-bezier(.2,.8,.2,1);
+  }
+  html.nt-glass #nt-search.nt-open::after { --gs: -60%; }
+  #nt-search svg { z-index: 1; position: absolute; left: 19px; top: 50%; transform: translateY(-50%); color: #9a9a9a; pointer-events: none; }
+
+  /* shortcuts: little stars orbiting the galaxy */
+  #nt-shortcuts { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+  html.nt-no-shortcuts #nt-shortcuts { display: none; }
+  .nt-tile {
+    position: absolute; left: 0; top: 0; pointer-events: auto; text-decoration: none; color: #e6e6e6;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; padding: 6px;
+    cursor: pointer; font: inherit; will-change: transform; outline: none;
+  }
+  .nt-star {
+    /* --c / --c2: the site's brand colours (set per shortcut), the theme colours otherwise */
+    position: relative; width: 9px; height: 9px; border-radius: 50%; background: rgb(var(--c, 255, 255, 255));
+    box-shadow: 0 0 4px 1px rgba(255,255,255,0.8), 0 0 14px 5px rgba(var(--c, var(--nt-mid)), 0.7), 0 0 30px 8px rgba(var(--c2, var(--nt-deep)), 0.4);
+    transition: transform .3s cubic-bezier(.2,.9,.2,1), box-shadow .3s;
+    animation: nt-twinkle 3.2s ease-in-out infinite;
+  }
+  .nt-star::before, .nt-star::after {    /* the little cross-shaped sparkle */
+    content: ''; position: absolute; left: 50%; top: 50%; background: rgba(255,255,255,0.85); border-radius: 1px;
+    transform: translate(-50%, -50%);
+  }
+  .nt-star::before { width: 1px; height: 22px; }
+  .nt-star::after { width: 22px; height: 1px; }
+  @keyframes nt-twinkle { 50% { opacity: 0.7; } }
+  .nt-tile:hover .nt-star, .nt-tile:focus-visible .nt-star {
+    transform: scale(1.5);
+    box-shadow: 0 0 5px 2px rgba(255,255,255,0.9), 0 0 14px 4px rgba(var(--c, var(--nt-mid)), 0.85), 0 0 26px 6px rgba(var(--c2, var(--nt-deep)), 0.5);
+  }
+  .nt-name {
+    font-size: 12px; letter-spacing: 0.04em; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: rgba(255,255,255,0.7); text-shadow: 0 0 6px #000, 0 0 12px #000; transition: color .2s;
+  }
+  .nt-tile:hover .nt-name { color: rgb(var(--c, 255, 255, 255)); }
+  .nt-star::before, .nt-star::after { background: rgba(var(--c, 255, 255, 255), 0.85); }
+  .nt-add .nt-star { width: 7px; height: 7px; background: rgba(255,255,255,0.5); box-shadow: 0 0 8px 2px rgba(255,255,255,0.25); animation: none; }
+  .nt-add .nt-star::before, .nt-add .nt-star::after { background: rgba(255,255,255,0.5); }
+  .nt-add .nt-name { color: rgba(255,255,255,0.4); }
+  .nt-del {
+    position: absolute; top: -4px; right: -10px; width: 18px; height: 18px; border-radius: 50%; border: 0; padding: 0;
+    background: #222; color: #aaa; font-size: 13px; line-height: 18px; cursor: pointer; opacity: 0; transition: opacity .15s;
+  }
+  .nt-tile:hover .nt-del { opacity: 1; }
+  .nt-del:hover { background: rgb(var(--nt-mid)); color: #fff; }
+  #nt-addform {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 60; width: min(320px, calc(100vw - 32px));
+    box-sizing: border-box; padding: 18px; border-radius: 16px; background: rgba(10,10,10,0.96); border: 1px solid #2a2a2a;
+    display: none; flex-direction: column; gap: 10px; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  #nt-addform.nt-show { display: flex; }
+  #nt-addform h2 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
+  #nt-addform input {
+    height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid #333; background: #141414; color: #fff;
+    font: inherit; font-size: 14px; outline: none;
+  }
+  #nt-addform input:focus { border-color: rgb(var(--nt-mid)); }
+  #nt-addform .nt-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  #nt-addform button {
+    height: 34px; padding: 0 16px; border-radius: 9px; border: 1px solid #333; background: #1a1a1a; color: #ddd;
+    font: inherit; font-size: 13px; cursor: pointer;
+  }
+  #nt-addform button[type=submit] { background: rgb(var(--nt-mid)); border-color: transparent; color: #fff; font-weight: 700; }
+  #nt-hint {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2; font-size: 11px;
+    color: rgba(255,255,255,0.28); letter-spacing: 0.06em; pointer-events: none; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<main id="nt-main">
+  <div id="nt-greet"></div>
+  <div id="nt-clock"><canvas id="nt-dust" aria-hidden="true"></canvas><span id="nt-time" role="timer">00:00</span><span id="nt-ampm"></span></div>
+  <div id="nt-date"></div>
+</main>
+<form id="nt-search" role="search" autocomplete="off">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="nt-q" type="text" spellcheck="false" aria-label="Search">
+</form>
+<nav id="nt-shortcuts" aria-label="Shortcuts"></nav>
+<form id="nt-addform">
+  <h2>Add a shortcut</h2>
+  <input id="nt-add-name" type="text" placeholder="Name (optional)" maxlength="30">
+  <input id="nt-add-url" type="text" placeholder="Address, e.g. youtube.com" spellcheck="false">
+  <div class="nt-row"><button type="button" id="nt-add-cancel">Cancel</button><button type="submit">Add</button></div>
+</form>
+<div id="nt-hint">press space to search · click a light to open it</div>
+
+</body>
+</html>

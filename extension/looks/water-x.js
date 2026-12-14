@@ -1,0 +1,1499 @@
+// X Underwater 2.2, copied from water-userscripts/scripts/x-underwater.user.js by tools/build.mjs. Edit it there.
+
+(function () {
+  'use strict';
+
+  // ---------- Fixed options (the everyday settings live in the cog menu, top right) ----------
+  // Right column: 'keep-search' (remove news/trending/Premium, keep search box),
+  // 'hide-all' (remove the whole column), or 'show' (leave it alone)
+  const SIDEBAR_MODE = 'keep-search';
+
+  // ---------- Colour presets (water / light rays / highlights) ----------
+  // The same list will be used on every water site, so saved looks move between sites.
+  const PRESETS = {
+    deepblue:  { name: 'Deep Blue',       deep: '#0A2A5E', mid: '#3E7CC4', light: '#BFE3FF' },
+    cyanglow:  { name: 'Cyan Glow',       deep: '#033B5C', mid: '#16C8F0', light: '#C8FBFF' },
+    abyss:     { name: 'Grey Abyss',      deep: '#6B6B6B', mid: '#B8B8B8', light: '#F2F2F2' },
+    moonwater: { name: 'Moonlit Water',   deep: '#3B4A6B', mid: '#A9BCE0', light: '#F4F1DE' },
+    ocean:     { name: 'Ocean',           deep: '#0B3D91', mid: '#4FB3FF', light: '#D8F6FF' },
+    lagoon:    { name: 'Lagoon',          deep: '#0F766E', mid: '#5EEAD4', light: '#F0FDFA' },
+    deepsea:   { name: 'Deep Sea',        deep: '#0B1E4D', mid: '#3B82F6', light: '#BFDBFE' },
+    glacier:   { name: 'Glacier',         deep: '#1E3A8A', mid: '#7DD3FC', light: '#F0F9FF' },
+    kelp:      { name: 'Kelp Forest',     deep: '#14532D', mid: '#86EFAC', light: '#ECFCCB' },
+    biolum:    { name: 'Bioluminescence', deep: '#0E7490', mid: '#22D3EE', light: '#A3E635' },
+    coral:     { name: 'Coral Reef',      deep: '#9F1239', mid: '#FB7185', light: '#FDE68A' },
+    sunset:    { name: 'Sunset Shallows', deep: '#6D28D9', mid: '#F97316', light: '#FDE68A' },
+    amber:     { name: 'Amber',           deep: '#78350F', mid: '#F59E0B', light: '#FEF3C7' },
+    red:       { name: 'Red Tide',        deep: '#7F1D1D', mid: '#FF4D4D', light: '#FFD9CC' },
+    instagram: { name: 'Instagram',       deep: '#A855F7', mid: '#FF4696', light: '#FFCD46' },
+    pinterest: { name: 'Pinterest',       deep: '#7A0716', mid: '#E60023', light: '#FFD3D8' },
+  };
+
+  // ---------- Settings (saved in this browser, edited in the cog menu) ----------
+  const DEFAULTS = {
+    // light from above (there is no visible water surface: only rays and haze)
+    surfaceHeight: 0.14,    // where the rays start (share of the window); fish and bubbles stay below it
+    lightX: 0.6,            // where the light is brightest (0 = left edge, 1 = right edge)
+    // light rays
+    rayCount: 10,
+    rayIntensity: 0.7,
+    raySway: 1,             // how fast the rays sway
+    rayDepth: 1,            // how deep the rays reach before fading to black
+    rayAngle: -14,          // degrees the rays lean (negative = they come from the upper right)
+    haze: 0.6,              // soft glowing mist where the rays fall
+    // water
+    darkness: 1,            // how quickly the deep goes black
+    grain: 1,               // fine film grain (hides colour banding)
+    // currents (the water version of Night Wind's wind streaks)
+    currents: 0.4,          // how many current streaks (faint; the fish are the main flow)
+    currentSpeed: 1,
+    currentDir: 0,          // degrees: 0 = flows to the right, 90 = down, 180 = to the left
+    swirl: 1,               // how strongly the water curls into eddies
+    eddies: 3,
+    streakLength: 1,
+    curls: true,            // now and then a long curling current sweeps by
+    // traces: what swims or drifts through the water (like the wind streaks of the wind scripts)
+    traceType: 'flow',      // 'flow' (schools streaming with the currents + vortex), 'fish' (schools + big fish), 'school', 'bigfish', 'bubbles', 'plankton', 'jellyfish', 'off'
+    traceAmount: 1,
+    traceSpeed: 1,
+    traceSize: 1,
+    traceTrail: 1,          // length of the soft traces they leave
+    fishColor: '#5F7EA3',
+    vortex: 1,              // fish flow: strength of the slowly turning fish vortex, 0 = none
+    vortexX: 0.8,           // where the vortex turns (0 = left edge, 1 = right edge)
+    // particles
+    particles: 1,           // amount of floating specks
+    particleSize: 1,
+    drift: 1,               // how fast the water drifts
+    // like effect
+    likeEffect: true,       // bubbles rise from where you clicked
+    bubbles: 1,             // amount of bubbles per like
+    postDim: 0.3,           // dark veil behind the posts so text stays readable over the light
+    // performance
+    sharpness: 0.5,         // resolution of the water picture (lower = lighter on the GPU)
+    fps: 30,
+    menuAnim: 'cascade',    // settings menu opening: 'cascade', 'smooth' or 'off'
+    preset: 'deepblue',
+    colors: { deep: '#0A2A5E', mid: '#3E7CC4', light: '#BFE3FF' },
+  };
+  const SETTINGS_KEY = 'xu.settings.v1';
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const num01 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const ENUMS = { menuAnim: ['cascade', 'smooth', 'off'], traceType: ['flow', 'fish', 'school', 'bigfish', 'bubbles', 'plankton', 'jellyfish', 'off'] };
+  function loadCfg() {
+    const out = clone(DEFAULTS);
+    try {
+      const sv = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+      if (sv && typeof sv === 'object') {
+        for (const k of Object.keys(DEFAULTS)) {
+          if (!(k in sv)) continue;
+          const d = DEFAULTS[k], v = sv[k];
+          if (k === 'colors') {
+            for (const ck of Object.keys(d)) if (v && /^#[0-9a-f]{6}$/i.test(v[ck])) out.colors[ck] = v[ck];
+          } else if (k === 'preset') {
+            if (v === 'custom' || PRESETS[v]) out.preset = v;
+          } else if (ENUMS[k]) {
+            if (ENUMS[k].includes(v)) out[k] = v;
+          } else if (k === 'fishColor') {
+            if (/^#[0-9a-f]{6}$/i.test(v)) out[k] = v;
+          } else if (typeof v === typeof d && (typeof v !== 'number' || isFinite(v))) {
+            out[k] = v;
+          }
+        }
+      }
+    } catch (e) {}
+    return out;
+  }
+  const cfg = loadCfg();
+  let saveTimer = 0;
+  function saveCfg() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(cfg)); } catch (e) {}
+    }, 250);
+  }
+
+  // Colours as "r, g, b" strings and [r, g, b] arrays. They change with the palette, so they are read live.
+  const hexArr = (hx) => [1, 3, 5].map((i) => parseInt(hx.slice(i, i + 2), 16));
+  const mixArr = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  const toHex = (a) => '#' + a.map((v) => v.toString(16).padStart(2, '0')).join('');
+  let DEEP = '', MID = '', LIGHT = '';
+  let DEEP_A = [0, 0, 0], MID_A = [0, 0, 0], LIGHT_A = [0, 0, 0];
+  let BG = '#050505';
+  function setPalette() {
+    DEEP_A = hexArr(cfg.colors.deep); MID_A = hexArr(cfg.colors.mid); LIGHT_A = hexArr(cfg.colors.light);
+    DEEP = DEEP_A.join(', '); MID = MID_A.join(', '); LIGHT = LIGHT_A.join(', ');
+    BG = toHex(mixArr([2, 3, 6], DEEP_A, 0.1));
+    let v = document.getElementById('xu-vars');
+    if (!v) {
+      v = document.createElement('style');
+      v.id = 'xu-vars';
+      (document.head || document.documentElement).appendChild(v);
+    }
+    v.textContent = ':root{--xu-deep:' + DEEP + ';--xu-mid:' + MID + ';--xu-light:' + LIGHT + ';--xu-bg:' + BG + ';}';
+  }
+
+  if (window.top !== window) return;
+  if (document.getElementById('xu-water')) return;
+  setPalette();
+
+  // <site:setup> how the water sits on this site
+  // The water is drawn behind the page (X's own layers are made see-through below).
+  const Z_SKY = 0;
+  // </site:setup>
+
+  // <site:styles>
+  // Make X's main layout layers transparent so the water shows through.
+  // Popups, menus and the post composer keep their own backgrounds.
+  const style = document.createElement('style');
+  style.textContent = `
+    html, body { background: var(--xu-bg) !important; }
+    #react-root,
+    #react-root > div,
+    #react-root > div > div,
+    main[role="main"],
+    header[role="banner"],
+    [data-testid="primaryColumn"],
+    [data-testid="sidebarColumn"] {
+      background-color: transparent !important;
+    }
+    ${SIDEBAR_MODE === 'hide-all' ? '[data-testid="sidebarColumn"] { display: none !important; }' : ''}
+    .xu-hide { display: none !important; }
+    #react-root { position: relative; z-index: 1; }
+  `;
+  document.head.appendChild(style);
+  // </site:styles>
+
+  const baseCss = document.createElement('style');
+  baseCss.textContent = `
+    #xu-water, #xu-specks {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      z-index: ${Z_SKY}; pointer-events: none;
+    }
+    #xu-water { background: var(--xu-bg); }
+  `;
+  document.head.appendChild(baseCss);
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const TAU = Math.PI * 2;
+  let w = 0, h = 0;
+  const mouse = { x: -1, y: -1, downX: -1, downY: -1, downT: 0 };
+
+  // ======================================================================
+  // The water: one WebGL picture (blue haze, light rays, grain), drawn at reduced resolution
+  // and stretched by the browser, so it stays light on the GPU and on memory.
+  // ======================================================================
+  const canvas = document.createElement('canvas');
+  canvas.id = 'xu-water';
+  document.body.prepend(canvas);
+
+  const VERT = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
+  const FRAG = `
+    precision highp float;
+    uniform vec2 uRes;
+    uniform float uRayT, uSurf, uLightX, uRays, uRayInt, uHaze, uDepth, uTilt, uGrain, uSeed;
+    uniform vec3 uDeep, uMid, uLight;
+
+    float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    float n1(float x) {
+      float i = floor(x), f = fract(x);
+      float u = f * f * (3.0 - 2.0 * f);
+      return mix(hash(vec2(i, 7.13)), hash(vec2(i + 1.0, 7.13)), u);
+    }
+    void main() {
+      vec2 fc = gl_FragCoord.xy;
+      float a = uRes.x / uRes.y;
+      vec2 uv = vec2(fc.x / uRes.x, 1.0 - fc.y / uRes.y);   // y = 0 at the top
+      vec2 P = vec2(uv.x * a, uv.y);
+      float lx = uLightX * a;
+      float S = uSurf;
+
+      // where the light comes from: far above, leaning sideways by uTilt
+      vec2 src = vec2(lx - uTilt * 1.6, -1.6);
+      vec2 lc = vec2(lx, S * 0.55);
+      vec2 ldir = normalize(lc - src);
+
+      // ---- deep water: near black, a faint lift where the light falls ----
+      float dy = max(0.0, uv.y - S);
+      float fall = exp(-dy * 2.3 * uDepth);
+      float broad = exp(-pow((P.x - lx) / (a * 0.55), 2.0));
+      vec3 col = uDeep * 0.16 * (1.0 - 0.6 * uv.y) + uMid * 0.2 * fall * broad;   // blue haze, lit from above
+
+      // ---- light rays fanning down from above ----
+      vec2 d = P - src;
+      float ang = atan(d.x, d.y);
+      float cang = atan(ldir.x, ldir.y);
+      float freq = uRays / 0.45;
+      float r1 = n1(ang * freq + uRayT * 0.32);
+      float r2 = n1(ang * freq * 2.3 - uRayT * 0.45 + 3.7);
+      float r3 = n1(ang * freq * 0.5 + uRayT * 0.12 + 9.1);
+      float r4 = n1(ang * freq * 4.1 + uRayT * 0.2 + 1.3);
+      float ray = pow(r1 * 0.42 + r2 * 0.3 + r4 * 0.16 + r3 * 0.12, 2.8) * 2.8;
+      float ae = (ang - cang) / 0.34;
+      float aenv = exp(-ae * ae);
+      float along = dot(P - lc, ldir);                           // distance below the surface along the rays
+      float renv = smoothstep(-S * 0.5, S * 0.6, along) * exp(-max(along, 0.0) * 2.7 * uDepth);
+      // ripples of light walk down the rays
+      float flick = 0.85 + 0.15 * sin(along * 9.0 - uRayT * 1.3 + ang * 30.0);
+      col += uMid * ray * aenv * renv * flick * uRayInt * 0.42;
+
+      // ---- haze: misty glow where the rays meet ----
+      vec2 hc = lc + ldir * (0.26 + S * 0.4);
+      vec2 hd = P - hc;
+      vec2 hdl = vec2(dot(hd, vec2(ldir.y, -ldir.x)) / 0.26, dot(hd, ldir) / 0.3);
+      col += mix(uMid, uLight, 0.25) * exp(-dot(hdl, hdl)) * uHaze * 0.16;
+      col += uMid * aenv * renv * uHaze * 0.045;
+
+      // ---- darker at the sides, black in the deep ----
+      float vig = 1.0 - 0.45 * pow(abs(uv.x - 0.5) * 2.0, 2.0);
+      col *= vig;
+      col *= mix(1.0, 0.55, smoothstep(0.55, 1.0, uv.y) * min(uDepth, 1.5));
+
+      // ---- fine grain so the dark gradients do not band ----
+      col += (hash(fc + uSeed * 91.7) - 0.5) * uGrain * 0.018;
+      gl_FragColor = vec4(max(col, 0.0), 1.0);
+    }
+  `;
+
+  let gl = null, prog = null, U = {};
+  function initGL() {
+    gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', preserveDrawingBuffer: false });
+    if (!gl) return false;
+    const sh = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn('[X Underwater]', gl.getShaderInfoLog(s)); return null; }
+      return s;
+    };
+    const vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG);
+    if (!vs || !fs) { gl = null; return false; }
+    prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { gl = null; return false; }
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    U = {};
+    ['uRes', 'uRayT', 'uSurf', 'uLightX', 'uRays', 'uRayInt', 'uHaze', 'uDepth', 'uTilt',
+      'uGrain', 'uSeed', 'uDeep', 'uMid', 'uLight'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+    return true;
+  }
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; });
+  canvas.addEventListener('webglcontextrestored', () => { initGL(); resize(); });
+
+  // Without WebGL: a still picture of the same scene (drawn once with the 2D canvas)
+  function drawFallback() {
+    const c2 = canvas.getContext('2d');
+    if (!c2) return;
+    canvas.width = Math.round(w * 0.5); canvas.height = Math.round(h * 0.5);
+    const W = canvas.width, H = canvas.height, S = cfg.surfaceHeight * H, lx = cfg.lightX * W;
+    c2.fillStyle = BG; c2.fillRect(0, 0, W, H);
+    c2.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < cfg.rayCount; i++) {
+      const x = lx + (i / cfg.rayCount - 0.5) * W * 0.7;
+      const g = c2.createLinearGradient(0, S * 0.5, 0, H * 0.8);
+      g.addColorStop(0, `rgba(${MID}, 0.08)`); g.addColorStop(1, `rgba(${MID}, 0)`);
+      c2.fillStyle = g;
+      c2.beginPath(); c2.moveTo(x - 6, S * 0.5); c2.lineTo(x + 6, S * 0.5);
+      c2.lineTo(x - W * 0.12 + 18, H * 0.8); c2.lineTo(x - W * 0.12 - 18, H * 0.8); c2.fill();
+    }
+    c2.globalCompositeOperation = 'source-over';
+  }
+
+  // ---------- Floating specks and bubbles (a light 2D canvas over the water) ----------
+  const specksCv = document.createElement('canvas');
+  specksCv.id = 'xu-specks';
+  canvas.after(specksCv);
+  const sctx = specksCv.getContext('2d');
+  let specks = [];
+  const bubbles = [];
+  // how bright the water is at a point (roughly what the shader draws), so specks glow in the light
+  function lightAt(x, y) {
+    const S = cfg.surfaceHeight * h;
+    const lean = Math.tan(cfg.rayAngle * Math.PI / 180);
+    const cx = cfg.lightX * w + lean * Math.max(0, y - S) * 0.9;
+    const dx = (x - cx) / (w * 0.3 + (y - S) * 0.35);
+    return Math.exp(-dx * dx) * Math.exp(-Math.max(0, y - S) / (h * 0.45 * cfg.rayDepth));
+  }
+  function makeSpecks() {
+    const n = Math.round(w * h / 14000 * cfg.particles);
+    specks = Array.from({ length: n }, () => ({
+      x: Math.random() * w, y: Math.random() * h, z: 0.3 + Math.random() * 0.7,
+      ph: Math.random() * TAU, sp: 0.4 + Math.random() * 0.8,
+    }));
+  }
+  function drawSpecks(dt, time) {
+    sctx.clearRect(0, 0, w, h);
+    moveEddies(time);
+    drawCurrents(dt);
+    drawCurl(dt);
+    const sz = cfg.particleSize, dr = cfg.drift * (reduceMotion ? 0.2 : 1);
+    for (const s of specks) {
+      flowAt(s.x, s.y, fv);
+      s.x += ((Math.sin(time * 0.21 * s.sp + s.ph) * 4) * s.z * dr + fv.x * 0.25 * s.z) * dt;
+      s.y += ((Math.cos(time * 0.17 * s.sp + s.ph * 1.3) * 3 - 1.2) * s.z * dr + fv.y * 0.25 * s.z) * dt;
+      if (s.x > w + 4) s.x = -4; else if (s.x < -4) s.x = w + 4;
+      if (s.y < -4) s.y = h + 4; else if (s.y > h + 4) s.y = -4;
+      const l = lightAt(s.x, s.y);
+      const tw = 0.6 + 0.4 * Math.sin(time * 1.3 * s.sp + s.ph);
+      const al = (0.05 + 0.55 * l) * tw * s.z;
+      if (al < 0.02) continue;
+      sctx.fillStyle = `rgba(${LIGHT}, ${al.toFixed(3)})`;
+      const r = (0.5 + s.z * 1.1) * sz;
+      sctx.fillRect(s.x - r / 2, s.y - r / 2, r, r);
+    }
+    drawTraces(dt, time);
+    // bubbles from likes: wobble up and fade out high in the water
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      b.age += dt;
+      if (b.age < 0) continue;
+      b.vy = Math.max(b.vy - 220 * dt, -b.maxV);
+      b.y += b.vy * dt;
+      b.x += Math.sin(b.age * b.wf + b.ph) * 22 * dt;
+      const top = cfg.surfaceHeight * h;
+      if (b.y <= top) {
+        bubbles.splice(i, 1);
+        continue;
+      }
+      const l = (0.35 + 0.65 * lightAt(b.x, b.y)) * Math.min(1, (b.y - top) / (h * 0.18));   // fade out high up
+      sctx.beginPath();
+      sctx.arc(b.x, b.y, b.r, 0, TAU);
+      sctx.strokeStyle = `rgba(${LIGHT}, ${(0.55 * l).toFixed(3)})`;
+      sctx.lineWidth = 1;
+      sctx.stroke();
+      sctx.fillStyle = `rgba(${LIGHT}, ${(0.12 * l).toFixed(3)})`;
+      sctx.fill();
+      sctx.fillStyle = `rgba(255, 255, 255, ${(0.7 * l).toFixed(3)})`;
+      sctx.fillRect(b.x - b.r * 0.45, b.y - b.r * 0.5, Math.max(1, b.r * 0.35), Math.max(1, b.r * 0.35));
+    }
+  }
+
+  // ---------- Currents: streaks that flow with the water and curl around slowly wandering eddies ----------
+  // (the water version of Night Wind's wind streaks; the fish, specks and plankton drift with them too)
+  const curVec = () => {
+    const a = (cfg.currentDir || 0) * Math.PI / 180;
+    return { dx: Math.cos(a), dy: Math.sin(a) };
+  };
+  let eddies = [];
+  function makeEddies() {
+    const n = Math.max(0, Math.round(cfg.eddies));
+    eddies = Array.from({ length: n }, (_, i) => ({
+      bx: (i + 0.5) / n, by: 0.35 + Math.random() * 0.5, ph: Math.random() * TAU,
+      R: 120 + Math.random() * 130, dir: Math.random() < 0.5 ? 1 : -1, x: 0, y: 0,
+    }));
+  }
+  function moveEddies(time) {
+    for (const e of eddies) {
+      e.x = (e.bx + 0.12 * Math.sin(time * 0.05 + e.ph)) * w;
+      e.y = (e.by + 0.12 * Math.sin(time * 0.037 + e.ph * 1.7)) * h;
+    }
+  }
+  function flowAt(x, y, out) {
+    const { dx, dy } = curVec();
+    const base = 45 * cfg.currentSpeed;
+    let vx = dx * base, vy = dy * base;
+    const S = 95 * cfg.swirl * Math.max(0.3, cfg.currentSpeed);
+    for (const e of eddies) {
+      const ex = x - e.x, ey = y - e.y;
+      const r = Math.hypot(ex, ey) || 1;
+      const q = r / e.R;
+      if (q > 3) continue;
+      const v = S * q * Math.exp(0.5 * (1 - q * q)) * e.dir;
+      vx += (-ey / r) * v;
+      vy += (ex / r) * v;
+    }
+    out.x = vx; out.y = vy;
+    vortexFlow(x, y, out);
+  }
+  let streaks = [];
+  function newStreak(anywhere) {
+    const { dx, dy } = curVec();
+    let x, y;
+    if (anywhere || Math.random() < 0.35) { x = Math.random() * w; y = h * (0.12 + Math.random() * 0.88); }
+    else if (Math.abs(dx) >= Math.abs(dy)) { x = dx >= 0 ? -20 : w + 20; y = h * (0.12 + Math.random() * 0.88); }
+    else { y = dy >= 0 ? -20 : h + 20; x = Math.random() * w; }
+    return {
+      x, y, hist: [], age: 0, life: 6 + Math.random() * 9,
+      col: Math.random() < 0.65 ? 1 : 2,
+      a: 0.12 + Math.random() * 0.3, wid: 0.5 + Math.random() * 1, sp: 0.75 + Math.random() * 0.5,
+    };
+  }
+  function makeCurrents() {
+    const n = Math.round(Math.min(w * h / 16000, 140) * cfg.currents);
+    streaks = Array.from({ length: n }, () => newStreak(true));
+  }
+  const fv = { x: 0, y: 0 };
+  function drawCurrents(dt) {
+    const COL = [DEEP, MID, LIGHT];
+    const maxHist = Math.round(10 + 26 * Math.max(0.2, cfg.streakLength));
+    const k = dt * (reduceMotion ? 0.15 : 1);
+    sctx.lineCap = 'round';
+    sctx.lineJoin = 'round';
+    for (let i = 0; i < streaks.length; i++) {
+      const p = streaks[i];
+      p.age += k;
+      flowAt(p.x, p.y, fv);
+      p.x += fv.x * k * p.sp;
+      p.y += fv.y * k * p.sp;
+      p.hist.push(p.x, p.y);
+      if (p.hist.length > maxHist * 2) p.hist.splice(0, p.hist.length - maxHist * 2);
+      if (p.age > p.life + 1.5 || p.x < -300 || p.x > w + 300 || p.y < -300 || p.y > h + 300) { streaks[i] = newStreak(false); continue; }
+      const fade = Math.min(1, p.age / 1.2) * Math.max(0, Math.min(1, (p.life + 1.5 - p.age) / 1.5));
+      const glow = 0.45 + 0.75 * lightAt(p.x, p.y);           // brighter where the light falls
+      const hs = p.hist, n = hs.length / 2;
+      if (n < 2) continue;
+      for (let part = 0; part < 3; part++) {
+        const from = Math.floor((n - 1) * part / 3), to = Math.floor((n - 1) * (part + 1) / 3);
+        if (to <= from) continue;
+        sctx.strokeStyle = `rgba(${COL[p.col]}, ${(p.a * fade * glow * (0.25 + part * 0.37)).toFixed(3)})`;
+        sctx.lineWidth = p.wid * (0.5 + part * 0.35);
+        sctx.beginPath();
+        sctx.moveTo(hs[from * 2], hs[from * 2 + 1]);
+        for (let j = from + 1; j <= to; j++) sctx.lineTo(hs[j * 2], hs[j * 2 + 1]);
+        sctx.stroke();
+      }
+    }
+  }
+  // ---------- Curling current: now and then a long flowing line that loops once as it crosses ----------
+  let curl = null;
+  function newCurl() {
+    const len = Math.hypot(w, h) + 500;
+    const { dx, dy } = curVec();
+    return {
+      x0: w / 2 - dx * len / 2 + (-dy) * (Math.random() - 0.3) * h * 0.5,
+      y0: h / 2 - dy * len / 2 + dx * (Math.random() - 0.3) * h * 0.5,
+      s: 0, len, sp: 300 + Math.random() * 180, amp: 18 + Math.random() * 26, lam: 110 + Math.random() * 120,
+      curlAt: len * (0.3 + Math.random() * 0.35), R: 28 + Math.random() * 30, dir: Math.random() < 0.5 ? 1 : -1,
+    };
+  }
+  function curlPoint(g, s) {
+    const { dx, dy } = curVec();
+    let along = s, side = g.amp * Math.sin(s / g.lam);
+    const p = (s - g.curlAt) / g.R;
+    if (p > 0 && p < TAU) {
+      along = s - 1.7 * g.R * Math.sin(p);
+      side += g.dir * 1.7 * g.R * (1 - Math.cos(p));
+    }
+    return { x: g.x0 + dx * along - dy * side, y: g.y0 + dy * along + dx * side };
+  }
+  function drawCurl(dt) {
+    if (!cfg.curls || reduceMotion) { curl = null; return; }
+    if (!curl && Math.random() < 0.004) curl = newCurl();
+    if (!curl) return;
+    curl.s += curl.sp * dt * Math.max(0.4, cfg.currentSpeed);
+    const TAIL = 420, N = 46;
+    let prev = curlPoint(curl, curl.s);
+    for (let i = 1; i <= N; i++) {
+      const s = curl.s - TAIL * i / N;
+      if (s < 0) break;
+      const pt = curlPoint(curl, s);
+      const f = 1 - i / N;
+      sctx.strokeStyle = `rgba(${i < 7 ? LIGHT : MID}, ${(0.45 * f).toFixed(3)})`;
+      sctx.lineWidth = 0.5 + 2 * f;
+      sctx.beginPath(); sctx.moveTo(prev.x, prev.y); sctx.lineTo(pt.x, pt.y); sctx.stroke();
+      prev = pt;
+    }
+    if (curl.s - TAIL > curl.len) curl = null;
+  }
+
+  // ---------- Traces: things that move through the water (fish by default), drawn on the specks canvas ----------
+  // Types: 'fish' (schools + a few big fish), 'school', 'bigfish', 'bubbles', 'plankton', 'jellyfish', 'off'
+  let movers = [];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const FISH_A = () => hexArr(cfg.fishColor);
+  // a mover enters from the left or right edge and swims across with a gently wandering heading
+  function edgeStart(m, margin) {
+    const fromLeft = Math.random() < 0.5;
+    m.x = fromLeft ? -margin : w + margin;
+    m.y = h * rnd(0.22, 0.9);
+    m.heading = (fromLeft ? 0 : Math.PI) + rnd(-0.3, 0.3);
+  }
+  function newSchool() {
+    const n = Math.max(4, Math.round(rnd(10, 18) * Math.min(1.6, cfg.traceAmount)));
+    const s = { kind: 'school', x: 0, y: 0, heading: 0, turn: rnd(0, 100), speed: rnd(38, 60), fish: [] };
+    edgeStart(s, 160);
+    for (let i = 0; i < n; i++) {
+      const f = { ox: rnd(-80, 80), oy: rnd(-38, 38), len: rnd(12, 19), ph: rnd(0, TAU), trail: [] };
+      f.x = s.x + f.ox; f.y = s.y + f.oy; f.vx = Math.cos(s.heading) * s.speed; f.vy = 0;
+      s.fish.push(f);
+    }
+    return s;
+  }
+  function newBigFish() {
+    const m = { kind: 'big', heading: 0, turn: rnd(0, 100), speed: rnd(16, 28), len: rnd(55, 95), ph: rnd(0, TAU), trail: [] };
+    edgeStart(m, 140);
+    m.y = h * rnd(0.3, 0.85);
+    return m;
+  }
+  function newBubbleStream() {
+    return { kind: 'stream', x: rnd(0.05, 0.95) * w, rate: rnd(1.5, 4), acc: 0, life: rnd(6, 16), age: 0, list: [] };
+  }
+  function newMote(anywhere) {
+    const m = { kind: 'mote', x: rnd(0, w), y: anywhere ? rnd(0, h) : h + 10, z: rnd(0.4, 1), ph: rnd(0, TAU), trail: [] };
+    return m;
+  }
+  function newJelly(anywhere) {
+    return { kind: 'jelly', x: rnd(0.08, 0.92) * w, y: anywhere ? rnd(0.3, 1) * h : h + 80, r: rnd(14, 30), ph: rnd(0, TAU), sp: rnd(0.6, 1.1), trail: [] };
+  }
+  function makeTraces() {
+    movers = [];
+    const a = cfg.traceAmount, t = cfg.traceType;
+    makeFlow();
+    if (t === 'off' || a <= 0) return;
+    if (t === 'fish' || t === 'school') for (let i = 0; i < Math.max(1, Math.round((t === 'school' ? 3 : 2) * a)); i++) movers.push(newSchool());
+    if (t === 'fish' || t === 'bigfish') for (let i = 0; i < Math.max(1, Math.round((t === 'bigfish' ? 4 : 1.5) * a)); i++) movers.push(newBigFish());
+    if (t === 'bubbles') for (let i = 0; i < Math.max(1, Math.round(5 * a)); i++) movers.push(newBubbleStream());
+    if (t === 'plankton') for (let i = 0; i < Math.round(140 * a); i++) movers.push(newMote(true));
+    if (t === 'jellyfish') for (let i = 0; i < Math.max(1, Math.round(5 * a)); i++) movers.push(newJelly(true));
+    // start the swimmers somewhere along their way, not all at the edge
+    movers.forEach((m) => {
+      if (m.kind !== 'school' && m.kind !== 'big') return;
+      const k = rnd(0.1, 0.9) * (w + 300);
+      const dx = Math.cos(m.heading) * k, dy = Math.sin(m.heading) * k * 0.3;
+      m.x += dx; m.y += dy;
+      if (m.fish) m.fish.forEach((f) => { f.x += dx; f.y += dy; });
+    });
+  }
+  // ---------- Fish flow: big schools that stream along the currents and circle a slow vortex ----------
+  // Every fish is carried by flowAt() like a wind streak, so the schools bend into curving streams.
+  // Depth z: near fish (z ~ 1) are big dark silhouettes, far ones small and pale in the haze.
+  let flowFish = [], flowDebt = 0, sortTimer = 0, groupSeq = 0;
+  const groups = new Map();
+  const vortex = { x: 0, y: 0, R: 160, on: false };
+  function moveVortex(time) {
+    vortex.on = cfg.traceType === 'flow' && cfg.vortex > 0;
+    if (!vortex.on) return;
+    const m = Math.min(w, h);
+    vortex.R = m * 0.2 * (0.6 + 0.4 * cfg.vortex);
+    vortex.x = (cfg.vortexX + 0.06 * Math.sin(time * 0.031)) * w;
+    vortex.y = (0.55 + 0.08 * Math.sin(time * 0.023 + 1.3)) * h;
+  }
+  // the vortex pulls fish onto a ring and turns them around it (added to the water flow)
+  function vortexFlow(x, y, out) {
+    if (!vortex.on) return;
+    const ex = x - vortex.x, ey = (y - vortex.y) * 1.25, r = Math.hypot(ex, ey) || 1;
+    const q = r / vortex.R;
+    if (q > 2.6) return;
+    const reach = Math.exp(-Math.max(0, q - 1) * 1.6);
+    const spin = 120 * cfg.vortex * Math.max(0.4, cfg.currentSpeed) * reach;
+    const pull = -70 * (q - 1) * reach;
+    out.x *= 1 - 0.8 * reach; out.y *= 1 - 0.8 * reach;           // inside the vortex the vortex wins
+    out.x += (-ey / r) * spin + (ex / r) * pull;
+    out.y += ((ex / r) * spin + (ey / r) * pull) * 0.8;
+  }
+  function spawnFlowGroup(anywhere, size) {
+    const { dx, dy } = curVec();
+    let x, y, inV = false;
+    if (anywhere && !(vortex.on && Math.random() < 0.45)) { x = rnd(0, w); y = h * rnd(0.2, 0.95); }
+    else if (vortex.on && (anywhere || Math.random() < 0.5)) {
+      // join the vortex from its rim
+      const a = rnd(0, TAU);
+      inV = true;
+      const rr = anywhere ? rnd(0.8, 1.2) : 1.6;
+      x = vortex.x + Math.cos(a) * vortex.R * rr; y = vortex.y + Math.sin(a) * vortex.R * rr * 0.8;
+    } else if (Math.abs(dx) >= Math.abs(dy)) { x = dx >= 0 ? -60 : w + 60; y = h * rnd(0.2, 0.95); }
+    else { y = dy >= 0 ? -60 : h + 60; x = rnd(0, w); }
+    const zc = rnd(0.25, 1);
+    const spread = 30 + 50 * zc;
+    const groupId = ++groupSeq;
+    for (let i = 0; i < size; i++) {
+      const z = num01(zc + rnd(-0.12, 0.12), 0.15, 1);
+      flowFish.push({
+        x: x + rnd(-spread, spread), y: y + rnd(-spread, spread) * 0.6, z, vx: 0, vy: 0, ang: Math.atan2(dy, dx),
+        age: anywhere ? rnd(0, 6) : 0, life: inV ? rnd(40, 90) : rnd(16, 32), len: rnd(0.85, 1.15), ph: rnd(0, TAU),
+        own: rnd(0.95, 1.05), stray: Math.random() < 0.06, sa: rnd(0, 100), trail: [], g: groupId, ox: rnd(-1, 1) * spread * 1.6, oy: rnd(-1, 1) * spread * 0.55,
+      });
+    }
+  }
+  function makeFlow() {
+    flowFish = []; flowDebt = 0;
+    if (cfg.traceType !== 'flow' || cfg.traceAmount <= 0) return;
+    moveVortex(0);
+    const total = Math.round(Math.min(w * h / 4500, 320) * cfg.traceAmount);
+    while (flowFish.length < total) spawnFlowGroup(true, Math.round(rnd(14, 40)));
+    flowFish.sort((a, b) => a.z - b.z);
+  }
+  const ffv = { x: 0, y: 0 };
+  function drawFlow(dt, time) {
+    if (!flowFish.length && !flowDebt) return;
+    const sp = cfg.traceSpeed * (reduceMotion ? 0.25 : 1), sz = cfg.traceSize;
+    const trailLen = Math.round(3 + 14 * cfg.traceTrail);
+    const fc = FISH_A();
+    const nearC = fc.map((v, i) => Math.round(v * 0.07 + DEEP_A[i] * 0.03));            // dark silhouette
+    const farC = fc.map((v, i) => Math.round((v * 0.5 + MID_A[i] * 0.5) * 0.8));          // pale in the haze
+    const k = Math.min(1, dt * 1.6);
+    // where each school is and where it is going, so its fish keep together (cohesion + alignment)
+    groups.clear();
+    for (const f of flowFish) {
+      let g = groups.get(f.g);
+      if (!g) { g = { x: 0, y: 0, vx: 0, vy: 0, n: 0 }; groups.set(f.g, g); }
+      g.x += f.x; g.y += f.y; g.vx += f.vx; g.vy += f.vy; g.n++;
+    }
+    groups.forEach((g) => { g.x /= g.n; g.y /= g.n; g.vx /= g.n; g.vy /= g.n; });
+    for (let i = flowFish.length - 1; i >= 0; i--) {
+      const f = flowFish[i];
+      f.age += dt;
+      flowAt(f.x, f.y, ffv);
+      vortexFlow(f.x, f.y, ffv);
+      // far fish move slower on screen (parallax); a few strays wander off on their own
+      const par = 0.45 + 0.55 * f.z;
+      let tx = ffv.x * par * f.own * sp, ty = ffv.y * par * f.own * sp;
+      const base = 28 * sp * par;
+      const hd = Math.hypot(tx, ty) || 1;
+      tx += (tx / hd) * base; ty += (ty / hd) * base;
+      const g = groups.get(f.g);
+      if (g && g.n > 1 && !f.stray) {
+        // each fish keeps its own place in the school, laid along the way the school swims
+        const gs = Math.hypot(g.vx, g.vy) || 1, cx = g.vx / gs, cy = g.vy / gs;
+        const px = g.x + f.ox * cx - f.oy * cy, py = g.y + f.ox * cy + f.oy * cx;
+        tx = tx * 0.6 + g.vx * 0.4 + (px - f.x) * 0.5;
+        ty = ty * 0.6 + g.vy * 0.4 + (py - f.y) * 0.5;
+      }
+      if (f.stray) {
+        const a = Math.sin(time * 0.4 + f.sa) * 1.3;
+        tx += Math.cos(f.ang + a) * 30 * sp; ty += Math.sin(f.ang + a) * 30 * sp;
+      }
+      f.vx += (tx - f.vx) * k; f.vy += (ty - f.vy) * k;
+      f.x += f.vx * dt; f.y += f.vy * dt;
+      if (f.vx * f.vx + f.vy * f.vy > 4) {
+        let d = Math.atan2(f.vy, f.vx) - f.ang;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        f.ang += d * Math.min(1, dt * 6);
+      }
+      const gone = f.x < -140 || f.x > w + 140 || f.y < -140 || f.y > h + 140 || f.age > f.life + 2;
+      if (gone) { flowFish.splice(i, 1); flowDebt++; continue; }
+      const fade = Math.min(1, f.age / 1.5) * Math.max(0, Math.min(1, (f.life + 2 - f.age) / 2));
+      const zz = f.z;
+      const c = farC.map((v, j) => Math.round(v + (nearC[j] - v) * zz));
+      const alpha = (0.45 + 0.5 * zz) * fade;
+      if (cfg.traceTrail > 0) {
+        pushTrail(f, trailLen);
+        strokeTrail(f.trail, 0.06 * cfg.traceTrail * fade * (0.5 + lightAt(f.x, f.y)), 0.8 + zz);
+      }
+      drawFish(f.x, f.y, f.ang, (12 + 22 * zz) * f.len * sz, time * (7 + 5 * f.own) + f.ph, 0, alpha, c, 0.62);
+    }
+    // swimmers that left come back as a new group upstream (or into the vortex)
+    if (flowDebt >= 14) {
+      const n = Math.round(rnd(14, Math.min(40, flowDebt)));
+      flowDebt -= n;
+      spawnFlowGroup(false, n);
+    }
+    sortTimer += dt;
+    if (sortTimer > 1.5) { sortTimer = 0; flowFish.sort((a, b) => a.z - b.z); }
+  }
+
+  // gently wandering heading that keeps a swimmer away from the surface and the bottom
+  function steer(m, dt, time) {
+    m.heading += (Math.sin(time * 0.23 + m.turn) * 0.5 + Math.sin(time * 0.61 + m.turn * 2.1) * 0.25) * dt * 0.5;
+    const top = cfg.surfaceHeight * h * 1.3, bot = h * 0.94;
+    const dir = Math.cos(m.heading) >= 0 ? 1 : -1;
+    if (m.y < top) m.heading += 0.35 * dt * dir;
+    if (m.y > bot) m.heading -= 0.35 * dt * dir;
+    // never swim straight up or down
+    const c = Math.cos(m.heading);
+    if (Math.abs(c) < 0.6) m.heading += (c >= 0 ? -1 : 1) * Math.sign(Math.sin(m.heading)) * 0.6 * dt;
+  }
+  function pushTrail(o, len) {
+    o.trail.push(o.x, o.y);
+    while (o.trail.length > len * 2) o.trail.splice(0, 2);
+  }
+  function strokeTrail(tr, alpha, width) {
+    if (tr.length < 6 || alpha <= 0.003) return;
+    const n = tr.length / 2;
+    const parts = 3;
+    for (let p = 0; p < parts; p++) {
+      const a0 = Math.floor(p * (n - 1) / parts), a1 = Math.floor((p + 1) * (n - 1) / parts);
+      sctx.beginPath();
+      sctx.moveTo(tr[a0 * 2], tr[a0 * 2 + 1]);
+      for (let i = a0 + 1; i <= a1; i++) sctx.lineTo(tr[i * 2], tr[i * 2 + 1]);
+      sctx.strokeStyle = `rgba(${MID}, ${(alpha * (p + 1) / parts).toFixed(3)})`;
+      sctx.lineWidth = width * (0.4 + 0.6 * (p + 1) / parts);
+      sctx.stroke();
+    }
+  }
+  // a fish seen from the side: body, tail that beats, small fin; lit by the light above
+  function drawFish(x, y, ang, len, beat, light, alpha, rgb, slim) {
+    const fa = FISH_A();
+    const k = 0.3 + 0.7 * light;
+    const c = rgb || fa.map((v) => Math.round(v * k));
+    sctx.save();
+    sctx.translate(x, y);
+    sctx.rotate(ang);
+    if (Math.cos(ang) < 0) sctx.scale(1, -1);       // keep the back on top
+    const bw = len * 0.17 * (slim || 1), tail = Math.sin(beat) * len * 0.09;
+    sctx.beginPath();
+    sctx.moveTo(len * 0.5, 0);
+    sctx.bezierCurveTo(len * 0.34, -bw * 1.25, -len * 0.08, -bw * 1.1, -len * 0.3, tail * 0.4 - bw * 0.25);
+    sctx.lineTo(-len * 0.52, tail - len * 0.17);
+    sctx.lineTo(-len * 0.43, tail * 0.7);
+    sctx.lineTo(-len * 0.52, tail + len * 0.15);
+    sctx.lineTo(-len * 0.3, tail * 0.4 + bw * 0.25);
+    sctx.bezierCurveTo(-len * 0.08, bw * 1.05, len * 0.34, bw * 1.1, len * 0.5, 0);
+    sctx.fillStyle = `rgba(${c.join(', ')}, ${alpha.toFixed(3)})`;
+    sctx.fill();
+    if (light <= 0) { sctx.restore(); return; }
+    // a thin lit line along the back
+    sctx.beginPath();
+    sctx.moveTo(len * 0.42, -bw * 0.55);
+    sctx.quadraticCurveTo(len * 0.1, -bw * 1.05, -len * 0.26, -bw * 0.3);
+    sctx.strokeStyle = `rgba(${LIGHT}, ${(alpha * 0.45 * light).toFixed(3)})`;
+    sctx.lineWidth = Math.max(0.6, len * 0.025);
+    sctx.stroke();
+    sctx.restore();
+  }
+  function drawTraces(dt, time) {
+    const sp = cfg.traceSpeed * (reduceMotion ? 0.25 : 1), sz = cfg.traceSize;
+    const trailLen = Math.round(4 + 22 * cfg.traceTrail);
+    sctx.lineCap = 'round';
+    moveVortex(time);
+    drawFlow(dt, time);
+    for (let mi = movers.length - 1; mi >= 0; mi--) {
+      const m = movers[mi];
+      if (m.kind === 'school') {
+        steer(m, dt * sp, time);
+        flowAt(m.x, m.y, fv);                                     // the current carries the school along
+        m.x += (Math.cos(m.heading) * m.speed * sp + fv.x * 0.35) * dt;
+        m.y += (Math.sin(m.heading) * m.speed * sp * 0.6 + fv.y * 0.35) * dt;
+        const ch = Math.cos(m.heading), shh = Math.sin(m.heading);
+        let out = true;
+        for (const f of m.fish) {
+          // each fish swims toward its place in the school, with a little wobble of its own
+          const wob = Math.sin(time * 1.7 + f.ph) * 8;
+          const tx = m.x + f.ox * ch - (f.oy + wob) * shh, ty = m.y + f.ox * shh + (f.oy + wob) * ch;
+          f.vx += ((tx - f.x) * 1.6 - f.vx * 0.9) * dt * Math.max(0.4, sp);
+          f.vy += ((ty - f.y) * 1.6 - f.vy * 0.9) * dt * Math.max(0.4, sp);
+          f.vx += ch * m.speed * sp * dt * 0.9; f.vy += shh * m.speed * sp * dt * 0.5;
+          f.x += f.vx * dt; f.y += f.vy * dt;
+          pushTrail(f, trailLen);
+          if (f.x > -120 && f.x < w + 120) out = false;
+          const l = lightAt(f.x, f.y);
+          strokeTrail(f.trail, 0.1 * cfg.traceTrail * (0.4 + l), 1);
+          drawFish(f.x, f.y, Math.atan2(f.vy, f.vx), f.len * sz, time * 11 + f.ph, l, 0.5 + 0.4 * l);
+        }
+        if (out && (m.x < -260 || m.x > w + 260)) movers[mi] = newSchool();
+      } else if (m.kind === 'big') {
+        steer(m, dt * sp * 0.6, time);
+        flowAt(m.x, m.y, fv);
+        m.x += (Math.cos(m.heading) * m.speed * sp + fv.x * 0.2) * dt;
+        m.y += (Math.sin(m.heading) * m.speed * sp * 0.5 + fv.y * 0.2) * dt;
+        pushTrail(m, trailLen * 2);
+        const l = lightAt(m.x, m.y);
+        strokeTrail(m.trail, 0.1 * cfg.traceTrail * (0.4 + l), 2.2 * sz);
+        drawFish(m.x, m.y, m.heading + Math.sin(time * 0.9 + m.ph) * 0.05, m.len * sz, time * 3.2 + m.ph, l * 0.8, 0.42 + 0.35 * l);
+        if (m.x < -220 || m.x > w + 220) movers[mi] = newBigFish();
+      } else if (m.kind === 'stream') {
+        m.age += dt;
+        m.acc += dt * m.rate * sp * (m.age < m.life ? 1 : 0);
+        while (m.acc >= 1) {
+          m.acc -= 1;
+          m.list.push({ x: m.x + rnd(-6, 6), y: h + 8, r: rnd(1.2, 3.6) * sz, ph: rnd(0, TAU), vy: rnd(40, 70) });
+        }
+        const top = cfg.surfaceHeight * h * 0.75;
+        for (let i = m.list.length - 1; i >= 0; i--) {
+          const b = m.list[i];
+          b.vy = Math.min(b.vy + 30 * dt, 150);
+          b.y -= b.vy * sp * dt;
+          flowAt(b.x, b.y, fv);
+          b.x += (Math.sin(time * 3 + b.ph) * 14 + fv.x * 0.3) * dt;
+          if (b.y < top) { m.list.splice(i, 1); continue; }
+          const l = 0.3 + 0.7 * lightAt(b.x, b.y);
+          const stretch = 1 + cfg.traceTrail * 0.6;
+          sctx.beginPath();
+          sctx.ellipse(b.x, b.y, b.r, b.r * stretch, 0, 0, TAU);
+          sctx.fillStyle = `rgba(${LIGHT}, ${(0.08 * l).toFixed(3)})`;
+          sctx.fill();
+          sctx.strokeStyle = `rgba(${LIGHT}, ${(0.62 * l).toFixed(3)})`;
+          sctx.lineWidth = 1.1;
+          sctx.stroke();
+        }
+        if (m.age > m.life && !m.list.length) movers[mi] = newBubbleStream();
+      } else if (m.kind === 'mote') {
+        // plankton drift on slow swirling currents and leave short glowing traces
+        flowAt(m.x, m.y, fv);
+        m.x += (fv.x * 0.6 + Math.sin(time * 0.7 + m.ph) * 6) * sp * dt * m.z;
+        m.y += (fv.y * 0.6 + Math.cos(time * 0.5 + m.ph) * 5 - 3) * sp * dt * m.z;
+        pushTrail(m, trailLen);
+        if (m.x < -20 || m.x > w + 20 || m.y < -20 || m.y > h + 20) { movers[mi] = newMote(true); continue; }
+        const l = lightAt(m.x, m.y);
+        const tw = 0.6 + 0.4 * Math.sin(time * 2 + m.ph);
+        strokeTrail(m.trail, (0.12 + 0.3 * l) * cfg.traceTrail * m.z, 1.2 * sz);
+        sctx.fillStyle = `rgba(${LIGHT}, ${((0.3 + 0.6 * l) * tw * m.z).toFixed(3)})`;
+        sctx.fillRect(m.x - sz * 1.2, m.y - sz * 1.2, 2.4 * sz, 2.4 * sz);
+      } else if (m.kind === 'jelly') {
+        // a pulsing bell that rises in little pushes, tentacles trailing below
+        const pulse = Math.sin(time * 1.6 * m.sp + m.ph);
+        m.y -= (8 + Math.max(0, pulse) * 26) * sp * dt;
+        m.x += Math.sin(time * 0.3 + m.ph) * 6 * sp * dt;
+        if (m.y < cfg.surfaceHeight * h * 0.9) { movers[mi] = newJelly(false); continue; }
+        pushTrail(m, trailLen);
+        const r = m.r * sz, l = 0.35 + 0.65 * lightAt(m.x, m.y);
+        const bx = r * (1 - pulse * 0.12), by = r * (0.75 + pulse * 0.1);
+        for (let k = -2; k <= 2; k++) {
+          sctx.beginPath();
+          const n = m.trail.length / 2;
+          for (let i = n - 1, j = 0; i >= 0; i--, j++) {
+            const yy = m.y + j * r * 0.16 * (0.6 + cfg.traceTrail * 0.4);
+            const xx = m.x + k * bx * 0.3 + Math.sin(j * 0.5 - time * 2.4 + k) * j * 0.35;
+            if (j === 0) sctx.moveTo(xx, yy); else sctx.lineTo(xx, yy);
+          }
+          sctx.strokeStyle = `rgba(${MID}, ${(0.16 * l).toFixed(3)})`;
+          sctx.lineWidth = 0.9;
+          sctx.stroke();
+        }
+        const g = sctx.createRadialGradient(m.x, m.y - by * 0.3, 1, m.x, m.y, bx * 1.2);
+        g.addColorStop(0, `rgba(${LIGHT}, ${(0.32 * l).toFixed(3)})`);
+        g.addColorStop(1, `rgba(${MID}, ${(0.06 * l).toFixed(3)})`);
+        sctx.beginPath();
+        sctx.ellipse(m.x, m.y, bx, by, 0, Math.PI, TAU);
+        sctx.quadraticCurveTo(m.x, m.y + by * 0.25, m.x - bx, m.y);
+        sctx.fillStyle = g;
+        sctx.fill();
+        sctx.strokeStyle = `rgba(${LIGHT}, ${(0.3 * l).toFixed(3)})`;
+        sctx.lineWidth = 1;
+        sctx.stroke();
+      }
+    }
+  }
+
+  // ---------- Size and drawing ----------
+  let scale = 0.5;
+  function resize() {
+    w = window.innerWidth;
+    h = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    scale = num01(cfg.sharpness, 0.25, 1) * dpr;
+    specksCv.width = w; specksCv.height = h;
+    makeSpecks();
+    makeTraces();
+    makeEddies();
+    makeCurrents();
+    if (gl) {
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    } else {
+      drawFallback();
+    }
+  }
+
+  const seed = Math.random() * 40;
+  let lastT = 0, rayT = 0, time = 0;
+  document.addEventListener('pointerdown', (e) => { mouse.downX = e.clientX; mouse.downY = e.clientY; mouse.downT = performance.now(); }, true);
+
+  function draw(t) {
+    requestAnimationFrame(draw);
+    if (document.hidden) { lastT = t; return; }
+    if (lastT && t - lastT < 1000 / cfg.fps - 2) return;
+    const dt = Math.min(0.1, lastT ? (t - lastT) / 1000 : 0.016);
+    lastT = t;
+    const slow = reduceMotion ? 0.15 : 1;
+    time += dt * slow;
+    rayT += dt * slow * cfg.raySway;
+    if (gl) {
+      const f3 = (a) => a.map((v) => v / 255);
+      gl.uniform2f(U.uRes, canvas.width, canvas.height);
+      gl.uniform1f(U.uRayT, rayT + seed);
+      gl.uniform1f(U.uSurf, cfg.surfaceHeight);
+      gl.uniform1f(U.uLightX, cfg.lightX);
+      gl.uniform1f(U.uRays, cfg.rayCount);
+      gl.uniform1f(U.uRayInt, cfg.rayIntensity);
+      gl.uniform1f(U.uHaze, cfg.haze);
+      gl.uniform1f(U.uDepth, cfg.darkness / cfg.rayDepth);
+      gl.uniform1f(U.uTilt, Math.tan(cfg.rayAngle * Math.PI / 180));
+      gl.uniform1f(U.uGrain, cfg.grain);
+      gl.uniform1f(U.uSeed, seed + (cfg.grain ? (time * 7) % 13 : 0));
+      gl.uniform3fv(U.uDeep, f3(DEEP_A));
+      gl.uniform3fv(U.uMid, f3(MID_A));
+      gl.uniform3fv(U.uLight, f3(LIGHT_A));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    drawSpecks(dt, time);
+  }
+
+  // ======================================================================
+  // Like effect: a few bubbles rise from where you clicked.
+  // Likes come from the separate "X Like Tracker" script as the page events "ww-like" / "ww-unlike".
+  // ======================================================================
+  function launchBubbles() {
+    const recent = performance.now() - mouse.downT < 3000 && mouse.downX >= 0;
+    const sx = recent ? mouse.downX : w * (0.3 + Math.random() * 0.4);
+    const sy = recent ? mouse.downY : h * (0.6 + Math.random() * 0.3);
+    if (reduceMotion) return;
+    const n = Math.max(1, Math.round((6 + Math.random() * 5) * cfg.bubbles));
+    for (let i = 0; i < n; i++) {
+      bubbles.push({
+        x: sx + (Math.random() - 0.5) * 26, y: sy + (Math.random() - 0.5) * 16,
+        r: 1.5 + Math.random() * 4.5, vy: -20 - Math.random() * 40, maxV: 160 + Math.random() * 120,
+        wf: 3 + Math.random() * 4, ph: Math.random() * TAU, age: -Math.random() * 0.5,
+      });
+    }
+  }
+  document.addEventListener('ww-like', () => { if (cfg.likeEffect) launchBubbles(); });
+
+  // <site:extras>
+  // Hide everything in the right column except the search box.
+  // Walks up from the search form and hides each sibling along the way.
+  function trimSidebar() {
+    if (SIDEBAR_MODE !== 'keep-search') return;
+    const col = document.querySelector('[data-testid="sidebarColumn"]');
+    if (!col) return;
+    const search = col.querySelector('form[role="search"], [role="search"]');
+    if (!search) return;
+    let node = search;
+    while (node && node !== col) {
+      const parent = node.parentElement;
+      if (!parent) break;
+      for (const sib of parent.children) {
+        if (sib !== node && !sib.classList.contains('xu-hide')) sib.classList.add('xu-hide');
+      }
+      node = parent;
+    }
+  }
+  setInterval(trimSidebar, 700);
+  // </site:extras>
+
+  initGL();
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(draw);
+
+  // Apply every setting that is more than a number read live while drawing
+  const dimCss = document.createElement('style');
+  document.head.appendChild(dimCss);
+  function applyCfg() {
+    // a soft dark veil behind the timeline keeps posts easy to read over the light
+    dimCss.textContent = cfg.postDim > 0
+      ? `[data-testid="primaryColumn"] { background-color: rgba(0, 0, 0, ${cfg.postDim}) !important; }` : '';
+  }
+
+  // ======================================================================
+  // Cog button (top right) + settings menu
+  // ======================================================================
+  function initSettings() {
+    const SVG = 'http://www.w3.org/2000/svg';
+    const Z_UI = 2147483000;
+    const st = document.createElement('style');
+    st.textContent = `
+      #xu-cog {
+        position: fixed; top: 12px; right: 12px; z-index: ${Z_UI}; width: 36px; height: 36px;
+        border-radius: 50%; border: 1px solid #2a2a2a; background: rgba(10,10,10,0.85); color: #d0d0d0;
+        display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+        backdrop-filter: blur(6px); opacity: 0.55; transition: opacity .15s, transform .4s, color .15s;
+      }
+      #xu-cog:hover, #xu-cog.igm-open { opacity: 1; color: rgb(var(--xu-mid)); transform: rotate(60deg); }
+      #xu-menu {
+        position: fixed; top: 56px; right: 12px; z-index: ${Z_UI}; width: 316px; box-sizing: border-box;
+        max-height: calc(100vh - 72px); overflow-y: auto; padding: 0 14px 14px; display: none;
+        background: rgba(10,10,10,0.94); border: 1px solid #2a2a2a; border-radius: 14px; color: #fff;
+        font: 13px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        backdrop-filter: blur(8px); scrollbar-width: thin; user-select: none;
+      }
+      #xu-menu {
+        display: block; visibility: hidden; opacity: 0; pointer-events: none;
+        transform: translateY(-8px) scale(0.94); transform-origin: top right;
+        transition: opacity .22s ease, transform .34s cubic-bezier(.2,.9,.25,1.15), visibility 0s linear .34s;
+      }
+      #xu-menu.igm-show {
+        visibility: visible; opacity: 1; pointer-events: auto; transform: none;
+        transition: opacity .22s ease, transform .34s cubic-bezier(.2,.9,.25,1.15), visibility 0s;
+      }
+      #xu-menu.igm-a-cascade.igm-show > * { animation: xu-menu-in .42s cubic-bezier(.2,.8,.3,1) both; animation-delay: calc(var(--i, 0) * 16ms); }
+      #xu-menu.igm-a-cascade.igm-show > .igm-title { animation: none; }
+      @keyframes xu-menu-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+      #xu-menu.igm-a-off, #xu-menu.igm-a-off.igm-show { transition: none; transform: none; }
+      #xu-menu .igm-title {
+        position: sticky; top: 0; margin: 0 -14px; padding: 12px 14px 10px; background: rgba(10,10,10,0.97);
+        font-weight: 800; font-size: 14px; border-bottom: 2px solid transparent;
+        border-image: linear-gradient(90deg, rgb(var(--xu-deep)), rgb(var(--xu-mid)), rgb(var(--xu-light))) 1;
+      }
+      #xu-menu .igm-sec {
+        margin: 14px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+        color: rgb(var(--xu-mid));
+      }
+      #xu-menu .igm-row { display: flex; align-items: center; justify-content: space-between; padding: 5px 0; gap: 10px; }
+      #xu-menu .igm-lab { color: #c8c8c8; }
+      #xu-menu .igm-val { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+      #xu-menu input[type=range] { width: 100%; box-sizing: border-box; padding: 0; border: 0; background: none; margin: 0 0 4px; accent-color: rgb(var(--xu-mid)); }
+      #xu-menu select {
+        background: #161616; color: #fff; border: 1px solid #333; border-radius: 8px; padding: 4px 6px; font-size: 12px;
+      }
+      #xu-menu input[type=color] { width: 34px; height: 24px; border: 1px solid #333; border-radius: 6px; padding: 0; background: none; cursor: pointer; }
+      #xu-menu .igm-sw {
+        width: 38px; height: 22px; border-radius: 11px; border: 0; background: #333; position: relative; cursor: pointer; padding: 0;
+        flex: none; transition: background .15s;
+      }
+      #xu-menu .igm-sw::after {
+        content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+        background: #fff; transition: transform .15s;
+      }
+      #xu-menu .igm-sw.igm-on { background: rgb(var(--xu-mid)); }
+      #xu-menu .igm-sw.igm-on::after { transform: translateX(16px); }
+      #xu-menu .igm-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      #xu-menu .igm-btn {
+        background: #1a1a1a; color: #e6e6e6; border: 1px solid #333; border-radius: 8px; padding: 6px 10px;
+        font-size: 12px; cursor: pointer;
+      }
+      #xu-menu .igm-btn:hover { border-color: rgb(var(--xu-mid)); color: #fff; }
+      #xu-menu .igm-btn.igm-danger:hover { border-color: #ff4d4d; color: #ff8a8a; }
+      #xu-menu .igm-note { color: #7a7a7a; font-size: 11px; margin: 2px 0 0; }
+    `;
+    document.head.appendChild(st);
+
+    const h = (tag, cls, text) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text != null) e.textContent = text;
+      return e;
+    };
+
+    // ----- Cog button -----
+    const cog = h('button', null);
+    cog.id = 'xu-cog';
+    cog.type = 'button';
+    cog.title = 'Underwater settings';
+    cog.setAttribute('aria-label', 'Underwater settings');
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '20');
+    svg.setAttribute('height', '20');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    const circ = document.createElementNS(SVG, 'circle');
+    circ.setAttribute('cx', '12'); circ.setAttribute('cy', '12'); circ.setAttribute('r', '3');
+    const path = document.createElementNS(SVG, 'path');
+    path.setAttribute('d', 'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z');
+    svg.appendChild(circ);
+    svg.appendChild(path);
+    cog.appendChild(svg);
+
+    const menu = h('div', null);
+    menu.id = 'xu-menu';
+    menu.appendChild(h('div', 'igm-title', '≋ Underwater settings'));
+
+    const syncers = [];
+    const syncAll = () => syncers.forEach((f) => f());
+    const section = (t) => menu.appendChild(h('div', 'igm-sec', t));
+
+    function addSlider(label, key, min, max, step, fmt, after) {
+      const row = h('div', 'igm-row');
+      const val = h('span', 'igm-val');
+      row.appendChild(h('span', 'igm-lab', label));
+      row.appendChild(val);
+      row.style.paddingBottom = '0';
+      const inp = document.createElement('input');
+      inp.type = 'range';
+      inp.min = min; inp.max = max; inp.step = step;
+      inp.addEventListener('input', () => {
+        cfg[key] = parseFloat(inp.value);
+        val.textContent = fmt(cfg[key]);
+        saveCfg();
+        after();
+      });
+      syncers.push(() => { inp.value = cfg[key]; val.textContent = fmt(cfg[key]); });
+      menu.appendChild(row);
+      menu.appendChild(inp);
+    }
+    function addToggle(label, key, after) {
+      const row = h('div', 'igm-row');
+      row.appendChild(h('span', 'igm-lab', label));
+      const sw = h('button', 'igm-sw');
+      sw.type = 'button';
+      sw.setAttribute('role', 'switch');
+      sw.addEventListener('click', () => {
+        cfg[key] = !cfg[key];
+        sw.classList.toggle('igm-on', cfg[key]);
+        sw.setAttribute('aria-checked', String(cfg[key]));
+        saveCfg();
+        after();
+      });
+      syncers.push(() => { sw.classList.toggle('igm-on', !!cfg[key]); sw.setAttribute('aria-checked', String(!!cfg[key])); });
+      row.appendChild(sw);
+      menu.appendChild(row);
+    }
+    function addSelect(label, key, opts, after) {
+      const row = h('div', 'igm-row');
+      row.appendChild(h('span', 'igm-lab', label));
+      const sel = document.createElement('select');
+      opts.forEach(([v, t]) => { const o = h('option', null, t); o.value = v; sel.appendChild(o); });
+      sel.addEventListener('change', () => { cfg[key] = sel.value; saveCfg(); after(); });
+      syncers.push(() => { sel.value = cfg[key]; });
+      row.appendChild(sel);
+      menu.appendChild(row);
+    }
+    function addButtons(list) {
+      const box = h('div', 'igm-btns');
+      list.forEach(([label, fn, danger]) => {
+        const b = h('button', 'igm-btn' + (danger ? ' igm-danger' : ''), label);
+        b.type = 'button';
+        b.addEventListener('click', () => fn(b));
+        box.appendChild(b);
+      });
+      menu.appendChild(box);
+      return box;
+    }
+
+    const pct = (v) => Math.round(v * 100) + '%';
+    const x2 = (v) => v.toFixed(2).replace(/0$/, '') + '×';
+    const deg = (v) => Math.round(v) + '°';
+    const int = (v) => String(Math.round(v));
+    const rescene = () => resize();
+    const retrace = () => makeTraces();
+
+
+    // ----- Light rays -----
+    section('Light rays');
+    addSlider('Light position', 'lightX', 0, 1, 0.01, (v) => (v < 0.4 ? 'Left ' : v > 0.6 ? 'Right ' : 'Middle ') + pct(v), () => {});
+    addSlider('Number of rays', 'rayCount', 4, 40, 1, int, () => {});
+    addSlider('Ray brightness', 'rayIntensity', 0, 2.5, 0.05, pct, () => {});
+    addSlider('Ray sway', 'raySway', 0, 3, 0.05, x2, () => {});
+    addSlider('Ray depth', 'rayDepth', 0.4, 2.5, 0.05, x2, () => {});
+    addSlider('Ray angle', 'rayAngle', -40, 40, 1, deg, () => {});
+    addSlider('Haze', 'haze', 0, 2.5, 0.05, pct, () => {});
+    addSlider('Darkness of the deep', 'darkness', 0.4, 2.5, 0.05, x2, () => {});
+
+    // ----- Currents -----
+    section('Currents');
+    addSlider('Current streaks', 'currents', 0, 2.5, 0.1, x2, () => makeCurrents());
+    addSlider('Current strength', 'currentSpeed', 0.1, 3, 0.05, x2, () => {});
+    addSlider('Current direction', 'currentDir', 0, 359, 1, deg, () => {});
+    addSlider('Swirl', 'swirl', 0, 2.5, 0.05, x2, () => {});
+    addSlider('Eddies', 'eddies', 0, 8, 1, int, () => makeEddies());
+    addSlider('Streak length', 'streakLength', 0.2, 2.5, 0.05, x2, () => {});
+    addToggle('Curling currents', 'curls', () => {});
+
+    // ----- Traces (what swims through the water, like the wind streaks of the wind scripts) -----
+    section('Traces');
+    addSelect('Trace type', 'traceType', [['flow', 'Fish flow (streams + vortex)'], ['fish', 'Fish (schools + big fish)'], ['school', 'Schools of small fish'],
+      ['bigfish', 'Big slow fish'], ['bubbles', 'Bubble streams'], ['plankton', 'Glowing plankton'],
+      ['jellyfish', 'Jellyfish'], ['off', 'None']], retrace);
+    addSlider('Amount', 'traceAmount', 0, 2.5, 0.05, x2, retrace);
+    addSlider('Speed', 'traceSpeed', 0.1, 3, 0.05, x2, () => {});
+    addSlider('Size', 'traceSize', 0.4, 2.5, 0.05, x2, () => {});
+    addSlider('Trail length', 'traceTrail', 0, 2.5, 0.05, x2, () => {});
+    addSlider('Fish vortex', 'vortex', 0, 2.5, 0.05, x2, () => {});
+    addSlider('Vortex position', 'vortexX', 0.05, 0.95, 0.01, pct, () => {});
+    {
+      const r = h('div', 'igm-row');
+      r.appendChild(h('span', 'igm-lab', 'Fish colour'));
+      const ci = document.createElement('input');
+      ci.type = 'color';
+      ci.addEventListener('input', () => { cfg.fishColor = ci.value; saveCfg(); });
+      syncers.push(() => { ci.value = cfg.fishColor; });
+      r.appendChild(ci);
+      menu.appendChild(r);
+    }
+
+    // ----- Floating specks -----
+    section('Floating specks');
+    addSlider('Specks', 'particles', 0, 3, 0.05, x2, () => makeSpecks());
+    addSlider('Speck size', 'particleSize', 0.4, 3, 0.05, x2, () => {});
+    addSlider('Water drift', 'drift', 0, 3, 0.05, x2, () => {});
+
+    // ----- Like effect -----
+    section('Like effect (bubbles)');
+    addToggle('Like bubbles', 'likeEffect', () => {});
+    addSlider('Bubbles per like', 'bubbles', 0.3, 3, 0.05, x2, () => {});
+    addButtons([['Preview a like', () => document.dispatchEvent(new Event('ww-like'))]]);
+    menu.appendChild(h('div', 'igm-note', 'Likes come from X Like Tracker (wind-water-userscripts). Without it, only "Preview a like" makes bubbles.'));
+
+    // ----- Look and speed -----
+    section('Look and speed');
+    addSlider('Dim behind posts', 'postDim', 0, 0.8, 0.05, pct, applyCfg);
+    addSlider('Film grain', 'grain', 0, 3, 0.1, x2, () => {});
+    addSlider('Sharpness', 'sharpness', 0.25, 1, 0.05, pct, rescene);
+    addSelect('Frame rate', 'fps', [['20', '20 fps (lightest)'], ['30', '30 fps'], ['60', '60 fps (smoothest)']], () => { cfg.fps = +cfg.fps; saveCfg(); });
+    addSelect('Menu opening', 'menuAnim', [['cascade', 'Smooth + cascade'], ['smooth', 'Smooth'], ['off', 'Instant']], menuAnimClass);
+    menu.appendChild(h('div', 'igm-note', 'Lower sharpness or frame rate if your computer gets warm.'));
+
+    // ----- Colours -----
+    section('Colours');
+    const colorInputs = {};
+    {
+      const row = h('div', 'igm-row');
+      row.appendChild(h('span', 'igm-lab', 'Preset'));
+      const sel = document.createElement('select');
+      Object.keys(PRESETS).concat('custom').forEach((k) => {
+        const o = h('option', null, k === 'custom' ? 'Custom' : PRESETS[k].name); o.value = k; sel.appendChild(o);
+      });
+      const paint = () => { setPalette(); };
+      sel.addEventListener('change', () => {
+        cfg.preset = sel.value;
+        if (PRESETS[sel.value]) {
+          const p = PRESETS[sel.value];
+          cfg.colors = { deep: p.deep, mid: p.mid, light: p.light };
+        }
+        paint(); saveCfg(); syncAll();
+      });
+      syncers.push(() => { sel.value = cfg.preset; });
+      row.appendChild(sel);
+      menu.appendChild(row);
+      [['deep', 'Water'], ['mid', 'Light rays'], ['light', 'Highlights']].forEach(([key, label]) => {
+        const r = h('div', 'igm-row');
+        r.appendChild(h('span', 'igm-lab', label));
+        const ci = document.createElement('input');
+        ci.type = 'color';
+        ci.addEventListener('input', () => {
+          cfg.colors[key] = ci.value;
+          cfg.preset = 'custom';
+          setPalette(); saveCfg(); sel.value = 'custom';
+        });
+        colorInputs[key] = ci;
+        syncers.push(() => { ci.value = cfg.colors[key]; });
+        r.appendChild(ci);
+        menu.appendChild(r);
+      });
+    }
+    // ----- My presets (kept on this site; a preset code moves a look to another site) -----
+    section('My presets');
+    {
+      const LOCAL_KEY = 'water.presets.v1';
+      // settings that make up a look; site-only things like positions stay out
+      const SHARE = ['preset', 'colors', 'surfaceHeight', 'lightX',
+        'currents', 'currentSpeed', 'currentDir', 'swirl', 'eddies', 'streakLength', 'curls', 'rayCount', 'rayIntensity', 'raySway', 'rayDepth', 'rayAngle', 'haze', 'darkness', 'grain',
+        'traceType', 'traceAmount', 'traceSpeed', 'traceSize', 'traceTrail', 'fishColor', 'vortex', 'vortexX', 'particles', 'particleSize',
+        'drift', 'likeEffect', 'bubbles', 'postDim', 'menuAnim'];
+      const cleanList = (a) => (Array.isArray(a) ? a.filter((p) => p && typeof p.name === 'string' && p.s && typeof p.s === 'object') : []);
+      let saved = [];
+      try { saved = cleanList(JSON.parse(localStorage.getItem(LOCAL_KEY))); } catch (e) {}
+      let synced = false;      // true once the sync script has answered
+      const storeLocal = () => { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(saved)); } catch (e) {} };
+      const sendOp = (op) => document.dispatchEvent(new CustomEvent('water-presets-op', { detail: JSON.stringify(op) }));
+
+      const pst = document.createElement('style');
+      pst.textContent = '#' + menu.id + ' .igm-text { flex: 1; min-width: 0; background: #161616; color: #fff;'
+        + ' border: 1px solid #333; border-radius: 8px; padding: 5px 8px; font-size: 12px; outline: none; }'
+        + '#' + menu.id + ' .igm-text:focus { border-color: rgb(var(--' + menu.id.replace('-menu', '') + '-mid)); }';
+      document.head.appendChild(pst);
+      const textInput = (ph) => {
+        const t = document.createElement('input');
+        t.type = 'text';
+        t.className = 'igm-text';
+        t.placeholder = ph;
+        t.spellcheck = false;
+        // keep the site's keyboard shortcuts out of the text box
+        ['keydown', 'keyup', 'keypress'].forEach((ev) => t.addEventListener(ev, (e) => e.stopPropagation()));
+        return t;
+      };
+
+      const pickRow = h('div', 'igm-row');
+      pickRow.appendChild(h('span', 'igm-lab', 'Saved'));
+      const pick = document.createElement('select');
+      pick.style.maxWidth = '170px';
+      pickRow.appendChild(pick);
+      menu.appendChild(pickRow);
+      function fillPick(keep) {
+        const was = keep || pick.value;
+        while (pick.firstChild) pick.firstChild.remove();
+        if (!saved.length) {
+          const o = h('option', null, 'None saved yet');
+          o.value = '';
+          pick.appendChild(o);
+        }
+        saved.forEach((p) => { const o = h('option', null, p.name); o.value = p.name; pick.appendChild(o); });
+        if (saved.some((p) => p.name === was)) pick.value = was;
+      }
+
+      function applyLookFrom(s) {
+        Object.keys(s).forEach((k) => {
+          if (!SHARE.includes(k) || !(k in DEFAULTS)) return;
+          const v = s[k], d = DEFAULTS[k];
+          if (k === 'colors') {
+            Object.keys(d).forEach((ck) => { if (v && /^#[0-9a-f]{6}$/i.test(v[ck])) cfg.colors[ck] = v[ck]; });
+          } else if (k === 'preset') {
+            if (v === 'custom' || PRESETS[v]) cfg.preset = v;
+          } else if (ENUMS[k]) {
+            if (ENUMS[k].includes(v)) cfg[k] = v;
+          } else if (k === 'fishColor') {
+            if (/^#[0-9a-f]{6}$/i.test(v)) cfg[k] = v;
+          } else if (typeof v === typeof d && (typeof v !== 'number' || isFinite(v))) {
+            cfg[k] = v;
+          }
+        });
+        setPalette(); resize();
+        saveCfg(); applyCfg(); syncAll();
+      }
+      function currentLook() {
+        const s = {};
+        SHARE.forEach((k) => { if (k in cfg) s[k] = clone(cfg[k]); });
+        return s;
+      }
+      function savePreset(name, s) {
+        name = name.trim().slice(0, 30);
+        if (!name) return false;
+        const p = { name, s, at: Date.now() };
+        saved = saved.filter((q) => q.name !== name).concat(p);
+        storeLocal();
+        sendOp({ op: 'save', preset: p });
+        fillPick(name);
+        return true;
+      }
+      const flash = (b, text) => {
+        const old = b.dataset.label || b.textContent;
+        b.dataset.label = old;
+        b.textContent = text;
+        clearTimeout(b._ft);
+        b._ft = setTimeout(() => { b.textContent = old; }, 1600);
+      };
+
+      addButtons([
+        ['Apply', (b) => {
+          const p = saved.find((q) => q.name === pick.value);
+          if (p) { applyLookFrom(p.s); flash(b, 'Applied ✓'); }
+        }],
+        ['Delete', (b) => {
+          const name = pick.value;
+          if (!name) return;
+          if (b.dataset.arm !== '1') {
+            b.dataset.arm = '1';
+            b.textContent = 'Click again';
+            setTimeout(() => { b.dataset.arm = ''; b.textContent = 'Delete'; }, 3000);
+            return;
+          }
+          b.dataset.arm = '';
+          b.textContent = 'Delete';
+          saved = saved.filter((q) => q.name !== name);
+          storeLocal();
+          sendOp({ op: 'delete', name });
+          fillPick();
+        }, true],
+      ]);
+
+      const nameRow = h('div', 'igm-row');
+      const nameIn = textInput('Name for this look');
+      nameIn.maxLength = 30;
+      const saveBtn = h('button', 'igm-btn', 'Save current');
+      saveBtn.type = 'button';
+      saveBtn.addEventListener('click', () => {
+        if (savePreset(nameIn.value, currentLook())) { nameIn.value = ''; flash(saveBtn, 'Saved ✓'); }
+        else nameIn.focus();
+      });
+      nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveBtn.click(); });
+      nameRow.appendChild(nameIn);
+      nameRow.appendChild(saveBtn);
+      menu.appendChild(nameRow);
+
+      const status = h('div', 'igm-note', '');
+      menu.appendChild(status);
+      const showStatus = () => {
+        status.textContent = synced
+          ? 'Shared with your other sites by Water Presets Sync.'
+          : 'Saved on this site. Use a preset code below to take a look to another site.';
+      };
+      showStatus();
+
+      // Preset codes: copy here, paste on another site (or the new tab page)
+      const codeRow = h('div', 'igm-row');
+      const codeIn = textInput('Paste a preset code');
+      codeRow.appendChild(codeIn);
+      menu.appendChild(codeRow);
+      const toCode = (p) => 'WATER1:' + btoa(unescape(encodeURIComponent(JSON.stringify({ name: p.name, s: p.s }))));
+      const fromCode = (t) => {
+        const m = String(t).trim().match(/^WATER1:([A-Za-z0-9+/=]+)$/);
+        if (!m) return null;
+        try {
+          const o = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+          return o && typeof o.name === 'string' && o.s && typeof o.s === 'object' ? o : null;
+        } catch (e) { return null; }
+      };
+      addButtons([
+        ['Copy code', (b) => {
+          const p = saved.find((q) => q.name === pick.value) || { name: 'My look', s: currentLook() };
+          codeIn.value = toCode(p);
+          codeIn.select();
+          const done = () => flash(b, 'Copied ✓');
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(codeIn.value).then(done, () => { document.execCommand('copy'); done(); });
+          } else { document.execCommand('copy'); done(); }
+        }],
+        ['Import code', (b) => {
+          const o = fromCode(codeIn.value);
+          if (!o) { flash(b, 'Not a preset code'); return; }
+          savePreset(o.name, o.s);
+          applyLookFrom(o.s);
+          codeIn.value = '';
+          flash(b, 'Imported ✓');
+        }],
+      ]);
+      menu.appendChild(h('div', 'igm-note', 'Copy code uses the selected preset, or your current look if none is saved.'));
+
+      // The sync script keeps the master list; it answers "hello" and announces every change
+      document.addEventListener('water-presets-sync', (e) => {
+        let list;
+        try { list = cleanList(JSON.parse(e.detail)); } catch (err) { return; }
+        if (!synced) {
+          synced = true;
+          // first contact: hand over presets that were only saved on this site
+          saved.filter((p) => !list.some((q) => q.name === p.name)).forEach((p) => sendOp({ op: 'save', preset: p }));
+        }
+        saved = list;
+        storeLocal();
+        fillPick();
+        showStatus();
+      });
+      fillPick();
+      sendOp({ op: 'hello' });
+    }
+
+    // ----- Reset -----
+    section('Settings');
+    addButtons([['Reset all settings', (b) => {
+      if (b.dataset.arm !== '1') {
+        b.dataset.arm = '1';
+        b.textContent = 'Click again to confirm';
+        setTimeout(() => { b.dataset.arm = ''; b.textContent = 'Reset all settings'; }, 3000);
+        return;
+      }
+      b.dataset.arm = '';
+      b.textContent = 'Reset all settings';
+      const fresh = clone(DEFAULTS);
+      Object.keys(fresh).forEach((k) => { cfg[k] = fresh[k]; });
+      setPalette(); resize();
+      saveCfg(); applyCfg(); syncAll();
+    }, true]]);
+    menu.appendChild(h('div', 'igm-note', 'Saved in this browser for x.com.'));
+
+    document.body.appendChild(menu);
+    document.body.appendChild(cog);
+
+    // ----- Open / close -----
+    function menuAnimClass() {
+      const a = cfg.menuAnim === 'off' || reduceMotion ? 'off' : (cfg.menuAnim === 'smooth' ? 'smooth' : 'cascade');
+      menu.classList.remove('igm-a-off', 'igm-a-smooth', 'igm-a-cascade');
+      menu.classList.add('igm-a-' + a);
+    }
+    function openMenu() {
+      syncAll();
+      menuAnimClass();
+      // items slide in one after another (only the first ones visible need a delay)
+      Array.from(menu.children).forEach((c, i) => c.style.setProperty('--i', Math.min(i, 30)));
+      menu.scrollTop = 0;
+      menu.classList.add('igm-show');
+      cog.classList.add('igm-open');
+    }
+    function closeMenu() { menu.classList.remove('igm-show'); cog.classList.remove('igm-open'); }
+    cog.addEventListener('click', () => (menu.classList.contains('igm-show') ? closeMenu() : openMenu()));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+    document.addEventListener('mousedown', (e) => {
+      if (!menu.classList.contains('igm-show')) return;
+      if (menu.contains(e.target) || cog.contains(e.target)) return;
+      closeMenu();
+    }, true);
+
+    syncAll();
+    applyCfg();
+  }
+
+  initSettings();
+
+})();
