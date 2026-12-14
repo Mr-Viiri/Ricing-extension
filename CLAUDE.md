@@ -30,4 +30,8 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   had to migrate. The new tab is a new origin: its settings start fresh.
 - `newtab/index.html` + `newtab.js`: fetches `star.html` or `wind.html`, copies head styles + body in, then adds the
   page's script file (extension pages can't run inline scripts).
-- `popup/`: also the options page.
+- `popup/`: also the options page. Tabs Looks | Tracker (`tracker.js`, remembers the tab in `rice.popupTab`).
+- `stats.js` (static content script, idle): every 5 s copies `<key>.total.v1` / `.session.v1` from the site into
+  `stats.<site>` in storage.local and adds the change since `lastLikes/lastMs` to a per-day bucket (`days`, 60 days
+  kept; days only exist from when it first ran). Popup "Reset totals" removes `stats.<site>` and sets
+  `stats.reset.<site>`; stats.js then double-clicks the tracker's own Reset totals button (or writes zero totals).

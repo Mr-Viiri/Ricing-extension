@@ -32,3 +32,33 @@ main { padding: 4px 12px 14px; }
   color: #fff; background: linear-gradient(135deg, #7c4dff, #ff3d8b); cursor: pointer;
 }
 #reload[hidden] { display: none; }
+
+/* tabs */
+header { display: flex; align-items: center; gap: 8px; }
+.tabs { margin-left: auto; display: inline-flex; gap: 2px; background: rgba(255,255,255,.05); border-radius: 9px; padding: 3px; }
+.tabs button { border: 0; border-radius: 7px; padding: 4px 10px; font: inherit; font-size: 12px; font-weight: 600; color: #bdb7d6; background: transparent; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: #fff; background: linear-gradient(135deg, rgba(180,140,255,.45), rgba(255,90,165,.45)); }
+main[hidden] { display: none; }
+
+/* tracker summary */
+.sum { margin: 6px 6px 4px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); }
+.sum .big { display: flex; gap: 14px; }
+.stat { flex: 1; min-width: 0; }
+.stat b { display: block; font-size: 20px; font-weight: 650; line-height: 1.15; color: #fff; }
+.stat span { color: #8a84a8; font-size: 11px; }
+.bars { display: block; width: 100%; height: 46px; margin-top: 10px; }
+.bars rect, .mini rect { fill: rgba(255,255,255,.12); }
+.bars rect.on, .mini rect.on { fill: url(#barg); }
+.bars rect.today, .mini rect.today { fill: var(--c); }
+.axis { display: flex; justify-content: space-between; color: #6f6a8c; font-size: 10px; margin-top: 2px; }
+.tsite { padding: 10px 6px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.tsite:last-child { border-bottom: 0; }
+.tsite .nums { display: grid; grid-template-columns: repeat(3, 1fr) 70px; gap: 6px; margin-top: 4px; align-items: end; }
+.tsite .nums div { color: #8a84a8; font-size: 11px; }
+.tsite .nums b { display: block; color: #fff; font-size: 14px; font-weight: 600; }
+.tsite .mini { width: 70px; height: 22px; }
+.tsite .empty { color: #6f6a8c; font-size: 11px; margin-top: 2px; }
+.small { border: 0; border-radius: 7px; padding: 3px 8px; font: inherit; font-size: 11px; color: #bdb7d6; background: rgba(255,255,255,.06); cursor: pointer; }
+.small:hover { color: #fff; background: rgba(255,255,255,.1); }
+.small.armed { color: #fff; background: #c2185b; }
+.when { color: #6f6a8c; font-size: 11px; font-weight: 400; margin-left: 6px; }
