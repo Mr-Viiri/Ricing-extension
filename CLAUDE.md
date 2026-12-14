@@ -41,4 +41,7 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   `stats.<site>` in storage.local and adds the change since `lastLikes/lastMs` to a per-day bucket (`days`, 60 days
   kept; days only exist from when it first ran). Popup "Reset totals" removes `stats.<site>` and sets
   `stats.reset.<site>`; stats.js then double-clicks the tracker's own Reset totals button (or writes zero totals).
+- Simple / Advanced cog menus (1.3.0): the looks keep it in the page's localStorage `rice.menuMode`; the add-on keeps
+  one copy in storage.local `rice.menuMode`. bridge.js writes it into each site before the looks start, polls every
+  2 s for a switch made in a cog and shares it; newtab.js does the same for the extension origin; popup "Cog menus".
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

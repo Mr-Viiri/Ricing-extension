@@ -2,62 +2,62 @@
   "looks/stars-youtube.js": {
     "from": "star-userscripts/scripts/youtube-twinkling-stars.user.js",
     "name": "YouTube Twinkling Stars",
-    "version": "3.0"
+    "version": "3.1"
   },
   "looks/stars-x.js": {
     "from": "star-userscripts/scripts/x-twinkling-stars.user.js",
     "name": "X (Twitter) Twinkling Stars",
-    "version": "3.8"
+    "version": "3.9"
   },
   "looks/stars-instagram.js": {
     "from": "star-userscripts/scripts/instagram-reels-stars.user.js",
     "name": "Instagram Reels Stars + Tracker",
-    "version": "2.9"
+    "version": "3.0"
   },
   "looks/stars-pinterest.js": {
     "from": "star-userscripts/scripts/pinterest-stars.user.js",
     "name": "Pinterest Stars + Tracker",
-    "version": "1.8"
+    "version": "1.9"
   },
   "looks/wind-youtube.js": {
     "from": "wind-water-userscripts/scripts/youtube-night-wind.user.js",
     "name": "YouTube Night Wind",
-    "version": "1.8"
+    "version": "1.9"
   },
   "looks/wind-x.js": {
     "from": "wind-water-userscripts/scripts/x-night-wind.user.js",
     "name": "X Night Wind",
-    "version": "1.9"
+    "version": "2.0"
   },
   "looks/wind-instagram.js": {
     "from": "wind-water-userscripts/scripts/instagram-night-wind.user.js",
     "name": "Instagram Night Wind",
-    "version": "1.8"
+    "version": "1.9"
   },
   "looks/wind-pinterest.js": {
     "from": "wind-water-userscripts/scripts/pinterest-night-wind.user.js",
     "name": "Pinterest Night Wind",
-    "version": "1.8"
+    "version": "1.9"
   },
   "looks/water-youtube.js": {
     "from": "water-userscripts/scripts/youtube-underwater.user.js",
     "name": "YouTube Underwater",
-    "version": "1.4"
+    "version": "1.5"
   },
   "looks/water-x.js": {
     "from": "water-userscripts/scripts/x-underwater.user.js",
     "name": "X Underwater",
-    "version": "2.8"
+    "version": "2.9"
   },
   "looks/water-instagram.js": {
     "from": "water-userscripts/scripts/instagram-underwater.user.js",
     "name": "Instagram Underwater",
-    "version": "1.4"
+    "version": "1.5"
   },
   "looks/water-pinterest.js": {
     "from": "water-userscripts/scripts/pinterest-underwater.user.js",
     "name": "Pinterest Underwater",
-    "version": "1.4"
+    "version": "1.5"
   },
   "tracker/activity-tracker.js": {
     "from": "activity-trackers/scripts/activity-tracker.user.js",

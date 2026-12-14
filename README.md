@@ -1,6 +1,6 @@
 # Ricing (Firefox extension)
 
-> **The file to install or upload is [`dist/ricing-extension-1.2.0.zip`](dist/ricing-extension-1.2.0.zip)**
+> **The file to install or upload is [`dist/ricing-extension-1.3.0.zip`](dist/ricing-extension-1.3.0.zip)**
 > (open it, then the **Download raw file** button at the top right).
 > Don't use the green Code > Download ZIP button: that zip has everything inside an extra folder, so Firefox and
 > addons.mozilla.org say "manifest.json was not found".
@@ -19,7 +19,9 @@ Every like you give becomes part of the sky, the wind or the water.
 | **Underwater** 🐟 Deep blue water with light coming from above, currents, and schools of fish that swim with the flow. Likes send up bubbles. | <img src="docs/screenshots/x-underwater.jpg" alt="X with Underwater"> |
 
 Every look has its own **cog menu** on the page with lots to tweak: colours and presets, how many stars, fish or wind
-streaks there are, speed, size, glow, how the like effect looks, and more.
+streaks there are, speed, size, glow, how the like effect looks, and more. Menus open in **Simple** mode with the
+main settings; switch to **Advanced** at the top of any menu (or in the popup) to see everything. The choice is the
+same on every site and new tab.
 
 <p align="center"><img src="docs/screenshots/cog-menu.jpg" width="70%" alt="The cog menu of the Stars look"></p>
 
@@ -33,7 +35,7 @@ styles, from stardust digits to wind-blown particles, all in the page's cog menu
 
 ## The popup
 
-Click the ✦ icon in the toolbar to choose a look for each site, or Off, and show or hide the tracker panel.
+Click the ✦ icon in the toolbar to choose a look for each site, or Off, show or hide the tracker panel, pick the new tab, and choose Simple or Advanced cog menus.
 The **Tracker** tab gives a summary of your likes and time online, today and all time, with a small chart of
 the last two weeks.
 
@@ -65,7 +67,7 @@ If you set up the old new tab with the `autoconfig` files in the Firefox folder,
 
 ## Try it (temporary, gone when Firefox closes)
 
-1. Download [`dist/ricing-extension-1.2.0.zip`](dist/ricing-extension-1.2.0.zip) (Download raw file button).
+1. Download [`dist/ricing-extension-1.3.0.zip`](dist/ricing-extension-1.3.0.zip) (Download raw file button).
 2. Open `about:debugging#/runtime/this-firefox` in Firefox.
 3. Click **Load Temporary Add-on...** and pick that zip (no need to unzip it).
 4. Click the add-on's icon in the toolbar (puzzle piece menu, pin it if you want) to choose the looks.
@@ -75,7 +77,7 @@ If you set up the old new tab with the `autoconfig` files in the Firefox folder,
 
 Normal Firefox only keeps add-ons that Mozilla has signed. You can get your own copy signed without publishing it:
 
-1. Download [`dist/ricing-extension-1.2.0.zip`](dist/ricing-extension-1.2.0.zip) (Download raw file button).
+1. Download [`dist/ricing-extension-1.3.0.zip`](dist/ricing-extension-1.3.0.zip) (Download raw file button).
    Upload this file as it is: not GitHub's Download ZIP, and don't unzip and re-zip it.
 2. Sign in at <https://addons.mozilla.org/developers/> (a free Firefox account).
 3. **Submit a New Add-on** > choose **On your own** (unlisted: nobody else can find it) > upload the zip.

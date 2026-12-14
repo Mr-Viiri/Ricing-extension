@@ -1995,6 +1995,71 @@
     menu.id = 'nt-menu';
     menu.appendChild(h('div', 'igm-title', '☾ Night wind settings'));
 
+    // ----- Simple / Advanced (user, Dec 2026) -----
+    // Simple shows only the main rows; every hidden setting keeps its value and keeps working (presets and
+    // Reset still cover all of them). The choice is shared by every look on this site.
+    const MODE_KEY = 'rice.menuMode';
+    let menuMode = 'simple';
+    try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
+    const SIMPLE = new Set(['likeEffect', 'collectStyle', 'galaxySize', 'swirlSize', 'clockStyle', 'clockPos', 'clockHour12', 'clockDate', 'showGreeting', 'showShortcuts', 'intro', 'engine', 'moon', 'gusts']);
+    const modeBar = h('div', 'igm-modebar');
+    const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
+      const b = h('button', 'igm-mode', t);
+      b.type = 'button';
+      b.addEventListener('click', () => setMenuMode(m));
+      modeBar.appendChild(b);
+      return [m, b];
+    });
+    menu.appendChild(modeBar);
+    const moreNote = h('div', 'igm-more', 'More settings in Advanced');
+    moreNote.addEventListener('click', () => setMenuMode('advanced'));
+    {
+      const id = '#' + menu.id;
+      const ms = document.createElement('style');
+      ms.textContent = `
+        ${id} .igm-modebar { display: flex; gap: 4px; margin: 10px 0 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.06); }
+        ${id} .igm-mode { flex: 1; border: 0; border-radius: 8px; padding: 5px 0; background: none; color: #9a9a9a;
+          font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+        ${id} .igm-mode.igm-on { background: rgba(255,255,255,0.14); color: #fff; }
+        ${id}.igm-simple .igm-adv { display: none !important; }
+        ${id} .igm-more { color: #7a7a7a; font-size: 11px; margin: 14px 0 0; text-align: center; cursor: pointer; }
+        ${id} .igm-more:hover { color: #fff; }
+        ${id}:not(.igm-simple) .igm-more { display: none; }
+      `;
+      document.head.appendChild(ms);
+    }
+    // marks the rows Simple hides (rows know their setting key; colour pickers and notes follow their row)
+    function markAdvanced(box) {
+      let any = false, sec = null, secHas = false, prevHidden = false;
+      const endSection = () => { if (sec) sec.classList.toggle('igm-adv', !secHas); };
+      for (const el of box.children) {
+        if (el === modeBar || el === moreNote || el.classList.contains('igm-title')) continue;
+        if (el.classList.contains('igm-sec')) { endSection(); sec = el; secHas = false; continue; }
+        let adv = false;
+        if (el.dataset.k) adv = !SIMPLE.has(el.dataset.k);
+        else if (el.classList.contains('igm-note')) adv = prevHidden;
+        else if (el.querySelector('[data-k]')) adv = !markAdvanced(el);
+        else if (el.querySelector('input[type=color]')) adv = true;
+        el.classList.toggle('igm-adv', adv);
+        const hidden = adv || el.style.display === 'none';
+        prevHidden = hidden;
+        if (!hidden) { secHas = true; any = true; }
+      }
+      endSection();
+      return any;
+    }
+    function applyMenuMode() {
+      if (moreNote.parentNode !== menu || menu.lastElementChild !== moreNote) menu.appendChild(moreNote);
+      markAdvanced(menu);
+      menu.classList.toggle('igm-simple', menuMode === 'simple');
+      for (const [m, b] of modeBtns) { b.classList.toggle('igm-on', m === menuMode); b.setAttribute('aria-pressed', String(m === menuMode)); }
+    }
+    function setMenuMode(m) {
+      menuMode = m;
+      try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
+      applyMenuMode();
+    }
+
     const syncers = [];
     const syncAll = () => syncers.forEach((f) => f());
     const section = (t) => menu.appendChild(h('div', 'igm-sec', t));
@@ -2015,6 +2080,7 @@
         after();
       });
       syncers.push(() => { inp.value = cfg[key]; val.textContent = fmt(cfg[key]); });
+      row.dataset.k = inp.dataset.k = key;
       menu.appendChild(row);
       menu.appendChild(inp);
     }
@@ -2033,6 +2099,7 @@
       });
       syncers.push(() => { sw.classList.toggle('igm-on', !!cfg[key]); sw.setAttribute('aria-checked', String(!!cfg[key])); });
       row.appendChild(sw);
+      row.dataset.k = key;
       menu.appendChild(row);
     }
     function addSelect(label, key, opts, after) {
@@ -2043,6 +2110,7 @@
       sel.addEventListener('change', () => { cfg[key] = sel.value; saveCfg(); after(); });
       syncers.push(() => { sel.value = cfg[key]; });
       row.appendChild(sel);
+      row.dataset.k = key;
       menu.appendChild(row);
     }
     function addButtons(list) {
@@ -2123,7 +2191,7 @@
       const st = ['blackhole', 'solar', 'galaxy'].includes(cfg.collectStyle) ? cfg.collectStyle : 'swirl';
       for (const [el, styles] of styleRows) el.style.display = styles.includes(st) ? '' : 'none';
     };
-    addSelect('Style', 'collectStyle',
+    addSelect('Collection style', 'collectStyle',
       [['swirl', 'Wind swirl'], ['blackhole', 'Black hole'], ['solar', 'Solar system'], ['galaxy', 'Spiral galaxy']], refreshStyleRows);
     const count = (v) => String(Math.round(v));
     only(['swirl'], () => {
@@ -2270,6 +2338,7 @@
       sel.addEventListener('change', () => { cfg.engine = sel.value; saveCfg(); applyPage(); });
       syncers.push(() => { sel.value = ENGINES[cfg.engine] ? cfg.engine : 'google'; });
       row.appendChild(sel);
+      row.dataset.k = 'engine';
       menu.appendChild(row);
     }
     {
@@ -2282,6 +2351,7 @@
       sel.addEventListener('change', () => { cfg.searchStyle = sel.value; saveCfg(); applyPage(); });
       syncers.push(() => { sel.value = cfg.searchStyle === 'neon' ? 'neon' : 'glass'; });
       row.appendChild(sel);
+      row.dataset.k = 'searchStyle';
       menu.appendChild(row);
     }
     addToggle('Shortcut stars', 'showShortcuts', applyPage);
@@ -2527,7 +2597,7 @@
     }
 
     // ----- Open / close -----
-    function openMenu() { syncAll(); menu.classList.add('igm-show'); cog.classList.add('igm-open'); }
+    function openMenu() { syncAll(); applyMenuMode(); menu.classList.add('igm-show'); cog.classList.add('igm-open'); }
     function closeMenu() { menu.classList.remove('igm-show'); cog.classList.remove('igm-open'); }
     cog.addEventListener('click', () => (menu.classList.contains('igm-show') ? closeMenu() : openMenu()));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });

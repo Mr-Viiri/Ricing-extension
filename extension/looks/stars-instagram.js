@@ -1,4 +1,4 @@
-// Instagram Reels Stars + Tracker 2.9, copied from star-userscripts/scripts/instagram-reels-stars.user.js by tools/build.mjs. Edit it there.
+// Instagram Reels Stars + Tracker 3.0, copied from star-userscripts/scripts/instagram-reels-stars.user.js by tools/build.mjs. Edit it there.
 
 (function () {
   'use strict';
@@ -1577,6 +1577,71 @@
     menu.id = 'igs-menu';
     menu.appendChild(h('div', 'igm-title', '✦ Star sky settings'));
 
+    // ----- Simple / Advanced (user, Dec 2026) -----
+    // Simple shows only the main rows; every hidden setting keeps its value and keeps working (presets and
+    // Reset still cover all of them). The choice is shared by every look on this site.
+    const MODE_KEY = 'rice.menuMode';
+    let menuMode = 'simple';
+    try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
+    const SIMPLE = new Set(['density', 'shooting', 'panelClear', 'showOn', 'darkMode', 'likeEffect', 'collectStyle', 'galaxySize', 'showCount']);
+    const modeBar = h('div', 'igm-modebar');
+    const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
+      const b = h('button', 'igm-mode', t);
+      b.type = 'button';
+      b.addEventListener('click', () => setMenuMode(m));
+      modeBar.appendChild(b);
+      return [m, b];
+    });
+    menu.appendChild(modeBar);
+    const moreNote = h('div', 'igm-more', 'More settings in Advanced');
+    moreNote.addEventListener('click', () => setMenuMode('advanced'));
+    {
+      const id = '#' + menu.id;
+      const ms = document.createElement('style');
+      ms.textContent = `
+        ${id} .igm-modebar { display: flex; gap: 4px; margin: 10px 0 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.06); }
+        ${id} .igm-mode { flex: 1; border: 0; border-radius: 8px; padding: 5px 0; background: none; color: #9a9a9a;
+          font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+        ${id} .igm-mode.igm-on { background: rgba(255,255,255,0.14); color: #fff; }
+        ${id}.igm-simple .igm-adv { display: none !important; }
+        ${id} .igm-more { color: #7a7a7a; font-size: 11px; margin: 14px 0 0; text-align: center; cursor: pointer; }
+        ${id} .igm-more:hover { color: #fff; }
+        ${id}:not(.igm-simple) .igm-more { display: none; }
+      `;
+      document.head.appendChild(ms);
+    }
+    // marks the rows Simple hides (rows know their setting key; colour pickers and notes follow their row)
+    function markAdvanced(box) {
+      let any = false, sec = null, secHas = false, prevHidden = false;
+      const endSection = () => { if (sec) sec.classList.toggle('igm-adv', !secHas); };
+      for (const el of box.children) {
+        if (el === modeBar || el === moreNote || el.classList.contains('igm-title')) continue;
+        if (el.classList.contains('igm-sec')) { endSection(); sec = el; secHas = false; continue; }
+        let adv = false;
+        if (el.dataset.k) adv = !SIMPLE.has(el.dataset.k);
+        else if (el.classList.contains('igm-note')) adv = prevHidden;
+        else if (el.querySelector('[data-k]')) adv = !markAdvanced(el);
+        else if (el.querySelector('input[type=color]')) adv = true;
+        el.classList.toggle('igm-adv', adv);
+        const hidden = adv || el.style.display === 'none';
+        prevHidden = hidden;
+        if (!hidden) { secHas = true; any = true; }
+      }
+      endSection();
+      return any;
+    }
+    function applyMenuMode() {
+      if (moreNote.parentNode !== menu || menu.lastElementChild !== moreNote) menu.appendChild(moreNote);
+      markAdvanced(menu);
+      menu.classList.toggle('igm-simple', menuMode === 'simple');
+      for (const [m, b] of modeBtns) { b.classList.toggle('igm-on', m === menuMode); b.setAttribute('aria-pressed', String(m === menuMode)); }
+    }
+    function setMenuMode(m) {
+      menuMode = m;
+      try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
+      applyMenuMode();
+    }
+
     const syncers = [];
     const syncAll = () => syncers.forEach((f) => f());
     const section = (t) => menu.appendChild(h('div', 'igm-sec', t));
@@ -1597,6 +1662,7 @@
         after();
       });
       syncers.push(() => { inp.value = cfg[key]; val.textContent = fmt(cfg[key]); });
+      row.dataset.k = inp.dataset.k = key;
       menu.appendChild(row);
       menu.appendChild(inp);
     }
@@ -1615,6 +1681,7 @@
       });
       syncers.push(() => { sw.classList.toggle('igm-on', !!cfg[key]); sw.setAttribute('aria-checked', String(!!cfg[key])); });
       row.appendChild(sw);
+      row.dataset.k = key;
       menu.appendChild(row);
     }
     function addSelect(label, key, opts, after) {
@@ -1625,6 +1692,7 @@
       sel.addEventListener('change', () => { cfg[key] = sel.value; saveCfg(); after(); });
       syncers.push(() => { sel.value = cfg[key]; });
       row.appendChild(sel);
+      row.dataset.k = key;
       menu.appendChild(row);
     }
     function addButtons(list) {
@@ -1656,6 +1724,7 @@
       sel.addEventListener('change', () => { cfg.showOn = sel.value; saveCfg(); applyCfg(); });
       syncers.push(() => { sel.value = cfg.showOn; });
       row.appendChild(sel);
+      row.dataset.k = 'showOn';
       menu.appendChild(row);
     }
     addSlider('Star amount', 'density', 0.2, 2.5, 0.1, x2, restars);
@@ -1667,7 +1736,7 @@
 
     // ----- Like effect -----
     section('Like effect');
-    addToggle('Galaxy effect', 'likeEffect', applyCfg);
+    addToggle('Like effect', 'likeEffect', applyCfg);
     addSelect('Collection style', 'collectStyle',
       [['galaxy', 'Spiral galaxy'], ['blackhole', 'Black hole'], ['solar', 'Solar system']], () => {});
     let baseTimer = 0;
@@ -1685,7 +1754,7 @@
     addSlider('Circles around the galaxy', 'circles', 0.5, 3, 0.25, (v) => String(v), () => {});
     addSlider('Piece speed', 'pieceSpeed', 0.5, 2, 0.1, x2, () => {});
     addToggle('Galaxy leans toward mouse', 'tilt', () => {});
-    addToggle('Star counter', 'showCount', applyCfg);
+    addToggle('Like counter', 'showCount', applyCfg);
     addButtons([
       ['Preview a like', () => document.dispatchEvent(new Event('igs-like'))],
       ['Move galaxy here', () => startMove()],
@@ -1995,6 +2064,7 @@
     }
     function openMenu() {
       syncAll();
+      applyMenuMode();
       menuAnimClass();
       // items slide in one after another (only the first ones visible need a delay)
       Array.from(menu.children).forEach((c, i) => c.style.setProperty('--i', Math.min(i, 30)));
