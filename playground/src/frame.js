@@ -362,7 +362,15 @@
       .yt-search { flex: 1; display: flex; justify-content: center; } .yt-search input { width: min(540px, 60%); background: #121212; border: 1px solid #303030; border-radius: 40px 0 0 40px; padding: 9px 16px; color: #fff; font-size: 16px; }
       .yt-search button { width: 64px; border: 1px solid #303030; border-left: 0; background: #222; border-radius: 0 40px 40px 0; } .yt-search svg { width: 20px; fill: #f1f1f1; }
       .yt-me { display: flex; gap: 14px; align-items: center; } .yt-me svg { width: 24px; fill: #f1f1f1; }
-      ytd-watch-flexy { display: flex; gap: 24px; padding: 24px; max-width: 1750px; margin: 0 auto; }
+      ytd-watch-flexy { display: block; }
+      #columns { display: flex; gap: 24px; padding: 24px; max-width: 1750px; margin: 0 auto; }
+      #full-bleed-container { display: none; background: #000; height: min(56.25vw, calc(100vh - 169px)); min-height: 480px; }
+      ytd-watch-flexy[theater] #full-bleed-container { display: block; }
+      ytd-watch-flexy[theater] #full-bleed-container .yt-player { height: 100%; aspect-ratio: auto; border-radius: 0; }
+      ytd-watch-flexy[theater] #full-bleed-container .yt-player img { object-fit: contain; }
+      .ytp-size-button { position: absolute; right: 14px; bottom: 22px; width: 36px; height: 28px; background: none; border: 0; cursor: pointer; display: grid; place-items: center; }
+      .ytp-size-button svg { width: 26px; fill: none; stroke: #fff; stroke-width: 1.6; }
+      .ytp-size-button:hover svg { stroke-width: 2.2; }
       .yt-primary { flex: 1; min-width: 0; } .yt-secondary { width: 402px; flex: none; }
       @media (max-width: 1000px) { .yt-secondary { display: none; } }
       .yt-player { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
@@ -403,9 +411,12 @@
     const img = h('img', { alt: '' });
     const chName = h('b', {});
     const comments = h('div', {});
-    const player = h('div', { class: 'yt-player', id: 'movie_player' }, img, svg(ICON.play, { class: 'yt-play' }), h('div', { class: 'yt-bar' }, h('i', {})));
+    const sizeBtn = h('button', { class: 'ytp-size-button', 'aria-keyshortcuts': 't', 'data-title-no-tooltip': 'Theater mode', title: 'Theater mode (t)' }, svg('M3 6h18v12H3z'));
+    const player = h('div', { class: 'yt-player', id: 'movie_player' }, img, svg(ICON.play, { class: 'yt-play' }), sizeBtn, h('div', { class: 'yt-bar' }, h('i', {})));
+    const playerHome = h('div', { id: 'player' });
+    const fullBleed = h('div', { id: 'full-bleed-container' });
     const related = h('div', {});
-    const primary = h('div', { class: 'yt-primary' }, player, title,
+    const primary = h('div', { class: 'yt-primary' }, playerHome, title,
       h('div', { class: 'yt-row' },
         h('div', { class: 'yt-ch' }, avatar('Night Sky Channel', 40), h('div', {}, chName, h('small', { text: '482K subscribers' })), h('button', { class: 'yt-sub', text: 'Subscribe' })),
         h('div', { id: 'top-level-buttons-computed', class: 'yt-row' },
@@ -421,7 +432,26 @@
         h('div', { class: 'yt-logo' }, h('i', {}, svg(ICON.play)), h('span', { text: 'YouTube' })),
         h('form', { class: 'yt-search', role: 'search' }, h('input', { placeholder: 'Search' }), h('button', { type: 'button' }, svg(ICON.search))),
         h('div', { class: 'yt-me' }, svg(ICON.plus), svg(ICON.bell), avatar('You', 32)))),
-      h('div', { id: 'content' }, h('ytd-page-manager', { id: 'page-manager' }, h('ytd-watch-flexy', { role: 'main' }, primary, secondary)))));
+      h('div', { id: 'content' }, h('ytd-page-manager', { id: 'page-manager' }, h('ytd-watch-flexy', { role: 'main' }, fullBleed, h('div', { id: 'columns' }, primary, secondary))))));
+
+    // Theater mode, like YouTube's: ytd-watch-flexy[theater], the player moves into a full-width black band
+    const flexy = document.querySelector('ytd-watch-flexy');
+    function theater(on) {
+      if (on) flexy.setAttribute('theater', ''); else flexy.removeAttribute('theater');
+      (on ? fullBleed : playerHome).append(player);
+      sizeBtn.title = on ? 'Default view (t)' : 'Theater mode (t)';
+      sizeBtn.firstChild.firstChild.setAttribute('d', on ? 'M5 8h14v8H5z' : 'M3 6h18v12H3z');
+      try { localStorage.setItem('pg.yt.theater', on ? '1' : '0'); } catch (e) { /* fine */ }
+      window.dispatchEvent(new Event('resize'));
+    }
+    let startTheater = false;
+    try { startTheater = localStorage.getItem('pg.yt.theater') === '1'; } catch (e) { /* fine */ }
+    theater(startTheater);
+    sizeBtn.addEventListener('click', () => theater(!flexy.hasAttribute('theater')));
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 't' || e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]'))) return;
+      theater(!flexy.hasAttribute('theater'));
+    });
 
     let cur = 0;
     function load(i) {
