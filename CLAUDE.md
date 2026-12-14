@@ -31,3 +31,11 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 - `newtab/index.html` + `newtab.js`: fetches `star.html` or `wind.html`, copies head styles + body in, then adds the
   page's script file (extension pages can't run inline scripts).
 - `popup/`: also the options page.
+
+## Looks playground (`playground/`)
+
+- Mock X/YouTube/Instagram/Pinterest/new tab pages running the real scripts from the source repos, published as a
+  private Claude artifact (https://claude.ai/artifact/PLmmZWJVTM1LfqANQRQ85A, slug b4ebc586-9246-4c88-be2d-ac36be157b25).
+  Not part of the add-on: no version bump or zip for playground-only changes. Details in `playground/README.md`.
+- Refresh: `node playground/build.mjs ..` then `publish_files` every file of `playground/out/` to that slug.
+

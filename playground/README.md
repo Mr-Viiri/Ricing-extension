@@ -1,0 +1,40 @@
+# Looks playground
+
+A web page for trying every look without installing anything: mock X, YouTube, Instagram and Pinterest pages
+(plus both new tabs) that run the **real** look scripts and the activity tracker, straight from the source repos.
+
+- Top bar: pick the site, the look (Stars / Night Wind / Underwater / Off) and the tracker on or off.
+- **Like** presses a real like button on the mock page (pointer + mouse + click events), so the scripts' own like
+  detection sees it: the galaxy / swirl / bubbles react and the tracker counts. **Like ×5**, **Unlike**, keys L / U / R.
+- The cogs on the page are the scripts' own menus. Settings, presets and totals are saved in the playground's own
+  storage (never the real sites'); **Clear saved** wipes them.
+- Posts and pictures are made up and drawn in the page (no outside images).
+
+It's published as a private Claude artifact (only the owner can open it):
+https://claude.ai/artifact/PLmmZWJVTM1LfqANQRQ85A
+
+## Refresh it after a change in a source repo
+
+```
+node playground/build.mjs ..      # or: npm run playground  (the folder that holds the 5 repos, default ..)
+```
+
+That writes `playground/out/` (not committed). Then publish that folder again to the same artifact
+(ask Claude: "refresh the playground"). To look locally instead: `cd playground/out && python3 -m http.server`.
+
+## How it works
+
+- `src/index.html`: the shell (switcher + iframe). `src/frame.html` + `src/frame.js`: one mock site with one look,
+  loaded as `frame.html#<site>-<look>-<tracker 1|0>`; every switch loads a fresh page (scripts can't be unloaded).
+- `build.mjs` copies the scripts from the source repos to `out/scripts/` with three playground-only changes:
+  the Tampermonkey header becomes a note, `window.top !== window` is turned off (the playground runs in frames),
+  and each script gets a fake `location` (e.g. `x.com/home`) plus `GM_getValue/GM_setValue/GM_addValueChangeListener`
+  shims (localStorage `pg.gm.*`) for the Presets Sync scripts. The source repos are never changed.
+- Scripts load in Tampermonkey's order: presets sync (Stars: star sync, Night Wind: ww sync), look, tracker.
+  Night Wind and Underwater react to the tracker's `ww-like`, so the tracker runs under them and "off" only hides it.
+- The mock buttons copy the real sites: X `button[aria-pressed][aria-label="N Likes. Like"]`, YouTube
+  `like-button-view-model > button[aria-pressed]` (flips 120 ms later; comment likes ignored), Instagram
+  `[role=button] > svg[aria-label=Like|Unlike]` + double-click on the photo, Pinterest Save → Saved + "Saved to"
+  toast (`role=status`) and the React heart (`aria-pressed`). If a site changes its markup, update both the
+  detectors and these mocks.
+- New tab pages are copied whole; opening a shortcut or a search shows a note instead of leaving the page.

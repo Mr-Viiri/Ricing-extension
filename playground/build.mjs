@@ -1,0 +1,79 @@
+// Builds the looks playground: a web page with mock X / YouTube / Instagram / Pinterest / new tab pages that run the
+// real look scripts and the activity tracker, so every look can be tried without installing anything.
+//
+//   node playground/build.mjs [folder that holds the source repos]     (default: the folder next to this repo)
+//   npm run playground
+//
+// The source repos are only read. The scripts are copied as they are, with three small playground-only changes:
+//  - the Tampermonkey header becomes a one-line note,
+//  - "window.top !== window" (skip frames) is turned off, because the playground runs the pages in frames,
+//  - the script runs inside a function that hands it a fake `location` for the site it thinks it is on.
+// The result goes to playground/out/ (not committed): publish that folder, or open out/index.html from a local server.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const here = path.dirname(new URL(import.meta.url).pathname);
+const src = path.resolve(process.argv[2] || path.join(here, '..', '..'));
+const out = path.join(here, 'out');
+
+// id -> source file. The ids are the file names the playground loads (see src/frame.js).
+const SCRIPTS = {
+  'stars-x': 'star-userscripts/scripts/x-twinkling-stars.user.js',
+  'stars-yt': 'star-userscripts/scripts/youtube-twinkling-stars.user.js',
+  'stars-ig': 'star-userscripts/scripts/instagram-reels-stars.user.js',
+  'stars-pn': 'star-userscripts/scripts/pinterest-stars.user.js',
+  'wind-x': 'wind-water-userscripts/scripts/x-night-wind.user.js',
+  'wind-yt': 'wind-water-userscripts/scripts/youtube-night-wind.user.js',
+  'wind-ig': 'wind-water-userscripts/scripts/instagram-night-wind.user.js',
+  'wind-pn': 'wind-water-userscripts/scripts/pinterest-night-wind.user.js',
+  'water-x': 'water-userscripts/scripts/x-underwater.user.js',
+  'tracker': 'activity-trackers/scripts/activity-tracker.user.js',
+  'sync-stars': 'star-userscripts/scripts/star-presets-sync.user.js',
+  'sync-wind': 'wind-water-userscripts/scripts/ww-presets-sync.user.js',
+};
+const NEWTABS = {
+  'newtab-stars': 'star-userscripts/firefox-newtab/newtab.html',
+  'newtab-wind': 'wind-water-userscripts/firefox-newtab/newtab.html',
+};
+
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(path.join(out, 'scripts'), { recursive: true });
+
+const versions = {};
+for (const [id, from] of Object.entries(SCRIPTS)) {
+  const file = path.join(src, from);
+  if (!fs.existsSync(file)) throw new Error('missing ' + file + ' (pass the folder that holds the source repos)');
+  const text = fs.readFileSync(file, 'utf8');
+  const head = text.match(/\/\/ ==UserScript==[\s\S]*?\/\/ ==\/UserScript==\n?/);
+  if (!head) throw new Error('no userscript header in ' + from);
+  const name = (head[0].match(/@name\s+(.+)/) || [])[1].trim();
+  const version = (head[0].match(/@version\s+(.+)/) || [])[1].trim();
+  versions[id] = { name, version, from };
+  let body = text.replace(head[0], '');
+  body = body.replace(/window\.top\s*!==\s*window/g, 'false /* playground: runs in a frame */');
+  const wrapped = `// ${name} ${version}, copied from ${from} by playground/build.mjs. Edit it there.\n` +
+    '(function (location, GM_getValue, GM_setValue, GM_addValueChangeListener) {\n' + body +
+    '\n})(window.PG.location, window.PG.GM_getValue, window.PG.GM_setValue, window.PG.GM_addValueChangeListener);\n';
+  fs.writeFileSync(path.join(out, 'scripts', id + '.js'), wrapped);
+}
+
+// The new tab pages are whole pages: copied as they are, except that opening a site tells the playground instead
+// (the playground can't leave its own page).
+for (const [id, from] of Object.entries(NEWTABS)) {
+  let html = fs.readFileSync(path.join(src, from), 'utf8');
+  const before = html;
+  html = html.replace(/function go\(url\) \{ location\.href = url; \}/,
+    "function go(url) { try { parent.postMessage({ pg: 'nav', url: String(url) }, '*'); } catch (e) {} }");
+  if (html === before) console.warn('note: ' + from + ': go(url) not found, links in it will try to leave the page');
+  html = html.replace('<head>', '<head>\n<!-- copied from ' + from + ' by playground/build.mjs. Edit it there. -->');
+  fs.writeFileSync(path.join(out, id + '.html'), html);
+  versions[id] = { name: 'New tab', from };
+}
+
+for (const f of fs.readdirSync(path.join(here, 'src'))) {
+  fs.copyFileSync(path.join(here, 'src', f), path.join(out, f));
+}
+const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+fs.writeFileSync(path.join(out, 'versions.js'),
+  '// written by playground/build.mjs\nwindow.PG_VERSIONS = ' + JSON.stringify({ built: stamp, scripts: versions }, null, 1) + ';\n');
+console.log('playground built in', path.relative(process.cwd(), out) || out, 'from', src, '(' + Object.keys(versions).length + ' sources)');
