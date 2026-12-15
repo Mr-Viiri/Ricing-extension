@@ -61,9 +61,3 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 .ctl input[type="range"] { width: 100%; margin: 2px 0 0; accent-color: var(--acc); }
 .ctl input[type="color"] { width: 32px; height: 20px; border: 0; padding: 0; background: none; }
 .cog .note { margin: 4px 12px 8px; }
-
-/* main menu: one row per site with its look */
-.siterow.info { cursor: default; color: var(--ink); }
-.siterow:hover { background: none; }
-.siterow.here .tx { color: var(--acc); }
-.pick { background: #1f1e25; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; font: inherit; font-size: 12px; padding: 2px 4px; min-width: 104px; }
