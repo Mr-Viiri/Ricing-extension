@@ -72,3 +72,10 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 .textrow { display: flex; gap: 6px; align-items: center; }
 .textrow input[type="text"] { flex: 1; min-width: 0; background: #1f1e25; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; font: inherit; font-size: 12px; padding: 4px 6px; }
 .textrow input[type="text"]:focus { outline: none; border-color: var(--acc); }
+
+/* site rows with a gear on the right (that site's settings for this rice) */
+.split { display: flex; align-items: stretch; }
+.split > .item { flex: 1; min-width: 0; }
+.split .side { flex: none; width: 40px; border: 0; background: none; color: var(--dim); cursor: pointer; display: grid; place-items: center; }
+.split .side svg { width: 15px; height: 15px; }
+.split .side:hover, .split .side:focus-visible { background: var(--hover); color: var(--ink); outline: none; }

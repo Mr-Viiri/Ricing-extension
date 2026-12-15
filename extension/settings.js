@@ -52,7 +52,7 @@
         return;
       }
       if (!el.classList.contains('igm-row')) return;
-      const base = { i, label: labelOf(el), adv };
+      const base = { i, label: labelOf(el), adv, k: el.dataset.k || '@' + labelOf(el) };
       const sel = el.querySelector('select');
       const sw = el.querySelector('.igm-sw');
       const col = el.querySelector('input[type="color"]');
@@ -107,6 +107,67 @@
     return true;
   }
 
+  // ---- each site's settings, reachable from the add-on window even when this site isn't the open tab ----
+  // After the look built its menu, a copy of the menu goes to storage.local "cog.<look>.<site>" so the popup can show
+  // it anywhere. Changes made there for this site wait in "cog.pending.<look>.<site>" ({key: value}) and are worked
+  // here like clicks: straight away if this tab is open, otherwise the next time the site opens.
+  // The universal Frame rate ("rice.fps") is set the same way on every look and site.
+  const SITE = (() => {
+    const h = location.hostname;
+    if (/(^|\.)youtube\.com$/.test(h)) return 'yt';
+    if (/(^|\.)(x|twitter)\.com$/.test(h)) return 'x';
+    if (/(^|\.)instagram\.com$/.test(h)) return 'ig';
+    if (/(^|\.)pinterest\.com$/.test(h)) return 'pn';
+    return null;
+  })();
+  const keyOfRow = (el) => el.dataset.k || '@' + labelOf(el);
+  function writeKey(k, value) {
+    const f = findMenu();
+    if (!f) return false;
+    const i = Array.from(f.menu.children).findIndex((el) => el.classList.contains('igm-row') && keyOfRow(el) === k);
+    return i >= 0 && write(i, value);
+  }
+  let snapTimer = 0;
+  function snapshot() {
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(() => {
+      const got = read();
+      if (!got.look || !SITE) return;
+      const items = got.items.filter((it) => it.type !== 'buttons' && it.type !== 'text' && it.type !== 'note');
+      browser.storage.local.set({ ['cog.' + got.look + '.' + SITE]: { items, at: Date.now() } }).catch(() => {});
+    }, 300);
+  }
+  async function applyPending() {
+    const f = findMenu();
+    if (!f || !SITE) return;
+    const pk = 'cog.pending.' + f.look + '.' + SITE;
+    const o = await browser.storage.local.get([pk, 'rice.fps']);
+    const fps = o['rice.fps'];
+    if (typeof fps === 'string' && /^\d+$/.test(fps)) {
+      const row = Array.from(f.menu.children).find((el) => el.dataset.k === 'fps');
+      const sel = row && row.querySelector('select');
+      if (sel && sel.value !== fps) writeKey('fps', fps);
+    }
+    const pend = o[pk];
+    if (pend && typeof pend === 'object') {
+      // the Preset list first: picking one sets the colours, which a later colour change may then override
+      const keys = Object.keys(pend).sort((a, b) => (b === '@Preset') - (a === '@Preset'));
+      for (const k of keys) writeKey(k, pend[k]);
+      await browser.storage.local.remove(pk);
+    }
+    snapshot();
+  }
+  // wait for the look to build its menu
+  let tries = 0;
+  const wait = setInterval(() => {
+    if (findMenu()) { clearInterval(wait); markRows(findMenu().menu); applyPending(); } else if (++tries > 60) clearInterval(wait);
+  }, 1000);
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !findMenu()) return;
+    const f = findMenu();
+    if (changes['rice.fps'] || changes['cog.pending.' + f.look + '.' + SITE]) applyPending();
+  });
+
   // the cog menu now lives in the add-on window (user, Dec 2026): hide the cog button on the page
   const hide = document.createElement('style');
   hide.textContent = MENUS.replace(/-menu/g, '-cog') + ' { display: none !important; }';
@@ -115,9 +176,10 @@
   browser.runtime.onMessage.addListener((msg) => {
     if (!msg || typeof msg !== 'object') return undefined;
     if (msg.type === 'rice-cog-get') return Promise.resolve(read());
-    if (msg.type === 'rice-cog-set') { write(msg.i, msg.value); return Promise.resolve(read()); }
+    if (msg.type === 'rice-cog-set') { write(msg.i, msg.value); snapshot(); return Promise.resolve(read()); }
     if (msg.type === 'rice-cog-press') {
       press(msg.i, msg.j);
+      snapshot();
       return new Promise((ok) => setTimeout(() => ok(read()), 120));   // let the look finish (presets, flash texts)
     }
     return undefined;

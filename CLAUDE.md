@@ -68,4 +68,10 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 - Simple / Advanced cog menus (1.3.0): the looks keep it in the page's localStorage `rice.menuMode`; the add-on keeps
   one copy in storage.local `rice.menuMode`. bridge.js writes it into each site before the looks start, polls every
   2 s for a switch made in a cog and shares it; newtab.js does the same for the extension origin; popup "Cog menus".
+- 1.5.0 (user: "separate rice specific settings from universal, put the site settings where I marked"): each look
+  page has a gear on every site row (that site's settings for the look) and one next to the title (every site at
+  once). `settings.js` saves a copy of the built menu to storage.local `cog.<look>.<site>` and works changes waiting
+  in `cog.pending.<look>.<site>` ({data-k or '@Label': value}) like clicks, live via storage.onChanged or on the next
+  visit. The open tab's own site still gets the live menu (buttons, My presets). Universal Settings page: Frame rate
+  (`rice.fps`, set on every look/site by settings.js) + Simple/Advanced; `fps`/`menuAnim` are hidden on look pages.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

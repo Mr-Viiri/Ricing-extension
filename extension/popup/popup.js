@@ -131,6 +131,7 @@ function mainMenu() {
   }
   m.appendChild(sep());
   m.appendChild(item({ ic: 'chart', label: 'Tracker', sub: 'Your likes', endIcon: 'right', onClick: trackerPage }));
+  m.appendChild(item({ ic: 'gear', label: 'Settings', sub: 'Frame rate, Simple / Advanced', endIcon: 'right', onClick: settingsPage }));
   m.appendChild(sep());
   const f = el('div', 'foot');
   f.appendChild(icon('github'));
@@ -146,29 +147,49 @@ function backRow(label, to) {
   return item({ ic: 'left', label, cls: 'back', onClick: to });
 }
 
-// ---------- one rice: which sites (and the new tab) use it ----------
+// settings that are the same for every rice and site: they live on the Settings page, not on a look's pages
+const UNIVERSAL = ['fps', 'menuAnim'];
+const FPS = [['0', 'Auto (screen rate)'], ['60', '60 fps'], ['30', '30 fps'], ['20', '20 fps'], ['15', '15 fps (lightest)']];
+
+// a row with its own small button on the right (the site rows: tick = use it here, gear = this site's settings)
+function splitRow(main, ic, title, onSide) {
+  const w = el('div', 'split');
+  w.appendChild(main);
+  const b = el('button', 'side');
+  b.type = 'button';
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  b.appendChild(icon(ic));
+  b.addEventListener('click', onSide);
+  w.appendChild(b);
+  return w;
+}
+
+// ---------- one rice: which sites (and the new tab) use it, and a gear for each site's own settings ----------
 function riceMenu(look) {
   const m = document.getElementById('menu');
   m.textContent = '';
-  m.appendChild(backRow(RICE.LOOKS[look].name, mainMenu));
+  const name = RICE.LOOKS[look].name;
+  m.appendChild(splitRow(backRow(name, mainMenu), 'gear', name + ' settings for every site', () => sitePage(look, 'all')));
   m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Use it on'));
   for (const [id, site] of Object.entries(RICE.SITES)) {
     if (!RICE.LOOKS[look].sites.includes(id)) continue;
     const on = state.sites[id].look === look;
     const other = state.sites[id].look;
-    m.appendChild(item({
+    const row = item({
       ic: on ? 'check' : null, iconCls: 'check', label: site.name,
       sub: on ? null : (other === 'off' ? 'No look now' : 'Now ' + RICE.LOOKS[other].name),
       onClick: () => { state.sites[id].look = on ? 'off' : look; save(id); riceMenu(look); },
-    }));
+    });
+    m.appendChild(splitRow(row, 'gear', name + ' settings on ' + site.name, () => sitePage(look, id)));
   }
   m.appendChild(sep());
   const tab = RICE_TAB[look];
   const ntOn = state.newtab === tab;
   m.appendChild(item({
     ic: ntOn ? 'check' : 'tab', iconCls: ntOn ? 'check' : '', label: 'New tab',
-    sub: ntOn ? null : 'Now ' + RICE.NEWTABS[state.newtab].name,
+    sub: ntOn ? 'Its settings are in the cog on the new tab' : 'Now ' + RICE.NEWTABS[state.newtab].name,
     onClick: () => {
       state.newtab = tab;
       try { localStorage.setItem('rice.newtab', tab); } catch (e) { /* ignore */ }
@@ -176,19 +197,150 @@ function riceMenu(look) {
       riceMenu(look);
     },
   }));
+  show('menu');
+}
+
+// ---------- one look on one site (or on every site at once: site 'all') ----------
+async function sitePage(look, site) {
+  const m = document.getElementById('menu');
+  m.textContent = '';
+  const name = RICE.LOOKS[look].name;
+  const sites = site === 'all' ? RICE.LOOKS[look].sites : [site];
+  const where = site === 'all' ? 'Every site' : RICE.SITES[site].name;
+  m.appendChild(backRow(name + ' · ' + where, () => riceMenu(look)));
   m.appendChild(sep());
   const box = el('div', 'cog');
   m.appendChild(box);
-  cogSection(look, box);
+  const head = el('div', 'cogtop');
+  head.appendChild(el('div', 'title', site === 'all' ? 'Changes go to all four sites' : 'Settings on ' + where));
+  box.appendChild(head);
+  window.scrollTo(0, 0);
+
+  // this very site is the open tab and runs this look: work its menu live (buttons and My presets too)
+  const here = siteOfTab();
+  if (site !== 'all' && here === site && state.enabled && state.sites[site].look === look) {
+    let got = null;
+    try { got = await browser.tabs.sendMessage(activeTab.id, { type: 'rice-cog-get' }); } catch (e) { /* not ready */ }
+    if (got && got.look === look && got.items.length) { renderCog(look, box, got.items, head); return; }
+  }
+
+  // otherwise: the copy of the menu the look left last time it ran on the site, plus changes still waiting
+  const keys = [];
+  for (const id of sites) keys.push('cog.' + look + '.' + id, 'cog.pending.' + look + '.' + id);
+  const o = await browser.storage.local.get(keys);
+  const from = sites.find((id) => o['cog.' + look + '.' + id] && Array.isArray(o['cog.' + look + '.' + id].items));
+  if (!from) {
+    box.appendChild(el('p', 'note', site === 'all'
+      ? 'Open a site with ' + name + ' on once, then its settings show up here.'
+      : 'Open ' + where + ' with ' + name + ' on once, then its settings show up here.'));
+    return;
+  }
+  const items = o['cog.' + look + '.' + from].items.map((it) => Object.assign({}, it));
+  const pend = o['cog.pending.' + look + '.' + from] || {};
+  for (const it of items) if (it.k in pend) it.value = pend[it.k];
+  let msg;
+  if (site === 'all') msg = 'Shown as on ' + RICE.SITES[from].name + '. A change here is set on every site.';
+  else if (state.sites[site].look !== look) msg = where + ' uses ' + (state.sites[site].look === 'off' ? 'no look' : RICE.LOOKS[state.sites[site].look].name) + ' now; these wait for when ' + name + ' is on there.';
+  else msg = 'Saved for ' + where + '. Open tabs change straight away. Preview, move and My presets are here when ' + where + ' is the open tab.';
+  box.appendChild(el('p', 'note', msg));
+  renderSnap(look, sites, box, items);
 }
 
-// ---------- the look's own settings, read from the cog menu on this tab (settings.js) ----------
-async function cogSection(look, box) {
-  box.textContent = '';
-  const here = siteOfTab();
-  const name = RICE.LOOKS[look].name;
-  const head = el('div', 'cogtop');
-  head.appendChild(el('div', 'title', here ? 'Settings on ' + RICE.SITES[here].name : 'Settings'));
+// a look's settings from the saved copy: each change waits in "cog.pending.<look>.<site>" for settings.js
+function renderSnap(look, sites, box, items) {
+  const setKey = async (k, value) => {
+    const keys = sites.map((id) => 'cog.pending.' + look + '.' + id);
+    const o = await browser.storage.local.get(keys);
+    const out = {};
+    for (const pk of keys) out[pk] = Object.assign({}, o[pk] || {}, { [k]: value });
+    await browser.storage.local.set(out);
+  };
+  // My presets needs its buttons, so it only shows when the site is the open tab
+  let inPresets = false;
+  const list = items.filter((it) => {
+    if (it.type === 'sec') inPresets = /presets/i.test(it.text);
+    return !inPresets && (menuMode === 'advanced' || !it.adv) && !UNIVERSAL.includes(it.k);
+  });
+  const keep = list.filter((it, n) => it.type !== 'sec' || (list[n + 1] && list[n + 1].type !== 'sec'));
+  const body = el('div');
+  box.appendChild(body);
+  let timer = null;
+  const fmt = (it, v) => {
+    const t = it.text || '';
+    if (/%$/.test(t)) return Math.round(v * 100) + '%';
+    if (/×$/.test(t)) return String(+(+v).toFixed(2)) + '×';
+    return String(+(+v).toFixed(2));
+  };
+  for (const it of keep) {
+    if (it.type === 'sec') { body.appendChild(el('div', 'title sub', it.text)); continue; }
+    if (it.type === 'toggle') {
+      const r = item({ ic: it.value ? 'check' : null, iconCls: 'check', label: it.label, onClick: () => {
+        it.value = !it.value;
+        setKey(it.k, it.value);
+        body.remove();
+        renderSnap(look, sites, box, items);
+      } });
+      body.appendChild(r);
+      continue;
+    }
+    const row = el('div', 'ctl');
+    const top = el('div', 'ctl-top');
+    top.appendChild(el('span', null, it.label));
+    if (it.type === 'select') {
+      const s = el('select');
+      for (const [v, t] of it.options) { const op = el('option', null, t); op.value = v; s.appendChild(op); }
+      s.value = it.value;
+      s.addEventListener('change', () => { it.value = s.value; setKey(it.k, s.value); });
+      top.appendChild(s);
+      row.appendChild(top);
+    } else if (it.type === 'color') {
+      const c = el('input');
+      c.type = 'color';
+      c.value = it.value;
+      c.addEventListener('input', () => { it.value = c.value; clearTimeout(timer); timer = setTimeout(() => setKey(it.k, c.value), 120); });
+      top.appendChild(c);
+      row.appendChild(top);
+    } else if (it.type === 'range') {
+      const v = el('span', 'val', it.text);
+      top.appendChild(v);
+      row.appendChild(top);
+      const r = el('input');
+      r.type = 'range';
+      r.min = it.min; r.max = it.max; r.step = it.step; r.value = it.value;
+      r.addEventListener('input', () => {
+        it.value = +r.value;
+        v.textContent = it.text = fmt(it, r.value);
+        clearTimeout(timer);
+        timer = setTimeout(() => setKey(it.k, r.value), 120);
+      });
+      row.appendChild(r);
+    } else continue;
+    body.appendChild(row);
+  }
+}
+
+// ---------- Settings: the same for every rice and site ----------
+async function settingsPage() {
+  const m = document.getElementById('menu');
+  m.textContent = '';
+  m.appendChild(backRow('Settings', mainMenu));
+  m.appendChild(sep());
+  m.appendChild(el('div', 'title', 'For every rice and site'));
+  const o = await browser.storage.local.get('rice.fps');
+  const fps = typeof o['rice.fps'] === 'string' ? o['rice.fps'] : '30';
+  const row = el('div', 'ctl');
+  const top = el('div', 'ctl-top');
+  top.appendChild(el('span', null, 'Frame rate'));
+  const s = el('select');
+  for (const [v, t] of FPS) { const op = el('option', null, t); op.value = v; s.appendChild(op); }
+  s.value = fps;
+  s.addEventListener('change', () => browser.storage.local.set({ 'rice.fps': s.value }));
+  top.appendChild(s);
+  row.appendChild(top);
+  m.appendChild(row);
+  const mrow = el('div', 'ctl');
+  const mtop = el('div', 'ctl-top');
+  mtop.appendChild(el('span', null, 'Look settings'));
   const modes = el('span', 'mini-seg');
   for (const [mode, label] of [['simple', 'Simple'], ['advanced', 'Advanced']]) {
     const b = el('button', mode === menuMode ? 'on' : '', label);
@@ -197,31 +349,22 @@ async function cogSection(look, box) {
       menuMode = mode;
       try { localStorage.setItem('rice.menuMode', mode); } catch (e) { /* ignore */ }
       browser.storage.local.set({ 'rice.menuMode': mode });
-      cogSection(look, box);
+      settingsPage();
     });
     modes.appendChild(b);
   }
-  head.appendChild(modes);
-  box.appendChild(head);
-  if (!here || !state.enabled || state.sites[here].look !== look) {
-    box.appendChild(el('p', 'note', 'Open a site that uses ' + name + ' to change its settings here. '
-      + 'Each site keeps its own; the new tab has its cog on the page.'));
-    return;
-  }
-  let got = null;
-  try { got = await browser.tabs.sendMessage(activeTab.id, { type: 'rice-cog-get' }); } catch (e) { /* not ready */ }
-  if (!got || got.look !== look || !got.items.length) {
-    box.appendChild(el('p', 'note', changedHere ? 'Reload this tab first, then the settings show up here.'
-      : 'The look is still starting on this tab. Open this menu again in a moment.'));
-    return;
-  }
-  renderCog(look, box, got.items, head);
+  mtop.appendChild(modes);
+  mrow.appendChild(mtop);
+  m.appendChild(mrow);
+  m.appendChild(el('p', 'note', 'Each rice keeps its own settings per site: open Space, Wind or Underwater and press the gear next to a site. '
+    + 'The new tabs have their cog on the page.'));
+  show('menu');
 }
 
 function renderCog(look, box, items, head) {
   box.textContent = '';
   box.appendChild(head);
-  const list = items.filter((it) => menuMode === 'advanced' || !it.adv);
+  const list = items.filter((it) => (menuMode === 'advanced' || !it.adv) && !UNIVERSAL.includes(it.k));
   // drop sections that ended up empty
   const keep = list.filter((it, n) => it.type !== 'sec' || (list[n + 1] && list[n + 1].type !== 'sec'));
   const press = (it, j) => browser.tabs.sendMessage(activeTab.id, { type: 'rice-cog-press', i: it.i, j })
