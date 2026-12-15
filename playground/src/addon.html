@@ -15,10 +15,10 @@ body { font: 14px/1.4 system-ui, sans-serif; color: #e9e6f5; background: radial-
 .ext { width: 34px; height: 34px; border-radius: 8px; border: 0; background: #3b3550; color: #fff; font-size: 17px; display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 0 2px #b48cff inset; }
 .ext:hover { background: #4a4266; }
 .stage { position: relative; min-height: calc(100% - 46px); }
-.pop { position: absolute; top: 8px; right: 8px; width: 390px; max-width: calc(100vw - 16px); border-radius: 12px; overflow: hidden; background: #0b0a18; box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08); transform-origin: top right; transition: opacity .15s, transform .15s; }
+.pop { position: absolute; top: 8px; right: 8px; width: 320px; max-width: calc(100vw - 16px); border-radius: 12px; overflow: hidden; background: #0b0a18; box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08); transform-origin: top right; transition: opacity .15s, transform .15s; }
 .pop.shut { opacity: 0; transform: scale(.96) translateY(-6px); pointer-events: none; }
-.pop::before { content: ""; position: absolute; top: -6px; right: 14px; width: 12px; height: 12px; background: #1d1640; transform: rotate(45deg); }
-.pop iframe { display: block; width: 100%; height: 520px; border: 0; }
+.pop::before { content: ""; position: absolute; top: -6px; right: 14px; width: 12px; height: 12px; background: var(--popbg, #1d1640); transform: rotate(45deg); }
+.pop { overflow: visible; } .pop iframe { display: block; width: 100%; height: 420px; border: 0; border-radius: 12px; position: relative; }
 .note { position: absolute; left: 24px; top: 24px; max-width: min(440px, calc(100vw - 440px)); color: #a7a4bd; font-size: 14px; }
 .note b { color: #e9e6f5; }
 @media (max-width: 860px) { .note { position: static; max-width: none; padding: 14px 16px 0; } .pop { position: relative; top: auto; right: auto; margin: 14px auto 24px; } .pop::before { display: none; } }
@@ -41,15 +41,19 @@ body { font: 14px/1.4 system-ui, sans-serif; color: #e9e6f5; background: radial-
   const menu = document.getElementById('menu');
   const ext = document.getElementById('ext');
   ext.addEventListener('click', () => { const shut = pop.classList.toggle('shut'); ext.setAttribute('aria-expanded', String(!shut)); });
-  // the popup grows with its content, like Firefox's panel (up to 600px, then it scrolls)
+  // the panel takes the popup's own size, like Firefox's (up to 600px tall, then it scrolls)
   setInterval(() => {
     try {
-      const d = menu.contentDocument;
-      if (!d || !d.documentElement) return;
-      const h = Math.min(600, Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0));
-      if (h > 40 && Math.abs(h - menu.offsetHeight) > 2) menu.style.height = h + 'px';
+      const b = menu.contentDocument && menu.contentDocument.body;
+      if (!b) return;
+      const r = b.getBoundingClientRect();
+      const w = Math.ceil(r.width), h = Math.min(600, Math.ceil(r.height));
+      if (w > 100 && Math.abs(w - pop.offsetWidth) > 1) pop.style.width = w + 'px';
+      if (h > 40 && Math.abs(h - menu.offsetHeight) > 1) menu.style.height = h + 'px';
+      const bg = getComputedStyle(b).backgroundColor;
+      if (bg) pop.style.setProperty('--popbg', bg), pop.style.background = bg;
     } catch (e) {}
-  }, 250);
+  }, 200);
   // pass the menu's messages up to the playground bar
   window.addEventListener('message', (e) => {
     if (e.source !== menu.contentWindow || !e.data || typeof e.data !== 'object') return;

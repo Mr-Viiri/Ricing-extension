@@ -107,6 +107,7 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
   function fromAddon(site) {
     const r = riceGet();
     const p = r.sites && r.sites[site];
+    if (REAL.includes(site) && r.enabled === false) { st.look = 'off'; return; }
     if (REAL.includes(site) && p) { if (HAS[site].includes(p.look)) st.look = p.look; if (typeof p.tracker === 'boolean') st.tracker = p.tracker; }
     if (site === 'nt' && r.newtab) st.look = { star: 'stars', wind: 'wind', water: 'water' }[r.newtab] || st.look;
   }

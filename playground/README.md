@@ -1,7 +1,8 @@
 # Looks playground
 
 A web page for trying every look without installing anything: mock X, YouTube, Instagram and Pinterest pages
-(plus both new tabs) that run the **real** look scripts and the activity tracker, straight from the source repos.
+(plus the three new tabs and the add-on's menu) that run the add-on's **real** look scripts and activity tracker,
+straight from `extension/` (the add-on is the source of truth since Dec 2026).
 
 - Top bar: pick the site (or **Plain**: just the background, running the X version of each look, with one small heart for likes), the look (Stars / Night Wind / Underwater / Off) and the tracker on or off.
 - **Like** presses a real like button on the mock page (pointer + mouse + click events), so the scripts' own like
@@ -13,10 +14,10 @@ A web page for trying every look without installing anything: mock X, YouTube, I
 It's published as a private Claude artifact (only the owner can open it):
 https://claude.ai/artifact/PLmmZWJVTM1LfqANQRQ85A
 
-## Refresh it after a change in a source repo
+## Refresh it after a change
 
 ```
-node playground/build.mjs ..      # or: npm run playground  (the folder that holds the 5 repos, default ..)
+node playground/build.mjs ..      # or: npm run playground  (.. = where the old userscript repos are, only for presets sync)
 ```
 
 That writes `playground/out/` (not committed). Then publish that folder again to the same artifact
@@ -26,10 +27,12 @@ That writes `playground/out/` (not committed). Then publish that folder again to
 
 - `src/index.html`: the shell (switcher + iframe). `src/frame.html` + `src/frame.js`: one mock site with one look,
   loaded as `frame.html#<site>-<look>-<tracker 1|0>`; every switch loads a fresh page (scripts can't be unloaded).
-- `build.mjs` copies the scripts from the source repos to `out/scripts/` with three playground-only changes:
-  the Tampermonkey header becomes a note, `window.top !== window` is turned off (the playground runs in frames),
+- `build.mjs` copies `extension/looks/*` and `extension/tracker/*` to `out/scripts/` with playground-only changes:
+  `window.top !== window` is turned off (the playground runs in frames),
   and each script gets a fake `location` (e.g. `x.com/home`) plus `GM_getValue/GM_setValue/GM_addValueChangeListener`
-  shims (localStorage `pg.gm.*`) for the Presets Sync scripts. The source repos are never changed.
+  shims (localStorage `pg.gm.*`) for the Presets Sync scripts (taken from the old userscript repos if they're next
+  to this one; the add-on's bridge.js does that job in Firefox). New tabs: `extension/newtab/<name>.html` gets its
+  `<name>.js` back as `newtab-<look>.html/.js`.
 - Scripts load in Tampermonkey's order: presets sync (Stars: star sync, Night Wind: ww sync), look, tracker.
   Night Wind and Underwater react to the tracker's `ww-like`, so the tracker runs under them and "off" only hides it.
 - The mock buttons copy the real sites: X `button[aria-pressed][aria-label="N Likes. Like"]`, YouTube

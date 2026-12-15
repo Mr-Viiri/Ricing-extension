@@ -56,8 +56,10 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 
 ## Looks playground (`playground/`)
 
-- Mock X/YouTube/Instagram/Pinterest/new tab pages running the real scripts from the source repos, published as a
+- Mock X/YouTube/Instagram/Pinterest/new tab pages running the add-on's own looks/tracker/new tabs (extension/), plus an
+  Add-on page with the real popup, published as a
   private Claude artifact (https://claude.ai/artifact/PLmmZWJVTM1LfqANQRQ85A, slug b4ebc586-9246-4c88-be2d-ac36be157b25).
   Not part of the add-on: no version bump or zip for playground-only changes. Details in `playground/README.md`.
-- Refresh: `node playground/build.mjs ..` then `publish_files` every file of `playground/out/` to that slug.
+- Refresh: `node playground/build.mjs ..` (the folder only matters for the two presets sync helpers from the old
+  userscript repos) then `publish_files` the changed files of `playground/out/` to that slug.
 

@@ -1,88 +1,92 @@
 // Builds the looks playground: a web page with mock X / YouTube / Instagram / Pinterest / new tab pages that run the
-// real look scripts and the activity tracker, so every look can be tried without installing anything.
+// add-on's real look scripts and the activity tracker, so every look can be tried without installing anything.
 //
-//   node playground/build.mjs [folder that holds the source repos]     (default: the folder next to this repo)
+//   node playground/build.mjs [folder that holds the old userscript repos]     (optional, only for the presets sync)
 //   npm run playground
 //
-// The source repos are only read. The scripts are copied as they are, with three small playground-only changes:
-//  - the Tampermonkey header becomes a one-line note,
+// Since Dec 2026 the add-on is the source of truth: the looks, tracker and new tabs come from THIS repo's
+// extension/ folder. They are copied as they are, with small playground-only changes:
 //  - "window.top !== window" (skip frames) is turned off, because the playground runs the pages in frames,
-//  - the script runs inside a function that hands it a fake `location` for the site it thinks it is on.
+//  - the script runs inside a function that hands it a fake `location` for the site it thinks it is on,
+//  - on the new tabs, opening a site tells the playground instead.
+// The old Tampermonkey repos are only read, for the two presets sync helpers (the add-on's bridge.js does that job);
+// without them the playground still works, presets just aren't shared between sites.
 // The result goes to playground/out/ (not committed): publish that folder, or open out/index.html from a local server.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
+const ext = path.join(here, '..', 'extension');
 const src = path.resolve(process.argv[2] || path.join(here, '..', '..'));
 const out = path.join(here, 'out');
 
-// id -> source file. The ids are the file names the playground loads (see src/frame.js).
-const SCRIPTS = {
-  'stars-x': 'star-userscripts/scripts/x-twinkling-stars.user.js',
-  'stars-yt': 'star-userscripts/scripts/youtube-twinkling-stars.user.js',
-  'stars-ig': 'star-userscripts/scripts/instagram-reels-stars.user.js',
-  'stars-pn': 'star-userscripts/scripts/pinterest-stars.user.js',
-  'wind-x': 'wind-water-userscripts/scripts/x-night-wind.user.js',
-  'wind-yt': 'wind-water-userscripts/scripts/youtube-night-wind.user.js',
-  'wind-ig': 'wind-water-userscripts/scripts/instagram-night-wind.user.js',
-  'wind-pn': 'wind-water-userscripts/scripts/pinterest-night-wind.user.js',
-  'water-x': 'water-userscripts/scripts/x-underwater.user.js',
-  // optional: the switcher only offers looks that were built
-  'water-yt': 'water-userscripts/scripts/youtube-underwater.user.js',
-  'water-ig': 'water-userscripts/scripts/instagram-underwater.user.js',
-  'water-pn': 'water-userscripts/scripts/pinterest-underwater.user.js',
-  'tracker': 'activity-trackers/scripts/activity-tracker.user.js',
+// id -> file. The ids are the file names the playground loads (see src/frame.js).
+const SITE_FILES = { x: 'x', yt: 'youtube', ig: 'instagram', pn: 'pinterest' };
+const SCRIPTS = { tracker: 'extension:tracker/activity-tracker.js' };
+for (const look of ['stars', 'wind', 'water']) {
+  for (const [id, f] of Object.entries(SITE_FILES)) SCRIPTS[look + '-' + id] = 'extension:looks/' + look + '-' + f + '.js';
+}
+const OPTIONAL = {
   'sync-stars': 'star-userscripts/scripts/star-presets-sync.user.js',
   'sync-wind': 'wind-water-userscripts/scripts/ww-presets-sync.user.js',
 };
-const NEWTABS = {
-  'newtab-stars': 'star-userscripts/firefox-newtab/newtab.html',
-  'newtab-wind': 'wind-water-userscripts/firefox-newtab/newtab.html',
-  'newtab-water': 'water-userscripts/firefox-newtab/newtab.html',
-};
+const NEWTABS = { 'newtab-stars': 'star', 'newtab-wind': 'wind', 'newtab-water': 'water' };
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'scripts'), { recursive: true });
 
+const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
 const versions = {};
-for (const [id, from] of Object.entries(SCRIPTS)) {
-  const file = path.join(src, from);
-  if (!fs.existsSync(file)) {
-    if (/^water-(yt|ig|pn)$/.test(id)) continue;   // optional
-    throw new Error('missing ' + file + ' (pass the folder that holds the source repos)');
-  }
-  const text = fs.readFileSync(file, 'utf8');
-  const head = text.match(/\/\/ ==UserScript==[\s\S]*?\/\/ ==\/UserScript==\n?/);
-  if (!head) throw new Error('no userscript header in ' + from);
-  const name = (head[0].match(/@name\s+(.+)/) || [])[1].trim();
-  const version = (head[0].match(/@version\s+(.+)/) || [])[1].trim();
-  versions[id] = { name, version, from };
-  let body = text.replace(head[0], '');
+function wrap(id, body, name, version, from) {
   body = body.replace(/window\.top\s*!==\s*window/g, 'false /* playground: runs in a frame */');
   const wrapped = `// ${name} ${version}, copied from ${from} by playground/build.mjs. Edit it there.\n` +
     '(function (location, GM_getValue, GM_setValue, GM_addValueChangeListener) {\n' + body +
     '\n})(window.PG.location, window.PG.GM_getValue, window.PG.GM_setValue, window.PG.GM_addValueChangeListener);\n';
   fs.writeFileSync(path.join(out, 'scripts', id + '.js'), wrapped);
+  versions[id] = { name, version, from };
+}
+for (const [id, ref] of Object.entries(SCRIPTS)) {
+  const rel = ref.slice('extension:'.length);
+  const file = path.join(ext, rel);
+  if (!fs.existsSync(file)) { console.warn('note: no extension/' + rel + ', skipped'); continue; }
+  const text = fs.readFileSync(file, 'utf8');
+  // the first line names the look (left from the old copies); the add-on's version says how new it is
+  const m = text.match(/^\/\/ (.+?) (\d[\w.]*),/);
+  wrap(id, text, m ? m[1] : id, 'in Ricing ' + manifest.version, 'ricing-extension/extension/' + rel);
+}
+for (const [id, from] of Object.entries(OPTIONAL)) {
+  const file = path.join(src, from);
+  if (!fs.existsSync(file)) { console.warn('note: no ' + from + ', presets sync left out'); continue; }
+  const text = fs.readFileSync(file, 'utf8');
+  const head = text.match(/\/\/ ==UserScript==[\s\S]*?\/\/ ==\/UserScript==\n?/);
+  if (!head) { console.warn('note: no userscript header in ' + from); continue; }
+  const name = (head[0].match(/@name\s+(.+)/) || [])[1].trim();
+  const version = (head[0].match(/@version\s+(.+)/) || [])[1].trim();
+  wrap(id, text.replace(head[0], ''), name, version, from);
 }
 
-// The new tab pages are whole pages: copied as they are, except that opening a site tells the playground instead
-// (the playground can't leave its own page).
-for (const [id, from] of Object.entries(NEWTABS)) {
-  if (!fs.existsSync(path.join(src, from))) { console.warn('note: no ' + from + ', skipped'); continue; }
-  let html = fs.readFileSync(path.join(src, from), 'utf8');
-  const before = html;
-  html = html.replace(/function go\(url\) \{ location\.href = url; \}/,
+// The new tabs: the add-on keeps each as a page (<name>.html) plus its script (<name>.js). Here the page gets its
+// script back, and opening a site tells the playground instead (the playground can't leave its own page).
+for (const [id, name] of Object.entries(NEWTABS)) {
+  const html = path.join(ext, 'newtab', name + '.html');
+  const js = path.join(ext, 'newtab', name + '.js');
+  if (!fs.existsSync(html) || !fs.existsSync(js)) { console.warn('note: no newtab/' + name + ', skipped'); continue; }
+  let code = fs.readFileSync(js, 'utf8');
+  const before = code;
+  code = code.replace(/function go\(url\) \{ location\.href = url; \}/,
     "function go(url) { try { parent.postMessage({ pg: 'nav', url: String(url) }, '*'); } catch (e) {} }");
-  if (html === before) console.warn('note: ' + from + ': go(url) not found, links in it will try to leave the page');
-  html = html.replace('<head>', '<head>\n<!-- copied from ' + from + ' by playground/build.mjs. Edit it there. -->');
-  fs.writeFileSync(path.join(out, id + '.html'), html);
-  versions[id] = { name: 'New tab', from };
+  if (code === before) console.warn('note: newtab/' + name + '.js: go(url) not found, links in it will try to leave the page');
+  fs.writeFileSync(path.join(out, id + '.js'), code);
+  let page = fs.readFileSync(html, 'utf8');
+  page = page.replace('<head>', '<head>\n<!-- copied from extension/newtab/' + name + '.html by playground/build.mjs. Edit it there. -->');
+  page = page.replace('</body>', '<script src="' + id + '.js"></script>\n</body>');
+  fs.writeFileSync(path.join(out, id + '.html'), page);
+  versions[id] = { name: 'New tab', version: 'in Ricing ' + manifest.version, from: 'ricing-extension/extension/newtab/' + name };
 }
 
 // The add-on's own menu (the popup), from THIS repo's extension/ folder: copied as it is, with a stand-in for the
 // browser API (src/addon-stub.js: mock storage, made-up tracker history) loaded before its first script.
 {
-  const ext = path.join(here, '..', 'extension');
   const dest = path.join(out, 'addon');
   fs.mkdirSync(dest, { recursive: true });
   fs.cpSync(path.join(ext, 'popup'), path.join(dest, 'popup'), { recursive: true });
@@ -96,7 +100,6 @@ for (const [id, from] of Object.entries(NEWTABS)) {
     html = at < 0 ? html.replace('</head>', stub + '</head>') : html.slice(0, at) + stub + html.slice(at);
     fs.writeFileSync(p, html);
   }
-  const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
   versions.addon = { name: manifest.name || 'Ricing', version: manifest.version, from: 'ricing-extension/extension/popup' };
 }
 
