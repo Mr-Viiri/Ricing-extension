@@ -1357,7 +1357,7 @@
       node = parent;
     }
   }
-  setInterval(trimSidebar, 700);
+  setInterval(() => { if (!document.hidden) trimSidebar(); }, 700);
 
   // Clear every box between X's columns and <body>, whatever X names its app root.
   function clearAppLayers() {
@@ -1402,7 +1402,7 @@
     scanPanels();
   }
   applyPanels();
-  setInterval(() => { clearAppLayers(); scanPanels(); }, 1200);
+  setInterval(() => { if (!document.hidden) { clearAppLayers(); scanPanels(); } }, 1200);
   clearAppLayers();
   // </site:extras>
 

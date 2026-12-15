@@ -1,4 +1,5 @@
-// The popup's Tracker page, kept short: likes today and in total with a two-week chart, one line per site,
+// The popup's Tracker page, kept short: likes and time today and in total with a two-week chart, a few lines per site
+// (likes, time, sessions and the average session),
 // and one "Reset totals" for everything. Numbers come from what stats.js copies out of each site.
 /* global RICE */
 'use strict';
@@ -45,6 +46,14 @@
     });
     return s;
   }
+  // 0 -> "0m", 95 min -> "1h 35m", 30 h -> "1d 6h"
+  function dur(ms) {
+    const m = Math.round((ms || 0) / 60000);
+    if (m < 60) return m + 'm';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '');
+    return Math.floor(h / 24) + 'd' + (h % 24 ? ' ' + (h % 24) + 'h' : '');
+  }
   function stat(big, small) {
     const d = el('div', 'stat');
     d.appendChild(el('b', null, String(big)));
@@ -57,7 +66,7 @@
     const days = [];
     for (let i = DAYS - 1; i >= 0; i--) days.push(dayKey(new Date(Date.now() - i * 864e5)));
     const today = days[days.length - 1];
-    let sumToday = 0, sumAll = 0;
+    let sumToday = 0, sumAll = 0, msToday = 0, msAll = 0, sesAll = 0;
     const perDay = days.map(() => 0);
     const rows = [];
     for (const s of SITES) {
@@ -65,10 +74,18 @@
       const d = (st && st.days) || {};
       const t = (d[today] && d[today].likes) || 0;
       const all = (st && st.total && st.total.likes) || 0;
+      const ms = (st && st.total && st.total.ms) || 0;
+      const mt = (d[today] && d[today].ms) || 0;
+      const ses = (st && st.total && st.total.sessions) || 0;
       sumToday += t;
       sumAll += all;
+      msToday += mt;
+      msAll += ms;
+      sesAll += ses;
       days.forEach((k, i) => { perDay[i] += (d[k] && d[k].likes) || 0; });
-      rows.push([RICE.SITES[s].name, st ? `${t} today · ${all} total` : 'Not visited yet']);
+      rows.push([RICE.SITES[s].name, st ? [`${t} likes today · ${all} total`,
+        `${dur(mt)} today · ${dur(ms)} total`,
+        `${ses} session${ses === 1 ? '' : 's'} · avg ${dur(ses ? ms / ses : 0)}`] : null]);
     }
 
     const box = document.getElementById('sum');
@@ -77,6 +94,11 @@
     big.appendChild(stat(sumToday, 'likes today'));
     big.appendChild(stat(sumAll, 'likes in total'));
     box.appendChild(big);
+    const time = el('div', 'big small');
+    time.appendChild(stat(dur(msToday), 'time today'));
+    time.appendChild(stat(dur(msAll), 'time in total'));
+    time.appendChild(stat(dur(sesAll ? msAll / sesAll : 0), 'avg session'));
+    box.appendChild(time);
     box.appendChild(bars(perDay));
     const axis = el('div', 'axis');
     axis.appendChild(el('span', null, '2 weeks ago'));
@@ -85,10 +107,12 @@
 
     const list = document.getElementById('trsites');
     list.textContent = '';
-    for (const [name, text] of rows) {
+    for (const [name, lines] of rows) {
       const r = el('div', 'trow');
       r.appendChild(el('span', 'label', name));
-      r.appendChild(el('span', 'dim', text));
+      const right = el('span', 'dim lines');
+      for (const t of lines || ['Not visited yet']) right.appendChild(el('span', null, t));
+      r.appendChild(right);
       list.appendChild(r);
     }
     list.appendChild(resetButton());

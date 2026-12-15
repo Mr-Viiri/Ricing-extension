@@ -81,4 +81,11 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   need nothing new; separate origin = separate localStorage) with the YouTube Music layers made see-through
   (generated once by a throwaway script; edit them directly now). Tracker: `ymTracker`, detector watches
   `ytmusic-like-button-renderer[like-status]` (LIKE = on) after a click, panel top 76 / left beside the guide.
+- 1.7.0: tidy-up timers (X scanPanels/trimSidebar, IG/PN visibility/dark checks) skip hidden tabs; IG/PN photo
+  cut-outs skip when the look is off; stats.js checks for a reset only when asked and doesn't report from hidden
+  tabs (flushes on visibilitychange/pagehide/likes); bridge.js menu-mode poll removed (cog hidden since 1.4.4).
+  Profiling showed the looks' JS is light (canvas raster dominates); their drawing was left as it is.
+  Settings page = cards with gliding pill choices (Frame rate, Simple/Advanced) + version line. Tracker page adds
+  time today/total, avg session, and per site likes / time / sessions / avg (from stats.<site>.total.ms/sessions).
+- README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

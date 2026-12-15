@@ -20,7 +20,7 @@
   // live lists: cheaper than searching the page again every time
   const mediaEls = [document.getElementsByTagName('img'), document.getElementsByTagName('video')];
   function updateMediaRects() {
-    if (document.hidden) return;
+    if (document.hidden || off) return;
     const vw = window.innerWidth, vh = window.innerHeight;
     const list = [];
     for (const els of mediaEls) {

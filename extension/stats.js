@@ -72,7 +72,11 @@
     });
   }
 
+  // a reset is only looked up when one was asked for (at start, or when the popup leaves one), not every tick
+  let resetAsked = true;
   async function doReset() {
+    if (!resetAsked) return;
+    resetAsked = false;
     const got = await browser.storage.local.get(RESET_KEY);
     if (!got[RESET_KEY]) return;
     await browser.storage.local.remove(RESET_KEY);
@@ -92,15 +96,18 @@
   }
 
   function tick() {
+    if (document.hidden && !tick.flush) return;   // a background tab counts no time, so there is nothing new
+    tick.flush = false;
     busy = busy.then(doReset).then(report).catch((e) => console.error('[ricing stats]', e));
   }
 
   // the tracker starts 2 s after the page, so the first look is a bit later
   setTimeout(tick, 3000);
   setInterval(tick, 5000);
-  document.addEventListener('visibilitychange', tick);
-  window.addEventListener('pagehide', tick);
-  document.addEventListener('ww-like', () => setTimeout(tick, 300));
-  document.addEventListener('ww-unlike', () => setTimeout(tick, 300));
-  browser.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch[RESET_KEY]) tick(); });
+  const flush = () => { tick.flush = true; tick(); };
+  document.addEventListener('visibilitychange', flush);
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('ww-like', () => setTimeout(flush, 300));
+  document.addEventListener('ww-unlike', () => setTimeout(flush, 300));
+  browser.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch[RESET_KEY] && ch[RESET_KEY].newValue) { resetAsked = true; flush(); } });
 })();

@@ -1435,7 +1435,7 @@
     }
   }
   applyPanels();
-  setInterval(scanPanels, 1200);
+  setInterval(() => { if (!document.hidden) scanPanels(); }, 1200);
   setTimeout(scanPanels, 300);
 
   // Hide everything in the right column except the search box.
@@ -1455,7 +1455,7 @@
       node = parent;
     }
   }
-  setInterval(trimSidebar, 700);
+  setInterval(() => { if (!document.hidden) trimSidebar(); }, 700);
 
   window.addEventListener('resize', resize);
   resize();

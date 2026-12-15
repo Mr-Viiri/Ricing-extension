@@ -79,3 +79,45 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 .split .side { flex: none; width: 40px; border: 0; background: none; color: var(--dim); cursor: pointer; display: grid; place-items: center; }
 .split .side svg { width: 15px; height: 15px; }
 .split .side:hover, .split .side:focus-visible { background: var(--hover); color: var(--ink); outline: none; }
+
+/* Settings page: small cards with gliding pill choices */
+.cards { display: grid; gap: 8px; padding: 6px 10px 4px; }
+.card {
+  position: relative; padding: 10px; border-radius: 10px;
+  background: linear-gradient(160deg, rgba(180,140,255,.07), rgba(255,90,165,.04) 60%, rgba(255,255,255,.02));
+  border: 1px solid rgba(255,255,255,.07);
+}
+.card::before {   /* a faint glow along the top edge */
+  content: ""; position: absolute; left: 14px; right: 14px; top: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,90,165,.55), rgba(180,140,255,.55), transparent);
+}
+.card-h { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+.chip {
+  width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 8px;
+  background: linear-gradient(140deg, rgba(255,90,165,.22), rgba(180,140,255,.22)); color: var(--ink);
+}
+.chip svg { width: 15px; height: 15px; }
+.card-t { font-weight: 600; }
+.card-t small { display: block; font-weight: 400; color: var(--dim); font-size: 11px; }
+.card-f { margin: 7px 2px 0; color: var(--dim); font-size: 11px; min-height: 14px; }
+.pills { position: relative; display: flex; padding: 3px; border-radius: 8px; background: rgba(0,0,0,.28); }
+.pills button {
+  position: relative; z-index: 1; flex: 1; border: 0; background: none; color: var(--dim);
+  font: inherit; font-size: 12px; padding: 5px 0; border-radius: 6px; cursor: pointer; transition: color .2s;
+}
+.pills button:hover { color: var(--ink); }
+.pills button.on { color: #fff; font-weight: 600; }
+.pills .glide {
+  position: absolute; left: 3px; top: 3px; bottom: 3px; width: 0; border-radius: 6px;
+  background: linear-gradient(135deg, var(--acc), var(--a)); box-shadow: 0 2px 10px rgba(255,90,165,.3);
+  transition: transform .28s cubic-bezier(.3,.9,.3,1), width .28s cubic-bezier(.3,.9,.3,1);
+}
+.pills.still .glide { transition: none; }
+.ver { margin: 2px 12px 6px; color: #6f6e7c; font-size: 10px; letter-spacing: .4px; }
+@media (prefers-reduced-motion: reduce) { .pills .glide { transition: none; } }
+
+/* tracker: time row under the likes, and a few lines per site */
+.sum .big.small { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.sum .big.small .stat b { font-size: 14px; }
+.trow .lines { display: flex; flex-direction: column; align-items: flex-end; font-size: 11.5px; text-align: right; }
+.trow { padding: 6px 12px; border-bottom: 1px solid rgba(255,255,255,.04); }

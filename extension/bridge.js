@@ -64,11 +64,7 @@
       if (lastMode) browser.storage.local.set({ [MK]: lastMode });
     }
   });
-  // switched in a cog menu on this page: tell every other site
-  setInterval(() => {
-    const v = pageMode();
-    if (okMode(v) && v !== lastMode) { lastMode = v; browser.storage.local.set({ [MK]: v }); }
-  }, 2000);
+  // (no polling any more: the cog on the sites is hidden since 1.4.4, so the mode only changes in the popup)
 
   // a preset saved or deleted in any tab shows up here straight away
   browser.storage.onChanged.addListener((changes, area) => {
