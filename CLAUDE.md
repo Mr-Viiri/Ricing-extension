@@ -41,6 +41,13 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 - `newtab/index.html` + `newtab.js`: fetches `star.html`, `wind.html` or `water.html`, copies head styles + body in,
   then adds the page's script file (extension pages can't run inline scripts). `background.js` mirrors the choice
   to the extension's localStorage `rice.newtab`.
+- 3D view on the NEW TABS only (1.4.1, user asked; the site looks stay flat): cog "View" = `galaxyView` '3d'
+  (default) / '2d', in Simple, in each new tab's DEFAULTS (so presets carry it). Star (`star.js`): `drawGalaxy3D()`
+  with `cam3d()` perspective camera, specks get a height (`z3d`, thick near the core), halo of 320 stars, far pass,
+  round core bulge + dust lane, near pass. Wind/water: the swirl is a funnel (`funnel3d`), streams/wisps through the
+  3D `proj`, faint funnel rings + floating motes, eye at the funnel bottom; galaxy collection style gets thickness via
+  `o.P3` (black hole / solar stay flat). "View from above" / "Seen from above" sets the camera pitch. No mouse: the
+  camera only sways slowly (the user removed mouse effects from the new tabs).
 - `popup/`: also the options page. Since 1.3.2 a compact dark menu copied from the Tampermonkey popup (user's
   screenshot): Enabled (`rice.settings.enabled`; off = background plans nothing), "X on <site>" info line, one row per
   rice (Space > / Wind > / Underwater >; renamed from Stars / Night Wind by the user, internal ids stay `stars`/`wind`)
