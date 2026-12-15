@@ -1,6 +1,6 @@
 # Ricing (Firefox extension)
 
-> **The file to install or upload is [`dist/ricing-extension-1.5.1.zip`](dist/ricing-extension-1.5.1.zip)**
+> **The file to install or upload is [`dist/ricing-extension-1.6.0.zip`](dist/ricing-extension-1.6.0.zip)**
 > (open it, then the **Download raw file** button at the top right).
 > Don't use the green Code > Download ZIP button: that zip has everything inside an extra folder, so Firefox and
 > addons.mozilla.org say "manifest.json was not found".
@@ -74,7 +74,7 @@ If you set up the old new tab with the `autoconfig` files in the Firefox folder,
 
 ## Try it (temporary, gone when Firefox closes)
 
-1. Download [`dist/ricing-extension-1.5.1.zip`](dist/ricing-extension-1.5.1.zip) (Download raw file button).
+1. Download [`dist/ricing-extension-1.6.0.zip`](dist/ricing-extension-1.6.0.zip) (Download raw file button).
 2. Open `about:debugging#/runtime/this-firefox` in Firefox.
 3. Click **Load Temporary Add-on...** and pick that zip (no need to unzip it).
 4. Click the add-on's icon in the toolbar (puzzle piece menu, pin it if you want) to choose the looks.
@@ -84,7 +84,7 @@ If you set up the old new tab with the `autoconfig` files in the Firefox folder,
 
 Normal Firefox only keeps add-ons that Mozilla has signed. You can get your own copy signed without publishing it:
 
-1. Download [`dist/ricing-extension-1.5.1.zip`](dist/ricing-extension-1.5.1.zip) (Download raw file button).
+1. Download [`dist/ricing-extension-1.6.0.zip`](dist/ricing-extension-1.6.0.zip) (Download raw file button).
    Upload this file as it is: not GitHub's Download ZIP, and don't unzip and re-zip it.
 2. Sign in at <https://addons.mozilla.org/developers/> (a free Firefox account).
 3. **Submit a New Add-on** > choose **On your own** (unlisted: nobody else can find it) > upload the zip.
