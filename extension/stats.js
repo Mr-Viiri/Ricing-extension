@@ -9,10 +9,10 @@
   window.__riceStats = true;
 
   const host = location.hostname;
-  const SITE = /(^|\.)youtube\.com$/.test(host) ? 'yt' : /(^|\.)(x|twitter)\.com$/.test(host) ? 'x'
+  const SITE = host === 'music.youtube.com' ? 'ym' : /(^|\.)youtube\.com$/.test(host) ? 'yt' : /(^|\.)(x|twitter)\.com$/.test(host) ? 'x'
     : /(^|\.)instagram\.com$/.test(host) ? 'ig' : /(^|\.)pinterest\.com$/.test(host) ? 'pn' : null;
   if (!SITE) return;
-  const PREFIX = { yt: 'ytTracker', x: 'xTracker', ig: 'igTracker', pn: 'pnTracker' }[SITE];
+  const PREFIX = { yt: 'ytTracker', ym: 'ymTracker', x: 'xTracker', ig: 'igTracker', pn: 'pnTracker' }[SITE];
   const TOTAL_KEY = PREFIX + '.total.v1';
   const SESSION_KEY = PREFIX + '.session.v1';
   const KEY = 'stats.' + SITE;

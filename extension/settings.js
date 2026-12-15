@@ -114,6 +114,7 @@
   // The universal Frame rate ("rice.fps") is set the same way on every look and site.
   const SITE = (() => {
     const h = location.hostname;
+    if (h === 'music.youtube.com') return 'ym';
     if (/(^|\.)youtube\.com$/.test(h)) return 'yt';
     if (/(^|\.)(x|twitter)\.com$/.test(h)) return 'x';
     if (/(^|\.)instagram\.com$/.test(h)) return 'ig';

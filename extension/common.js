@@ -3,16 +3,17 @@
 var RICE = (function () {
   const SITES = {
     yt: { name: 'YouTube', file: 'youtube', matches: ['https://www.youtube.com/*'] },
+    ym: { name: 'YouTube Music', file: 'ytmusic', matches: ['https://music.youtube.com/*'] },
     x: { name: 'X', file: 'x', matches: ['https://x.com/*', 'https://twitter.com/*'] },
     ig: { name: 'Instagram', file: 'instagram', matches: ['https://www.instagram.com/*'] },
     pn: { name: 'Pinterest', file: 'pinterest', matches: ['https://*.pinterest.com/*', 'https://pinterest.com/*'] },
   };
   // which looks exist for which site (Underwater is X only for now)
   const LOOKS = {
-    stars: { name: 'Space', sites: ['yt', 'x', 'ig', 'pn'] },
-    wind: { name: 'Wind', sites: ['yt', 'x', 'ig', 'pn'] },
-    water: { name: 'Underwater', sites: ['yt', 'x', 'ig', 'pn'] },
-    off: { name: 'Off', sites: ['yt', 'x', 'ig', 'pn'] },
+    stars: { name: 'Space', sites: ['yt', 'ym', 'x', 'ig', 'pn'] },
+    wind: { name: 'Wind', sites: ['yt', 'ym', 'x', 'ig', 'pn'] },
+    water: { name: 'Underwater', sites: ['yt', 'ym', 'x', 'ig', 'pn'] },
+    off: { name: 'Off', sites: ['yt', 'ym', 'x', 'ig', 'pn'] },
   };
   // The looks have no like detector of their own: they all react to the tracker's "ww-like" events,
   // so the tracker always runs. Switching it off in the popup only hides its panel.
@@ -24,6 +25,7 @@ var RICE = (function () {
   const DEFAULTS = {
     sites: {
       yt: { look: 'wind', tracker: true },
+      ym: { look: 'wind', tracker: true },
       x: { look: 'wind', tracker: true },
       ig: { look: 'wind', tracker: true },
       pn: { look: 'wind', tracker: true },

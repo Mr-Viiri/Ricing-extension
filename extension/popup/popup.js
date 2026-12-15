@@ -74,6 +74,7 @@ function siteOfTab() {
   if (!activeTab || !activeTab.url) return null;
   let host;
   try { host = new URL(activeTab.url).hostname; } catch (e) { return null; }
+  if (host === 'music.youtube.com') return 'ym';
   if (/(^|\.)youtube\.com$/.test(host)) return 'yt';
   if (/(^|\.)(x|twitter)\.com$/.test(host)) return 'x';
   if (/(^|\.)instagram\.com$/.test(host)) return 'ig';
@@ -111,7 +112,7 @@ function mainMenu() {
     m.appendChild(item({ ic: 'info', label: !state.enabled ? 'Nothing is running here'
       : (look === 'off' ? 'No look on ' + RICE.SITES[here].name : RICE.LOOKS[look].name + ' on ' + RICE.SITES[here].name) }));
   } else {
-    m.appendChild(item({ ic: 'info', label: 'Not a rice site', sub: 'YouTube, X, Instagram, Pinterest and the new tab' }));
+    m.appendChild(item({ ic: 'info', label: 'Not a rice site', sub: 'YouTube, YouTube Music, X, Instagram, Pinterest and the new tab' }));
   }
   if (changedHere) {
     m.appendChild(item({ ic: 'reload', label: 'Reload this tab to see it', cls: 'reload', onClick: async () => {
@@ -212,7 +213,7 @@ async function sitePage(look, site) {
   const box = el('div', 'cog');
   m.appendChild(box);
   const head = el('div', 'cogtop');
-  head.appendChild(el('div', 'title', site === 'all' ? 'Changes go to all four sites' : 'Settings on ' + where));
+  head.appendChild(el('div', 'title', site === 'all' ? 'Changes go to every site' : 'Settings on ' + where));
   box.appendChild(head);
   window.scrollTo(0, 0);
 

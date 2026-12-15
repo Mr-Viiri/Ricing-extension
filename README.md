@@ -5,7 +5,7 @@
 > Don't use the green Code > Download ZIP button: that zip has everything inside an extra folder, so Firefox and
 > addons.mozilla.org say "manifest.json was not found".
 
-A calm dark makeover for **YouTube, X, Instagram and Pinterest**, plus your **new tab**, all in one Firefox add-on.
+A calm dark makeover for **YouTube, YouTube Music, X, Instagram and Pinterest**, plus your **new tab**, all in one Firefox add-on.
 Every like you give becomes part of the sky, the wind or the water.
 
 <p align="center"><img src="docs/screenshots/x-stars.jpg" width="49%" alt="X with the Space look"> <img src="docs/screenshots/x-night-wind.jpg" width="49%" alt="X with the Wind look"></p>
@@ -37,7 +37,7 @@ what runs on the tab you're on.
 
 - **Space >**, **Wind >**, **Underwater >**: tick the sites and the new tab that should use that rice. The **gear**
   next to a site opens that rice's settings for just that site (Space on YouTube, Space on X...). The gear next to
-  the rice's name changes a setting on all four sites at once. Changes show straight away on open tabs; a site you
+  the rice's name changes a setting on every site at once. Changes show straight away on open tabs; a site you
   haven't opened yet with that rice shows its settings after the first visit. Preview a like, Move galaxy here and
   My presets appear when that site is the tab you're on.
 - **Tracker >**: your likes today and in total, with a two-week chart.

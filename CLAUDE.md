@@ -75,4 +75,10 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   in `cog.pending.<look>.<site>` ({data-k or '@Label': value}) like clicks, live via storage.onChanged or on the next
   visit. The open tab's own site still gets the live menu (buttons, My presets). Universal Settings page: Frame rate
   (`rice.fps`, set on every look/site by settings.js) + Simple/Advanced; `fps`/`menuAnim` are hidden on look pages.
+- 1.6.0 (user asked): YouTube Music is a fifth site `ym` (music.youtube.com). Every SITE check tests
+  `host === 'music.youtube.com'` BEFORE the youtube.com regex (which also matches it). Looks
+  `looks/<look>-ytmusic.js` are copies of the `-youtube.js` ones (same prefixes ys/yw/yu, so settings.js/loader.js
+  need nothing new; separate origin = separate localStorage) with the YouTube Music layers made see-through
+  (generated once by a throwaway script; edit them directly now). Tracker: `ymTracker`, detector watches
+  `ytmusic-like-button-renderer[like-status]` (LIKE = on) after a click, panel top 76 / left beside the guide.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

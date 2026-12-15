@@ -8,7 +8,7 @@
   window.__riceLoader = true;
 
   const host = location.hostname;
-  const SITE = /(^|\.)youtube\.com$/.test(host) ? 'yt' : /(^|\.)(x|twitter)\.com$/.test(host) ? 'x'
+  const SITE = host === 'music.youtube.com' ? 'ym' : /(^|\.)youtube\.com$/.test(host) ? 'yt' : /(^|\.)(x|twitter)\.com$/.test(host) ? 'x'
     : /(^|\.)instagram\.com$/.test(host) ? 'ig' : /(^|\.)pinterest\.com$/.test(host) ? 'pn' : null;
   if (!SITE) return;
   // the cog every look puts on the page, by colour prefix (stars / night wind / underwater)

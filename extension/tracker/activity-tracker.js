@@ -25,6 +25,9 @@
   const SITES = {
     yt: { key: 'ytTracker', star: 'ys.settings.v1', pre: 'ys', wind: 'yw', wt: 'ywLikeTracker.settings.v1', pal: '255, 45, 45|255, 45, 45|255, 217, 204',
           bottom: true, z: 2000, accent: 'pink', time: 'Time on YouTube', likes: 'Videos liked', old: 'yt-tracker' },
+    ym: { key: 'ymTracker', star: 'ys.settings.v1', pre: 'ys', wind: 'yw', wt: 'ywLikeTracker.settings.v1', pal: '255, 45, 45|255, 45, 45|255, 217, 204',
+          top: 76, z: 2000, accent: 'pink', time: 'Time on YouTube Music', likes: 'Songs liked', old: 'ym-tracker',
+          left: (iw) => (iw >= 936 ? 252 : 84) },
     x:  { key: 'xTracker', star: 'xs.settings.v1', pre: 'xs', wind: 'xw', wt: 'xLikeTracker.settings.v1', pal: '179, 18, 23|255, 45, 45|255, 217, 204',
           top: 12, z: 5, accent: 'pink', time: 'Time on X', likes: 'Posts liked', old: 'x-tracker' },
     ig: { key: 'igTracker', star: 'igs.settings.v1', pre: 'igs', wind: 'iw', wt: 'iwLikeTracker.settings.v1', pal: '168, 85, 247|255, 70, 150|255, 205, 70',
@@ -35,7 +38,7 @@
           left: (iw) => (iw >= 900 ? 84 : 12) },
   };
   const host = location.hostname;
-  const SITE = /(^|\.)youtube\.com$/.test(host) ? 'yt' : /(^|\.)(x|twitter)\.com$/.test(host) ? 'x'
+  const SITE = host === 'music.youtube.com' ? 'ym' : /(^|\.)youtube\.com$/.test(host) ? 'yt' : /(^|\.)(x|twitter)\.com$/.test(host) ? 'x'
     : /(^|\.)instagram\.com$/.test(host) ? 'ig' : /(^|\.)pinterest\.com$/.test(host) ? 'pn' : null;
   if (!SITE) return;
   const CONF = SITES[SITE];
@@ -140,6 +143,50 @@
         }, ms));
       }, true);
 
+    },
+    ym(count) {
+      // ---------- Counting likes (YouTube Music) ----------
+      // A like counts when a song's like button really switches on: <ytmusic-like-button-renderer like-status="LIKE">
+      // (player bar, the playing song's page, or a song row). Checked shortly after the click, like on YouTube.
+      const recent = new Map();     // "song:delta" -> timestamp
+      const WRAP = 'ytmusic-like-button-renderer';
+      const statusOf = (w) => {
+        const st = w.getAttribute('like-status');
+        if (st) return st === 'LIKE' ? 'on' : 'off';
+        const b = w.querySelector('#button-shape-like button[aria-pressed], .like button[aria-pressed]');
+        return b ? (b.getAttribute('aria-pressed') === 'true' ? 'on' : 'off') : null;
+      };
+      function songId(w) {
+        const row = w.closest('ytmusic-responsive-list-item-renderer, ytmusic-two-row-item-renderer');
+        const a = row && row.querySelector('a[href*="watch?v="]');
+        const m = a && (a.getAttribute('href') || '').match(/[?&]v=([\w-]+)/);
+        if (m) return m[1];
+        const title = document.querySelector('ytmusic-player-bar .title');
+        return new URLSearchParams(location.search).get('v') || (title && title.textContent) || location.pathname;
+      }
+      function registerLike(id, delta) {
+        const key = id + ':' + delta;
+        const now = Date.now();
+        if (recent.has(key) && now - recent.get(key) < 1500) return;
+        recent.set(key, now);
+        for (const [k, tm] of recent) if (now - tm > 5000) recent.delete(k);
+        count(delta);
+      }
+      document.addEventListener('click', (e) => {
+        const w = e.target && e.target.closest && e.target.closest(WRAP);
+        if (!w) return;
+        const before = statusOf(w);
+        if (!before) return;
+        const id = songId(w);
+        let done = false;
+        [350, 900, 1800].forEach((ms) => setTimeout(() => {
+          if (done || !w.isConnected) return;
+          const after = statusOf(w);
+          if (!after || after === before) return;
+          done = true;
+          registerLike(id, after === 'on' ? 1 : -1);
+        }, ms));
+      }, true);
     },
     x(count) {
       // ---------- Counting likes ----------
