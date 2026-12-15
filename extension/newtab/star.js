@@ -26,6 +26,7 @@
     showCount: true,        // small "✦ 12 stars" counter under the galaxy
     galaxySize: 1,
     baseStars: 70,          // stars the galaxy always has, before any you collect
+    galaxyView: '3d',       // '3d' = a real 3D galaxy (thick core, halo, slow camera sway), '2d' = the flat one
     galaxyFlat: 0.42,       // 1 = seen from above, smaller = more from the side
     galaxyAngle: -24,       // degrees the galaxy is turned
     spinSpeed: 1,           // how fast the galaxy turns
@@ -1357,6 +1358,154 @@
     let lastDrawT = 0;
     let hadContent = false;
 
+    // ----- 3D view (cog "View": 3D / Flat). Points live in the disc's plane in units of the radius
+    // (x, y in the disc, z up out of it); pitch 0 = straight from above. No mouse: the camera only sways slowly.
+    function cam3d(pitch, yaw, roll, F) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const cr = Math.cos(roll), sr = Math.sin(roll);
+      return function (x, y, z) {
+        const x1 = x * cy - y * sy, y1 = x * sy + y * cy;
+        const Y = y1 * cp - z * sp, d = y1 * sp + z * cp;          // d > 0 = nearer to you
+        const s = F / (F - d);
+        const X = x1 * s, Yp = Y * s;
+        return [X * cr - Yp * sr, X * sr + Yp * cr, s, d];
+      };
+    }
+    const gauss3d = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+    // a cloud of faint stars around the disc (the halo): they drift past each other as the camera sways
+    const halo3d = [];
+    for (let i = 0; i < 320; i++) {
+      const u = Math.random() * 2 - 1, a = Math.random() * TAU, r = 0.35 + Math.pow(Math.random(), 0.7) * 0.7;
+      const q = Math.sqrt(1 - u * u);
+      halo3d.push({ x: q * Math.cos(a) * r, y: q * Math.sin(a) * r, z: u * r * 0.55, s: 0.6 + Math.random() * 0.9,
+        col: Math.floor(Math.random() * 4), tw: Math.random() * TAU, a: 0.18 + Math.random() * 0.35 });
+    }
+    function z3d(p) {                    // each speck's height above or below the disc (thick in the middle)
+      if (p.z3 === undefined) {
+        const r = Math.hypot(p.x, p.y);
+        const h = p.gi === 0 ? 0.03 + 0.2 * Math.max(0, 1 - r / 0.38) : 0.025 + 0.05 * Math.exp(-r * 3);
+        p.z3 = gauss3d() * h;
+      }
+      return p.z3;
+    }
+    function drawGalaxy3D(now, tilt, flat, sizeScale, ci, spinNow) {
+      const pitch = Math.acos(Math.max(0.12, Math.min(0.97, flat))) + 0.1 * Math.sin(now / 9000);
+      const yaw = 0.2 * Math.sin(now / 15000);
+      const P = cam3d(pitch, yaw, tilt, 2.6);
+      const cp = Math.cos(pitch);
+      const R = radius;
+      g.save();
+      g.translate(GSIZE / 2, GSIZE / 2);
+      g.globalCompositeOperation = 'lighter';
+
+      // haze over the disc, seen at the camera's angle
+      g.save(); g.rotate(tilt); g.scale(1, Math.max(0.15, cp));
+      const haze = g.createRadialGradient(0, 0, 0, 0, 0, R * 1.15);
+      haze.addColorStop(0, 'rgba(' + PINK + ',' + (0.10 * ci) + ')');
+      haze.addColorStop(0.5, 'rgba(' + PURPLE + ',' + (0.08 * ci) + ')');
+      haze.addColorStop(1, 'rgba(90,30,160,0)');
+      g.globalAlpha = 1; g.fillStyle = haze; g.beginPath(); g.arc(0, 0, R * 1.15, 0, TAU); g.fill();
+      g.restore();
+
+      const ss = Math.min(1.15, sizeScale);
+      // dust and stars, split into the far half (behind the core) and the near half (in front of it)
+      const pass = (front) => {
+        for (let gi = 0; gi < RINGS.length; gi++) {
+          const ring = RINGS[gi];
+          const ang = spinNow * ring.sp;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          for (let col = 0; col < COLS.length; col++) {
+            for (let ph = 0; ph < 2; ph++) {
+              const arr = buckets[gi][col][ph];
+              if (!arr.length) continue;
+              const shimmer = 0.8 + 0.2 * Math.sin(now / 700 + ph * 3.1 + gi);
+              g.globalAlpha = Math.min(1, ring.a * shimmer * (1 + pulse * 0.8) * (front ? 1 : 0.72));
+              g.fillStyle = 'rgb(' + COLS[col] + ')';
+              g.beginPath();
+              for (let i = 0; i < arr.length; i++) {
+                const p = arr[i];
+                const pe = p.pc.e;
+                if (pe < 0.001 || p.c.f <= 0) continue;
+                const q = P(p.x * ca - p.y * sa, p.x * sa + p.y * ca, z3d(p));
+                if ((q[3] >= 0) !== front) continue;
+                const d = Math.min(2.8, p.s * ss * p.c.f * (0.35 + 0.65 * pe) * q[2]);
+                g.rect(q[0] * R - d / 2, q[1] * R - d / 2, d, d);
+              }
+              g.fill();
+            }
+          }
+        }
+        // halo stars
+        const ha = spinNow * 0.35, hc = Math.cos(ha), hs = Math.sin(ha);
+        for (const h of halo3d) {
+          const q = P(h.x * hc - h.y * hs, h.x * hs + h.y * hc, h.z);
+          if ((q[3] >= 0) !== front) continue;
+          const edge = Math.max(0, Math.min(1, (1.06 - Math.hypot(q[0], q[1])) / 0.2));
+          if (edge <= 0) continue;
+          g.globalAlpha = h.a * edge * (0.6 + 0.4 * Math.sin(now / 800 + h.tw)) * Math.min(1, ci * 1.6);
+          g.fillStyle = 'rgb(' + COLS[h.col] + ')';
+          const d = Math.min(2.2, h.s * ss * q[2]);
+          g.fillRect(q[0] * R - d / 2, q[1] * R - d / 2, d, d);
+        }
+        // big glowing stars
+        for (const p of brights) {
+          const pe = p.pc.e;
+          if (pe < 0.001 || p.c.f <= 0) continue;
+          const a = spinNow * RINGS[p.gi].sp;
+          const ca = Math.cos(a), sa = Math.sin(a);
+          const q = P(p.x * ca - p.y * sa, p.x * sa + p.y * ca, z3d(p));
+          if ((q[3] >= 0) !== front) continue;
+          const tw = 0.5 + 0.5 * Math.sin(now / 500 + p.tw);
+          const sz = (5 + 5 * tw) * sizeScale * q[2];
+          g.globalAlpha = (0.35 + 0.65 * tw) * p.c.f * pe;
+          g.drawImage(SPRITES[p.col], q[0] * R - sz, q[1] * R - sz, sz * 2, sz * 2);
+        }
+        // the dust of a piece that just landed sparkles brightly for a moment
+        for (const c of clusters) {
+          if (c.f <= 0) continue;
+          for (const pc of c.pieces) {
+            if (pc.flash < 0.02) continue;
+            g.globalAlpha = pc.flash * 0.8 * c.f;
+            for (const p of pc.parts) {
+              if (p.bright) continue;
+              const a = spinNow * RINGS[p.gi].sp;
+              const ca = Math.cos(a), sa = Math.sin(a);
+              const q = P(p.x * ca - p.y * sa, p.x * sa + p.y * ca, z3d(p));
+              if ((q[3] >= 0) !== front) continue;
+              const sz = (2.5 + 2 * pc.flash) * sizeScale * q[2];
+              g.drawImage(SPRITES[p.col], q[0] * R - sz, q[1] * R - sz, sz * 2, sz * 2);
+            }
+          }
+        }
+      };
+      pass(false);
+
+      // the core is a round bulge (not a flat ellipse) in the middle of the disc
+      const core = R * 0.42 * shape().core;
+      const bloom = Math.min(1, (0.55 + 0.15 * Math.sin(now / 900)) * ci + pulse * 0.5);
+      g.save(); g.rotate(tilt); g.scale(1, 0.55 + 0.3 * cp);
+      const cg = g.createRadialGradient(0, 0, 0, 0, 0, core);
+      cg.addColorStop(0, 'rgba(255,248,225,' + bloom + ')');
+      cg.addColorStop(0.25, 'rgba(' + YELLOW + ',' + (0.5 * ci) + ')');
+      cg.addColorStop(0.6, 'rgba(' + PINK + ',' + (0.22 * ci) + ')');
+      cg.addColorStop(1, 'rgba(' + PURPLE + ',0)');
+      g.globalAlpha = 1; g.fillStyle = cg;
+      g.beginPath(); g.arc(0, 0, core, 0, TAU); g.fill();
+      // a dark dust lane where the near side of the disc passes in front of the bulge
+      g.globalCompositeOperation = 'destination-out';
+      g.translate(0, core * 0.16 * Math.sin(pitch) / (0.55 + 0.3 * cp)); g.scale(1, 0.12 + 0.35 * cp);
+      const lg = g.createRadialGradient(0, 0, 0, 0, 0, core * 0.95);
+      lg.addColorStop(0, 'rgba(0,0,0,0.55)');
+      lg.addColorStop(0.6, 'rgba(0,0,0,0.25)');
+      lg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = lg; g.beginPath(); g.arc(0, 0, core * 0.95, 0, TAU); g.fill();
+      g.restore();
+      g.globalCompositeOperation = 'lighter';
+
+      pass(true);
+      g.restore();
+    }
+
     function drawGalaxy(now) {
       const dtG = Math.min(100, Math.max(1, now - (lastDrawT || now - 33)));
       lastDrawT = now;
@@ -1406,6 +1555,14 @@
       g.globalCompositeOperation = 'lighter';
 
       const ci = Math.min(1, 0.3 + n * 0.035);
+      if (cfg.galaxyView !== '2d') {          // 3D: draw without the flat squash, then copy to the glow canvas
+        g.restore();
+        drawGalaxy3D(now, tilt, flat, sizeScale, ci, spinNow);
+        g.restore();
+        gl.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
+        gl.drawImage(gCanvas, 0, 0, glowCanvas.width, glowCanvas.height);
+        return;
+      }
 
       // faint pink-purple nebula haze behind everything
       const haze = g.createRadialGradient(0, 0, 0, 0, 0, radius * 1.15);
@@ -1660,7 +1817,7 @@
     const MODE_KEY = 'rice.menuMode';
     let menuMode = 'simple';
     try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
-    const SIMPLE = new Set(['likeEffect', 'collectStyle', 'galaxySize', 'swirlSize', 'clockStyle', 'clockPos', 'clockHour12', 'clockDate', 'showGreeting', 'showShortcuts', 'intro', 'engine', 'density', 'nebula']);
+    const SIMPLE = new Set(['galaxyView', 'likeEffect', 'collectStyle', 'galaxySize', 'swirlSize', 'clockStyle', 'clockPos', 'clockHour12', 'clockDate', 'showGreeting', 'showShortcuts', 'intro', 'engine', 'density', 'nebula']);
     const modeBar = h('div', 'igm-modebar');
     const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
       const b = h('button', 'igm-mode', t);
@@ -1808,6 +1965,7 @@
       clearTimeout(baseTimer);
       baseTimer = setTimeout(() => fxApi.buildBase(), 150);
     });
+    addSelect('View', 'galaxyView', [['3d', '3D'], ['2d', 'Flat (2D)']], () => {});
     addSlider('View from above', 'galaxyFlat', 0.15, 1, 0.01, pct, () => {});
     addSlider('Galaxy angle', 'galaxyAngle', -90, 90, 1, (v) => Math.round(v) + '°', () => {});
     addSlider('Spin speed', 'spinSpeed', 0, 4, 0.1, x2, () => {});

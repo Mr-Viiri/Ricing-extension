@@ -74,6 +74,7 @@
     swirlSpeed: 1,          // how fast it turns
     inflow: 1,              // how fast the streams spiral into the centre
     streamLength: 1,
+    galaxyView: '3d',       // '3d' = the swirl is a funnel seen in perspective (slow camera sway), '2d' = flat
     eyeSize: 1,             // size of the glowing centre
     tilt: true,             // the swirl leans slightly toward your mouse
     leanAmount: 1,          // how strongly it leans
@@ -2328,6 +2329,34 @@
       return (gp.gx = out);
     }
     let baseDust = null;               // dust the galaxy has before any like
+    // ----- 3D view (cog "View": 3D / Flat). Points in the swirl's plane in units of the radius (z up out of it);
+    // pitch 0 = straight from above. No mouse: the camera only sways slowly.
+    function cam3d(pitch, yaw, roll, F) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const cr = Math.cos(roll), sr = Math.sin(roll);
+      return function (x, y, z) {
+        const x1 = x * cy - y * sy, y1 = x * sy + y * cy;
+        const Y = y1 * cp - z * sp, d = y1 * sp + z * cp;          // d > 0 = nearer to you
+        const s = F / (F - d);
+        const X = x1 * s, Yp = Y * s;
+        return [X * cr - Yp * sr, X * sr + Yp * cr, s, d];
+      };
+    }
+    const gauss3d = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+    // the swirl becomes a funnel: the streams sink as they spiral in, the eye sits at the bottom
+    const funnel3d = (rr) => -0.42 * Math.pow(Math.max(0, 1 - rr), 1.7);
+    // motes floating over the funnel: they drift past each other as the camera sways
+    const motes3d = [];
+    for (let i = 0; i < 140; i++) {
+      motes3d.push({ r: 0.15 + Math.random() * 0.95, th: Math.random() * TAU, h: 0.04 + Math.random() * 0.4,
+        sp: 0.4 + Math.random() * 0.6, s: 0.6 + Math.random() * 1.1, a: 0.2 + Math.random() * 0.4, tw: Math.random() * TAU });
+    }
+    function view3d(t, rot, flat) {
+      const pitch = Math.acos(Math.max(0.15, Math.min(0.95, flat))) + 0.1 * Math.sin(t / 9000);
+      const yaw = 0.15 * Math.sin(t / 14000);
+      return cam3d(pitch, yaw, rot, 3);
+    }
+
     function drawGalaxy(o) {
       const { R, t, pulse: pl, sc, rot, flat } = o;
       const C = SCOLS();
@@ -2339,6 +2368,13 @@
       const add = (list, f, fresh) => {
         for (const d of list) {
           const a = d.th + turn;
+          if (o.P3) {
+            if (d.z3 === undefined) d.z3 = gauss3d() * (0.025 + 0.16 * Math.max(0, 1 - d.r / 0.35));
+            const q = o.P3(Math.cos(a) * d.r, Math.sin(a) * d.r, d.z3);
+            const sz = d.s * sc * (0.5 + 0.5 * f) * (1 + fresh * 0.8) * q[2] * q[2];
+            sets[d.s > 1.5 || fresh > 0.3 ? 1 : 0][d.col].push(q[0] * R - sz / 2, q[1] * R - sz / 2, sz);
+            continue;
+          }
           const x = Math.cos(a) * d.r * R, y = Math.sin(a) * d.r * R * flat;
           const sz = d.s * sc * (0.5 + 0.5 * f) * (1 + fresh * 0.8);
           sets[d.s > 1.5 || fresh > 0.3 ? 1 : 0][d.col].push(x * cr - y * sr - sz / 2, x * sr + y * cr - sz / 2, sz);
@@ -2396,7 +2432,11 @@
       const flat = Math.max(0.15, Math.min(1, cfg.flatness + lean.y * 0.1 * cfg.leanAmount));
       geom.tilt = rot; geom.flat = flat; geom.radius = R; geom.maxR = R;
       const cr = Math.cos(rot), sr = Math.sin(rot);
-      const proj = (a, rr) => {
+      const P3 = cfg.galaxyView !== '2d' ? view3d(t, rot, flat) : null;
+      const proj = P3 ? (a, rr) => {
+        const q = P3(Math.cos(a) * rr, Math.sin(a) * rr, funnel3d(rr));
+        return [c + q[0] * R, c + q[1] * R];
+      } : (a, rr) => {
         const x = Math.cos(a) * rr * R, y = Math.sin(a) * rr * R * flat;
         return [c + x * cr - y * sr, c + x * sr + y * cr];
       };
@@ -2410,7 +2450,7 @@
         const vg = virtualGroups();
         g.save();
         g.translate(c, c);
-        drawCollection(style, { R, rot, flat, t: styleT, pulse, n: vg.length, groups: vg, eye: EYE,
+        drawCollection(style, { P3, R, rot, flat, t: styleT, pulse, n: vg.length, groups: vg, eye: EYE,
           sc: Math.max(0.8, S / 600), base: Math.round(cfg.fullness) });
         g.restore();
         return;
@@ -2426,6 +2466,27 @@
       g.fillStyle = well;
       g.beginPath(); g.arc(c, c, R, 0, TAU); g.fill();
       g.restore();
+      if (P3) {                         // faint rings of the funnel wall so the depth reads, and floating motes
+        g.save();
+        g.lineWidth = 0.8;
+        for (let k = 1; k <= 7; k++) {
+          const rr = k / 7.4;
+          g.strokeStyle = `rgba(${MID}, ${0.05 + 0.05 * (1 - rr) + pulse * 0.04})`;
+          g.beginPath();
+          for (let j = 0; j <= 64; j++) { const p = proj(j / 64 * TAU + t / 4000 * (1 - rr), rr); if (j) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }
+          g.stroke();
+        }
+        g.globalCompositeOperation = 'lighter';
+        g.fillStyle = `rgb(${LIGHT})`;
+        for (const m of motes3d) {
+          m.th += dt * spin * 0.35 * m.sp * (0.4 + 0.4 / (m.r + 0.2));
+          const q = P3(Math.cos(m.th) * m.r, Math.sin(m.th) * m.r, funnel3d(m.r) + m.h);
+          const sz = m.s * q[2] * q[2] * Math.max(0.7, S / 420);
+          g.globalAlpha = Math.max(0, m.a * (0.55 + 0.45 * Math.sin(t / 900 + m.tw)) * Math.min(1, (1.12 - m.r) / 0.2));
+          g.fillRect(c + q[0] * R - sz / 2, c + q[1] * R - sz / 2, sz, sz);
+        }
+        g.restore();
+      }
 
       buckets = [];
       for (let i = 0; i < 3 * LEVELS; i++) buckets.push([]);
@@ -2476,7 +2537,8 @@
       }
       g.globalAlpha = 0.6 + pulse * 0.4;
       const eye = R * 0.3 * cfg.eyeSize * (1 + pulse * 0.5);
-      g.translate(c, c); g.rotate(rot); g.scale(1, Math.max(0.35, flat));
+      if (P3) { const e0 = proj(0, 0); g.translate(e0[0], e0[1]); g.rotate(rot); g.scale(1, 0.55 + 0.35 * flat); }
+      else { g.translate(c, c); g.rotate(rot); g.scale(1, Math.max(0.35, flat)); }
       g.drawImage(EYE, -eye, -eye, eye * 2, eye * 2);
       g.restore();
     }
@@ -2633,7 +2695,7 @@
     const MODE_KEY = 'rice.menuMode';
     let menuMode = 'simple';
     try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
-    const SIMPLE = new Set(['likeEffect', 'collectStyle', 'galaxySize', 'swirlSize', 'clockStyle', 'clockPos', 'clockHour12', 'clockDate', 'showGreeting', 'showShortcuts', 'intro', 'engine', 'traceType', 'curls']);
+    const SIMPLE = new Set(['galaxyView', 'likeEffect', 'collectStyle', 'galaxySize', 'swirlSize', 'clockStyle', 'clockPos', 'clockHour12', 'clockDate', 'showGreeting', 'showShortcuts', 'intro', 'engine', 'traceType', 'curls']);
     const modeBar = h('div', 'igm-modebar');
     const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
       const b = h('button', 'igm-mode', t);
@@ -2836,6 +2898,7 @@
       clearTimeout(baseTimer);
       baseTimer = setTimeout(() => fxApi.buildBase(), 150);
     });
+    addSelect('View', 'galaxyView', [['3d', '3D'], ['2d', 'Flat (2D)']], () => {});
     addSlider('Seen from above', 'flatness', 0.15, 1, 0.01, pct, () => {});
     addSlider('Whirlpool angle', 'swirlAngle', -90, 90, 1, (v) => Math.round(v) + '°', () => {});
     addSlider('Turning speed', 'swirlSpeed', 0, 4, 0.1, x2, () => {});
