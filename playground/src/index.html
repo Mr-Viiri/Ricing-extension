@@ -52,7 +52,6 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
   <div class="grp"><span>Site</span><div class="seg" id="site" role="group" aria-label="Site"></div></div>
   <div class="grp"><span>Look</span><div class="seg" id="look" role="group" aria-label="Look"></div></div>
   <label class="sw"><input type="checkbox" id="tracker" checked> Tracker</label>
-  <label class="sw" id="g3dsw" hidden><input type="checkbox" id="g3d" checked> 3D galaxy</label>
   <div class="acts">
     <button class="btn like" id="like" title="Fake a like (L)"><svg viewBox="0 0 24 24"><path d="M12 20.6s-7.4-4.4-9.3-8.9C1.3 8.3 3.4 4.9 6.8 4.9c2 0 3.4 1.1 4.3 2.5.9-1.4 2.3-2.5 4.3-2.5 3.4 0 5.5 3.4 4.1 6.8-1.9 4.5-9.5 8.9-9.5 8.9z"/></svg>Like</button>
     <button class="btn" id="like5" title="Five likes in a row">Like ×5</button>
@@ -78,7 +77,7 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
   const AK = 'pg.addon.rice.settings';
   const riceGet = () => { try { return JSON.parse(localStorage.getItem(AK)) || {}; } catch (e) { return {}; } };
   const KEY = 'pg.shell.v1';
-  let st = { site: 'x', look: 'stars', tracker: true, g3d: true };
+  let st = { site: 'x', look: 'stars', tracker: true };
   try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   const $ = (id) => document.getElementById(id);
   const frame = $('page');
@@ -100,7 +99,6 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
   seg($('site'), SITES, 'site');
   seg($('look'), LOOKS, 'look');
   $('tracker').addEventListener('change', (e) => { st.tracker = e.target.checked; show(); });
-  $('g3d').addEventListener('change', (e) => { st.g3d = e.target.checked; show(); });
 
   function verLine(id) { const v = V[id]; return v ? v.name + (v.version ? ' ' + v.version : '') : ''; }
   // coming back from the add-on menu: use what was picked there for that site
@@ -136,10 +134,7 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
     $('tracker').disabled = nt || addon;
     for (const id of ['like', 'like5', 'unlike']) $(id).disabled = nt || (addon && (st.from === 'nt' || !st.from));
     // every change starts a fresh page (the scripts can't be unloaded), so go through about:blank first
-    const can3d = st.site === 'plain' && (st.look === 'stars' || st.look === 'wind') && !!V[st.look + '-x-3d'];
-    $('g3dsw').hidden = !can3d;
-    $('g3d').checked = st.g3d;
-    const src = addon ? 'addon.html' : nt ? 'newtab-' + st.look + '.html' : 'frame.html#' + st.site + '-' + st.look + '-' + (st.tracker ? 1 : 0) + (can3d && st.g3d ? '-3d' : '');
+    const src = addon ? 'addon.html' : nt ? 'newtab-' + st.look + '.html' : 'frame.html#' + st.site + '-' + st.look + '-' + (st.tracker ? 1 : 0);
     frame.src = 'about:blank';
     setTimeout(() => { frame.src = src; }, 30);
 

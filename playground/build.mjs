@@ -111,12 +111,6 @@ for (const [id, name] of Object.entries(NEWTABS)) {
 for (const f of fs.readdirSync(path.join(here, 'src'))) {
   fs.copyFileSync(path.join(here, 'src', f), path.join(out, f));
 }
-// Playground-only experiment: the 3D galaxy on the Plain page (user asked Dec 2026). Never in the repos' looks.
-try {
-  const { execFileSync } = await import('node:child_process');
-  execFileSync(process.execPath, [path.join(here, 'experiments', 'make3d.mjs'), out], { stdio: 'inherit' });
-  for (const l of ['stars', 'wind']) if (versions[l + '-x'] && fs.existsSync(path.join(out, 'scripts', l + '-x-3d.js'))) versions[l + '-x-3d'] = { ...versions[l + '-x'], name: versions[l + '-x'].name + ' (3D experiment)' };
-} catch (e) { console.warn('note: 3D galaxy experiment skipped: ' + e.message); }
 const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 fs.writeFileSync(path.join(out, 'versions.js'),
   '// written by playground/build.mjs\nwindow.PG_VERSIONS = ' + JSON.stringify({ built: stamp, scripts: versions }, null, 1) + ';\n');
