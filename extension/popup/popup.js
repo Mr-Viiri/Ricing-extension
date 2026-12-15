@@ -1,6 +1,6 @@
 // The popup (also the add-on's Options page), built like a small dark menu:
-// Enabled, what runs on this tab, one row per rice (Space >, Wind >, Underwater >) that opens the sites and new tab
-// using it plus that look's own settings for this tab, and Tracker > (a short summary + panel on/off).
+// Enabled, what runs on this tab, one row per rice (Space >, Wind >, Underwater >) that opens that look's own
+// settings for this tab (+ new tab on/off), the look on each site (one list per site), and Tracker > (a short summary + panel on/off).
 /* global RICE */
 'use strict';
 
@@ -130,6 +130,23 @@ function mainMenu() {
     }));
   }
   m.appendChild(sep());
+  m.appendChild(el('div', 'title', 'Look on each site'));
+  for (const [id, site] of Object.entries(RICE.SITES)) {
+    const r = item({ label: site.name, cls: 'siterow' + (id === here ? ' here' : '') });
+    const s = el('select', 'pick');
+    s.setAttribute('aria-label', 'Look on ' + site.name);
+    for (const look of ['stars', 'wind', 'water', 'off']) {
+      if (look !== 'off' && !RICE.LOOKS[look].sites.includes(id)) continue;
+      const o = el('option', null, look === 'off' ? 'Off' : RICE.LOOKS[look].name);
+      o.value = look;
+      s.appendChild(o);
+    }
+    s.value = state.sites[id].look;
+    s.addEventListener('change', () => { state.sites[id].look = s.value; save(id); mainMenu(); });
+    r.appendChild(s);
+    m.appendChild(r);
+  }
+  m.appendChild(sep());
   m.appendChild(item({ ic: 'chart', label: 'Tracker', sub: 'Your likes', endIcon: 'right', onClick: trackerPage }));
   m.appendChild(sep());
   const f = el('div', 'foot');
@@ -146,23 +163,11 @@ function backRow(label, to) {
   return item({ ic: 'left', label, cls: 'back', onClick: to });
 }
 
-// ---------- one rice: which sites (and the new tab) use it ----------
+// ---------- one rice: its settings (and whether the new tab uses it); sites pick their look on the main menu ----------
 function riceMenu(look) {
   const m = document.getElementById('menu');
   m.textContent = '';
   m.appendChild(backRow(RICE.LOOKS[look].name, mainMenu));
-  m.appendChild(sep());
-  m.appendChild(el('div', 'title', 'Use it on'));
-  for (const [id, site] of Object.entries(RICE.SITES)) {
-    if (!RICE.LOOKS[look].sites.includes(id)) continue;
-    const on = state.sites[id].look === look;
-    const other = state.sites[id].look;
-    m.appendChild(item({
-      ic: on ? 'check' : null, iconCls: 'check', label: site.name,
-      sub: on ? null : (other === 'off' ? 'No look now' : 'Now ' + RICE.LOOKS[other].name),
-      onClick: () => { state.sites[id].look = on ? 'off' : look; save(id); riceMenu(look); },
-    }));
-  }
   m.appendChild(sep());
   const tab = RICE_TAB[look];
   const ntOn = state.newtab === tab;
@@ -188,7 +193,7 @@ async function cogSection(look, box) {
   const here = siteOfTab();
   const name = RICE.LOOKS[look].name;
   const head = el('div', 'cogtop');
-  head.appendChild(el('div', 'title', here ? 'Settings on ' + RICE.SITES[here].name : 'Settings'));
+  head.appendChild(el('div', 'title', here && state.sites[here].look === look ? 'Settings on ' + RICE.SITES[here].name : 'Settings'));
   const modes = el('span', 'mini-seg');
   for (const [mode, label] of [['simple', 'Simple'], ['advanced', 'Advanced']]) {
     const b = el('button', mode === menuMode ? 'on' : '', label);
@@ -204,8 +209,8 @@ async function cogSection(look, box) {
   head.appendChild(modes);
   box.appendChild(head);
   if (!here || !state.enabled || state.sites[here].look !== look) {
-    box.appendChild(el('p', 'note', 'Open a site that uses ' + name + ' to change its settings here. '
-      + 'Each site keeps its own; the new tab has its cog on the page.'));
+    box.appendChild(el('p', 'note', 'Open a site that uses ' + name + ' (pick it under Look on each site) '
+      + 'and its settings show up here. The new tab has its cog on the page.'));
     return;
   }
   let got = null;
