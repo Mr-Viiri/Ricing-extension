@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Ricing",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Space, Wind and Underwater looks plus the activity tracker for YouTube, X, Instagram and Pinterest, and a space, wind or underwater new tab.",
   "icons": {
     "48": "icons/icon.svg",
@@ -69,7 +69,7 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "ricing-looks@mr-viiri.github.io",
+      "id": "rices@mr-viiri.github.io",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
         "required": [

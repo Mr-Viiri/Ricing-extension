@@ -20,8 +20,9 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 
 ## How it works
 
-- Add-on ID `ricing-looks@mr-viiri.github.io` since 1.3.1 (the user deleted the first AMO listing; the old ID
-  `ricing@mr-viiri.github.io` can't be reused). Never change it again: storage.local is tied to it.
+- Add-on ID `rices@mr-viiri.github.io` since 1.5.1 (user asked after AMO said "duplicate ID" on 1.5.0, warned that
+  it makes a separate add-on). Earlier IDs `ricing@...` and `ricing-looks@mr-viiri.github.io` (1.3.1-1.5.0) can't be
+  reused. Don't change it again without the user asking: storage.local is tied to it.
 
 - `common.js` (`RICE`): sites, looks (`stars`, `wind`, `water`, `off`; all on all four sites), new tabs (`star`,
   `wind`, `water`), defaults (Night Wind everywhere, panel on, new tab wind; a guess). Settings key `rice.settings`
