@@ -38,3 +38,12 @@ That writes `playground/out/` (not committed). Then publish that folder again to
   toast (`role=status`) and the React heart (`aria-pressed`). If a site changes its markup, update both the
   detectors and these mocks.
 - New tab pages are copied whole; opening a shortcut or a search shows a note instead of leaving the page.
+
+## Add-on menu
+
+The "Add-on" site shows the add-on's real popup (`extension/popup/` + `common.js`, copied by build.mjs) under a mock
+browser bar. `src/addon-stub.js` stands in for the browser API: storage.local lives in localStorage `pg.addon.<key>`,
+the Tracker tab gets made-up past days plus today's likes from the playground tracker's own totals, and
+"Reload this tab" opens the site you came from with the look picked in the menu. The playground bar writes its
+current look into the menu's settings too, so both show the same. The menu's Simple / Advanced writes the shared
+`rice.menuMode`, so the cog menus follow it. When the popup changes, a rebuild picks it up.

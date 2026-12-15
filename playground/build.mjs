@@ -79,6 +79,27 @@ for (const [id, from] of Object.entries(NEWTABS)) {
   versions[id] = { name: 'New tab', from };
 }
 
+// The add-on's own menu (the popup), from THIS repo's extension/ folder: copied as it is, with a stand-in for the
+// browser API (src/addon-stub.js: mock storage, made-up tracker history) loaded before its first script.
+{
+  const ext = path.join(here, '..', 'extension');
+  const dest = path.join(out, 'addon');
+  fs.mkdirSync(dest, { recursive: true });
+  fs.cpSync(path.join(ext, 'popup'), path.join(dest, 'popup'), { recursive: true });
+  fs.copyFileSync(path.join(ext, 'common.js'), path.join(dest, 'common.js'));
+  if (fs.existsSync(path.join(ext, 'icons'))) fs.cpSync(path.join(ext, 'icons'), path.join(dest, 'icons'), { recursive: true });
+  for (const f of fs.readdirSync(path.join(dest, 'popup')).filter((n) => n.endsWith('.html'))) {
+    const p = path.join(dest, 'popup', f);
+    let html = fs.readFileSync(p, 'utf8');
+    const at = html.indexOf('<script');
+    const stub = '<script src="../../addon-stub.js"></script>\n';
+    html = at < 0 ? html.replace('</head>', stub + '</head>') : html.slice(0, at) + stub + html.slice(at);
+    fs.writeFileSync(p, html);
+  }
+  const manifest = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'), 'utf8'));
+  versions.addon = { name: manifest.name || 'Ricing', version: manifest.version, from: 'ricing-extension/extension/popup' };
+}
+
 for (const f of fs.readdirSync(path.join(here, 'src'))) {
   fs.copyFileSync(path.join(here, 'src', f), path.join(out, f));
 }

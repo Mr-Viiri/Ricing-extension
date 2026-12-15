@@ -65,13 +65,16 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
 <script src="versions.js"></script>
 <script>
 {
-  const SITES = [['x', 'X'], ['yt', 'YouTube'], ['ig', 'Instagram'], ['pn', 'Pinterest'], ['nt', 'New tab'], ['plain', 'Plain']];
+  const SITES = [['x', 'X'], ['yt', 'YouTube'], ['ig', 'Instagram'], ['pn', 'Pinterest'], ['nt', 'New tab'], ['plain', 'Plain'], ['addon', 'Add-on']];
   const LOOKS = [['stars', 'Stars'], ['wind', 'Night Wind'], ['water', 'Underwater'], ['off', 'Off']];
   // which looks exist where (same as the extension: Underwater is X only, the new tab has Stars and Night Wind)
   const V = (window.PG_VERSIONS && window.PG_VERSIONS.scripts) || {};
   // a site offers each look whose script was built (Underwater started on X only), plus Off
   const built = (site) => ['stars', 'wind', 'water'].filter((l) => V[l + '-' + site] || !window.PG_VERSIONS);
-  const HAS = { x: [...built('x'), 'off'], yt: [...built('yt'), 'off'], ig: [...built('ig'), 'off'], pn: [...built('pn'), 'off'], nt: ['stars', 'wind', ...(V['newtab-water'] ? ['water'] : [])], plain: built('x') };
+  const HAS = { x: [...built('x'), 'off'], yt: [...built('yt'), 'off'], ig: [...built('ig'), 'off'], pn: [...built('pn'), 'off'], nt: ['stars', 'wind', ...(V['newtab-water'] ? ['water'] : [])], plain: built('x'), addon: [] };
+  const REAL = ['x', 'yt', 'ig', 'pn'];
+  const AK = 'pg.addon.rice.settings';
+  const riceGet = () => { try { return JSON.parse(localStorage.getItem(AK)) || {}; } catch (e) { return {}; } };
   const KEY = 'pg.shell.v1';
   let st = { site: 'x', look: 'stars', tracker: true };
   try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
@@ -82,7 +85,13 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
     for (const [id, name] of list) {
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = name; b.dataset.id = id;
-      b.addEventListener('click', () => { st[key] = id; show(); });
+      b.addEventListener('click', () => {
+        if (key === 'site' && id !== st.site) {
+          if (id === 'addon') st.from = st.site;
+          else if (st.site === 'addon') fromAddon(id);
+        }
+        st[key] = id; show();
+      });
       box.append(b);
     }
   }
@@ -91,36 +100,54 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
   $('tracker').addEventListener('change', (e) => { st.tracker = e.target.checked; show(); });
 
   function verLine(id) { const v = V[id]; return v ? v.name + (v.version ? ' ' + v.version : '') : ''; }
+  // coming back from the add-on menu: use what was picked there for that site
+  function fromAddon(site) {
+    const r = riceGet();
+    const p = r.sites && r.sites[site];
+    if (REAL.includes(site) && p) { if (HAS[site].includes(p.look)) st.look = p.look; if (typeof p.tracker === 'boolean') st.tracker = p.tracker; }
+    if (site === 'nt' && r.newtab) st.look = { star: 'stars', wind: 'wind', water: 'water' }[r.newtab] || st.look;
+  }
+  // and the other way: the add-on menu shows what the playground is running
+  function toAddon() {
+    if (!REAL.includes(st.site) && st.site !== 'nt') return;
+    const r = riceGet();
+    if (st.site === 'nt') r.newtab = { stars: 'star', wind: 'wind', water: 'water' }[st.look];
+    else { r.sites = r.sites || {}; r.sites[st.site] = { look: st.look, tracker: st.tracker }; }
+    try { localStorage.setItem(AK, JSON.stringify(r)); localStorage.setItem('rice.newtab', r.newtab || 'wind'); } catch (e) {}
+  }
   function show() {
     if (!HAS[st.site]) st.site = 'x';
-    if (!HAS[st.site].includes(st.look)) st.look = HAS[st.site][0];
+    const addon = st.site === 'addon';
+    if (!addon && !HAS[st.site].includes(st.look)) st.look = HAS[st.site][0];
+    if (!addon) toAddon();
     try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
     for (const b of $('site').children) b.setAttribute('aria-pressed', String(b.dataset.id === st.site));
     for (const b of $('look').children) {
       b.setAttribute('aria-pressed', String(b.dataset.id === st.look));
       b.disabled = !HAS[st.site].includes(b.dataset.id);
-      b.title = b.disabled ? 'Not made for this site yet' : '';
+      b.title = addon ? 'Pick looks in the add-on menu' : b.disabled ? 'Not made for this site yet' : '';
     }
     const nt = st.site === 'nt';
     $('tracker').checked = st.tracker;
-    $('tracker').disabled = nt;
-    for (const id of ['like', 'like5', 'unlike']) $(id).disabled = nt;
+    $('tracker').disabled = nt || addon;
+    for (const id of ['like', 'like5', 'unlike']) $(id).disabled = nt || addon;
     // every change starts a fresh page (the scripts can't be unloaded), so go through about:blank first
-    const src = nt ? 'newtab-' + st.look + '.html' : 'frame.html#' + st.site + '-' + st.look + '-' + (st.tracker ? 1 : 0);
+    const src = addon ? 'addon.html' : nt ? 'newtab-' + st.look + '.html' : 'frame.html#' + st.site + '-' + st.look + '-' + (st.tracker ? 1 : 0);
     frame.src = 'about:blank';
     setTimeout(() => { frame.src = src; }, 30);
 
     const info = $('info');
     info.replaceChildren();
     const add = (label, text) => { const s = document.createElement('span'); const b = document.createElement('b'); b.textContent = text; s.append(label + ' ', b); info.append(s); };
-    if (nt) add('Running', 'the ' + { stars: 'Stars', wind: 'Night Wind', water: 'Underwater' }[st.look] + ' new tab page');
+    if (addon) add('Add-on menu', verLine('addon'));
+    else if (nt) add('Running', 'the ' + { stars: 'Stars', wind: 'Night Wind', water: 'Underwater' }[st.look] + ' new tab page');
     else {
       if (st.look !== 'off') add('Look', verLine(st.look + '-' + (st.site === 'plain' ? 'x' : st.site)));
       if (st.tracker || st.look === 'wind' || st.look === 'water') add('Tracker', verLine('tracker') + (st.tracker ? '' : ' (hidden: this look reacts to its likes)'));
     }
     if (window.PG_VERSIONS) add('Built', window.PG_VERSIONS.built);
     const s = document.createElement('span');
-    s.textContent = nt ? 'Shortcuts and search can\'t leave the playground.' : st.site === 'plain' ? 'Just the background (the X version of each look). The heart at the bottom takes the likes.' : 'Posts and pictures are made up. Cogs and buttons on the page work like on the real site.';
+    s.textContent = addon ? 'Pick a look per site here, then press "Reload this tab" or go back to a site.' : nt ? 'Shortcuts and search can\'t leave the playground.' : st.site === 'plain' ? 'Just the background (the X version of each look). The heart at the bottom takes the likes.' : 'Posts and pictures are made up. Cogs and buttons on the page work like on the real site.';
     info.append(s);
   }
 
@@ -146,6 +173,11 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
   function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
   window.addEventListener('message', (e) => {
     if (e.source !== frame.contentWindow || !e.data || typeof e.data !== 'object') return;
+    if (e.data.pg === 'addon-reload') {
+      const site = st.from && st.from !== 'addon' ? st.from : 'x';
+      fromAddon(site); st.site = site; show();
+      return;
+    }
     if (e.data.pg === 'nav') {
       let host = String(e.data.url);
       try { host = new URL(host).hostname; } catch (x) {}
