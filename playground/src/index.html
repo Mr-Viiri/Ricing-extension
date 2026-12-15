@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Looks playground</title>
-<meta name="claude:search" content="A playground for trying website themes live: mock X, YouTube, Instagram and Pinterest pages plus a browser new tab, each running a chosen look (Stars, Night Wind, Underwater) and a like tracker. Pick a site and a look in the top bar, press Like to fake a like and watch the effect and counter react. Works like a theme preview or userscript sandbox.">
+<meta name="claude:search" content="A playground for trying website themes live: mock X, YouTube, Instagram and Pinterest pages plus a browser new tab, each running a chosen look (Space, Wind, Underwater) and a like tracker. Pick a site and a look in the top bar, press Like to fake a like and watch the effect and counter react. Works like a theme preview or userscript sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -68,8 +68,8 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
 <script>
 {
   const SITES = [['x', 'X'], ['yt', 'YouTube'], ['ig', 'Instagram'], ['pn', 'Pinterest'], ['nt', 'New tab'], ['plain', 'Plain'], ['addon', 'Add-on']];
-  const LOOKS = [['stars', 'Stars'], ['wind', 'Night Wind'], ['water', 'Underwater'], ['off', 'Off']];
-  // which looks exist where (same as the extension: Underwater is X only, the new tab has Stars and Night Wind)
+  const LOOKS = [['stars', 'Space'], ['wind', 'Wind'], ['water', 'Underwater'], ['off', 'Off']];
+  // which looks exist where (same as the extension: Underwater is X only, every look on every site)
   const V = (window.PG_VERSIONS && window.PG_VERSIONS.scripts) || {};
   // a site offers each look whose script was built (Underwater started on X only), plus Off
   const built = (site) => ['stars', 'wind', 'water'].filter((l) => V[l + '-' + site] || !window.PG_VERSIONS);
@@ -134,7 +134,7 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
     const nt = st.site === 'nt';
     $('tracker').checked = st.tracker;
     $('tracker').disabled = nt || addon;
-    for (const id of ['like', 'like5', 'unlike']) $(id).disabled = nt || addon;
+    for (const id of ['like', 'like5', 'unlike']) $(id).disabled = nt || (addon && (st.from === 'nt' || !st.from));
     // every change starts a fresh page (the scripts can't be unloaded), so go through about:blank first
     const can3d = st.site === 'plain' && (st.look === 'stars' || st.look === 'wind') && !!V[st.look + '-x-3d'];
     $('g3dsw').hidden = !can3d;
@@ -147,14 +147,15 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
     info.replaceChildren();
     const add = (label, text) => { const s = document.createElement('span'); const b = document.createElement('b'); b.textContent = text; s.append(label + ' ', b); info.append(s); };
     if (addon) add('Add-on menu', verLine('addon'));
-    else if (nt) add('Running', 'the ' + { stars: 'Stars', wind: 'Night Wind', water: 'Underwater' }[st.look] + ' new tab page');
+    else if (nt) add('Running', 'the ' + { stars: 'Space', wind: 'Wind', water: 'Underwater' }[st.look] + ' new tab page');
     else {
-      if (st.look !== 'off') add('Look', verLine(st.look + '-' + (st.site === 'plain' ? 'x' : st.site)));
-      if (st.tracker || st.look === 'wind' || st.look === 'water') add('Tracker', verLine('tracker') + (st.tracker ? '' : ' (hidden: this look reacts to its likes)'));
+      const lv = V[st.look + '-' + (st.site === 'plain' ? 'x' : st.site)];
+      if (st.look !== 'off') add('Look', Object.fromEntries(LOOKS)[st.look] + (lv && lv.version ? ' ' + lv.version : ''));
+      if (st.look !== 'off' || st.tracker) add('Tracker', verLine('tracker') + (st.tracker ? '' : ' (panel hidden: the look still needs its likes)'));
     }
     if (window.PG_VERSIONS) add('Built', window.PG_VERSIONS.built);
     const s = document.createElement('span');
-    s.textContent = addon ? 'Pick a look per site here, then press "Reload this tab" or go back to a site.' : nt ? 'Shortcuts and search can\'t leave the playground.' : st.site === 'plain' ? 'Just the background (the X version of each look). The heart at the bottom takes the likes.' : 'Posts and pictures are made up. Cogs and buttons on the page work like on the real site.';
+    s.textContent = addon ? 'The site you came from sits behind the menu. Like works on it too.' : nt ? 'Shortcuts and search can\'t leave the playground.' : st.site === 'plain' ? 'Just the background (the X version of each look). The heart at the bottom takes the likes.' : 'Posts and pictures are made up. Cogs and buttons on the page work like on the real site.';
     info.append(s);
   }
 
@@ -180,9 +181,11 @@ iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; bac
   function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
   window.addEventListener('message', (e) => {
     if (e.source !== frame.contentWindow || !e.data || typeof e.data !== 'object') return;
-    if (e.data.pg === 'addon-reload') {
-      const site = st.from && st.from !== 'addon' ? st.from : 'x';
-      fromAddon(site); st.site = site; show();
+    if (e.data.pg === 'addon-applied') {
+      // "Reload this tab" in the add-on menu: the bar follows what the page behind it now runs
+      if (HAS[e.data.site] && (HAS[e.data.site].includes(e.data.look) || e.data.look === 'off')) st.look = e.data.look;
+      st.tracker = !!e.data.tracker;
+      try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (x) {}
       return;
     }
     if (e.data.pg === 'nav') {

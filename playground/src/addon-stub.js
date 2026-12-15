@@ -88,6 +88,21 @@
     },
     async clear() { for (const k of Object.keys(localStorage)) if (k.startsWith(P)) localStorage.removeItem(k); },
   };
+  // tabs.sendMessage: the add-on page passes it to the mock site and brings the answer back
+  let asks = 0;
+  const waiting = new Map();
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (e.source !== window.parent || !d || d.pg !== 'rice-reply' || !waiting.has(d.id)) return;
+    const w = waiting.get(d.id); waiting.delete(d.id); clearTimeout(w.t); w.ok(d.result);
+  });
+  function ask(msg) {
+    return new Promise((ok, no) => {
+      const id = ++asks;
+      waiting.set(id, { ok, t: setTimeout(() => { waiting.delete(id); no(new Error('no page')); }, 1500) });
+      tellShell({ pg: 'rice-send', id, msg });
+    });
+  }
   function tellShell(msg) { try { window.parent.postMessage(msg, '*'); } catch (e) { /* ignore */ } }
   // likes made in another playground tab show up here too
   window.addEventListener('storage', (e) => {
@@ -104,7 +119,7 @@
     tabs: {
       query: async () => [tab],
       reload: async () => tellShell({ pg: 'addon-reload' }),
-      sendMessage: async () => undefined,
+      sendMessage: (id, msg) => ask(msg),
       create: async (o) => { tellShell({ pg: 'nav', url: String((o && o.url) || '') }); return tab; },
       update: async () => tab,
       executeScript: async () => [],

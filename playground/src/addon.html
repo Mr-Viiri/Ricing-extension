@@ -14,29 +14,52 @@ body { font: 14px/1.4 system-ui, sans-serif; color: #e9e6f5; background: radial-
 .url { flex: 1; height: 30px; border-radius: 8px; background: #2b2a33; color: #b9b7c6; display: flex; align-items: center; padding: 0 12px; font-size: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ext { width: 34px; height: 34px; border-radius: 8px; border: 0; background: #3b3550; color: #fff; font-size: 17px; display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 0 2px #b48cff inset; }
 .ext:hover { background: #4a4266; }
-.stage { position: relative; min-height: calc(100% - 46px); }
+.stage { position: relative; height: calc(100% - 46px); }
+#site { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
 .pop { position: absolute; top: 8px; right: 8px; width: 320px; max-width: calc(100vw - 16px); border-radius: 12px; overflow: hidden; background: #0b0a18; box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08); transform-origin: top right; transition: opacity .15s, transform .15s; }
 .pop.shut { opacity: 0; transform: scale(.96) translateY(-6px); pointer-events: none; }
 .pop::before { content: ""; position: absolute; top: -6px; right: 14px; width: 12px; height: 12px; background: var(--popbg, #1d1640); transform: rotate(45deg); }
 .pop { overflow: visible; } .pop iframe { display: block; width: 100%; height: 420px; border: 0; border-radius: 12px; position: relative; }
-.note { position: absolute; left: 24px; top: 24px; max-width: min(440px, calc(100vw - 440px)); color: #a7a4bd; font-size: 14px; }
-.note b { color: #e9e6f5; }
-@media (max-width: 860px) { .note { position: static; max-width: none; padding: 14px 16px 0; } .pop { position: relative; top: auto; right: auto; margin: 14px auto 24px; } .pop::before { display: none; } }
+.note { position: absolute; left: 16px; bottom: 16px; max-width: min(460px, calc(100vw - 32px)); color: #cfcce0; font-size: 13px; background: rgba(10,10,20,.82); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 10px 12px; backdrop-filter: blur(6px); }
+.note b { color: #fff; }
+.note button { float: right; margin: -2px -4px 0 8px; background: none; border: 0; color: #a7a4bd; font-size: 16px; cursor: pointer; }
+@media (max-width: 560px) { .pop { right: 50%; transform: translateX(50%); } .pop.shut { transform: translateX(50%) scale(.96); } .pop::before { display: none; } }
 </style>
 <script src="versions.js"></script>
 </head>
 <body>
 <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="url" id="url"></span><button class="ext" id="ext" type="button" title="Ricing add-on" aria-expanded="true">✦</button></div>
 <div class="stage">
-  <p class="note" id="note"><b>The add-on's own menu</b>, the same files as in Firefox. Choices you make here are what the playground uses when you go back to a site, and Simple / Advanced changes the cog menus there too. Earlier days in the Tracker tab are made up; today counts the likes you make in the playground.</p>
+  <iframe id="site" title="The site this menu belongs to"></iframe>
+  <p class="note" id="note"><button type="button" id="hide" title="Hide">×</button><b>The add-on's own menu</b>, the same files as in Firefox, over the site you came from. Settings under Space, Wind and Underwater change the look behind it live. Picking another look shows after "Reload this tab". Earlier days in the Tracker page are made up; today counts the likes you make here.</p>
   <div class="pop" id="pop"><iframe id="menu" src="addon/popup/popup.html" title="Ricing add-on menu"></iframe></div>
 </div>
 <script>
 {
   const URLS = { x: 'x.com/home', yt: 'youtube.com/watch', ig: 'instagram.com', pn: 'pinterest.com', nt: 'New tab', plain: 'x.com/home' };
-  let from = 'x';
-  try { from = (JSON.parse(localStorage.getItem('pg.shell.v1')) || {}).from || 'x'; } catch (e) {}
-  document.getElementById('url').textContent = URLS[from] || URLS.x;
+  let sh = {};
+  try { sh = JSON.parse(localStorage.getItem('pg.shell.v1')) || {}; } catch (e) {}
+  const from = URLS[sh.from] && sh.from !== 'addon' ? sh.from : 'x';
+  document.getElementById('url').textContent = URLS[from];
+  const site = document.getElementById('site');
+  document.getElementById('hide').addEventListener('click', () => { document.getElementById('note').hidden = true; });
+  // the page behind the menu: the site you came from, with the look the add-on has for it
+  function load(first) {
+    let look = sh.look || 'wind', tracker = sh.tracker !== false;
+    let r = {};
+    try { r = JSON.parse(localStorage.getItem('pg.addon.rice.settings')) || {}; } catch (e) {}
+    if (!first) {
+      const p = r.sites && r.sites[from === 'plain' ? 'x' : from];
+      if (from === 'nt') look = { star: 'stars', wind: 'wind', water: 'water' }[r.newtab] || look;
+      else if (p) { look = p.look; tracker = p.tracker !== false; }
+      if (r.enabled === false && from !== 'nt') look = 'off';
+      parent.postMessage({ pg: 'addon-applied', site: from, look, tracker }, '*');
+    }
+    const src = from === 'nt' ? 'newtab-' + (look === 'off' ? 'wind' : look) + '.html' : 'frame.html#' + from + '-' + look + '-' + (tracker ? 1 : 0);
+    site.src = 'about:blank';
+    setTimeout(() => { site.src = src; }, 30);
+  }
+  load(true);
   const pop = document.getElementById('pop');
   const menu = document.getElementById('menu');
   const ext = document.getElementById('ext');
@@ -54,11 +77,21 @@ body { font: 14px/1.4 system-ui, sans-serif; color: #e9e6f5; background: radial-
       if (bg) pop.style.setProperty('--popbg', bg), pop.style.background = bg;
     } catch (e) {}
   }, 200);
-  // pass the menu's messages up to the playground bar
+  // the menu talks to the page behind it (settings) and to the playground bar; the bar's Like goes to the page
   window.addEventListener('message', (e) => {
-    if (e.source !== menu.contentWindow || !e.data || typeof e.data !== 'object') return;
-    if (e.data.pg === 'addon-close') { pop.classList.add('shut'); ext.setAttribute('aria-expanded', 'false'); return; }
-    try { parent.postMessage(e.data, '*'); } catch (x) {}
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (e.source === menu.contentWindow) {
+      if (d.pg === 'addon-close') { pop.classList.add('shut'); ext.setAttribute('aria-expanded', 'false'); return; }
+      if (d.pg === 'rice-send') { try { site.contentWindow.postMessage(d, '*'); } catch (x) {} return; }
+      if (d.pg === 'addon-reload') { load(false); return; }
+      try { parent.postMessage(d, '*'); } catch (x) {}
+    } else if (e.source === site.contentWindow) {
+      if (d.pg === 'rice-reply') { try { menu.contentWindow.postMessage(d, '*'); } catch (x) {} return; }
+      if (d.pg === 'nav') { try { parent.postMessage(d, '*'); } catch (x) {} }
+    } else if (e.source === parent && (d.pg === 'like' || d.pg === 'unlike')) {
+      try { site.contentWindow.postMessage(d, '*'); } catch (x) {}
+    }
   });
 }
 </script>

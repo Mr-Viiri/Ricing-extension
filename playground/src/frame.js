@@ -709,6 +709,10 @@
   }
 
   // ---------- Start: mock page, then the scripts in Tampermonkey's order ----------
+  // what the add-on's settings.js needs from the browser API
+  const riceListeners = [];
+  window.browser = { runtime: { onMessage: { addListener: (fn) => riceListeners.push(fn), removeListener: () => {} } } };
+
   function start() {
     document.title = S.title;
     css(`
@@ -724,9 +728,10 @@
     if (look === 'stars') files.push('sync-stars');
     if (look === 'wind') files.push('sync-wind');
     if (look !== 'off') files.push(look + '-' + (S.scripts || site) + (g3d ? '-3d' : ''));
-    const needsTracker = look === 'wind' || look === 'water';
+    const needsTracker = look !== 'off';   // the tracker is the only like detector: every look listens to it
     if (tracker || needsTracker) files.push('tracker');
     if (!tracker && needsTracker) css('#activity-tracker { display: none !important; }');
+    files.push('rice-settings');
     for (const f of files) {
       const s = document.createElement('script');
       s.src = 'scripts/' + f + '.js';
@@ -740,6 +745,12 @@
       if (!d || typeof d !== 'object') return;
       if (d.pg === 'like') fakeLike(false);
       else if (d.pg === 'unlike') fakeLike(true);
+      else if (d.pg === 'rice-send') {
+        // the add-on menu asks this page's settings.js (Space > / Wind > / Underwater > settings)
+        let res;
+        for (const fn of riceListeners) { try { const r = fn(d.msg, {}); if (r !== undefined) { res = r; break; } } catch (x) { /* ignore */ } }
+        Promise.resolve(res).then((result) => { try { e.source.postMessage({ pg: 'rice-reply', id: d.id, result }, '*'); } catch (x) { /* gone */ } });
+      }
     });
     try { parent.postMessage({ pg: 'ready', site, look, tracker }, '*'); } catch (e) { /* not in a frame */ }
   }

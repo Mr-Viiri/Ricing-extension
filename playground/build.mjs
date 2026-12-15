@@ -54,6 +54,11 @@ for (const [id, ref] of Object.entries(SCRIPTS)) {
   const m = text.match(/^\/\/ (.+?) (\d[\w.]*),/);
   wrap(id, text, m ? m[1] : id, 'in Ricing ' + manifest.version, 'ricing-extension/extension/' + rel);
 }
+{
+  // the add-on's settings.js: lets the add-on menu read and change the look's cog (the Add-on page uses it)
+  const t = fs.readFileSync(path.join(ext, 'settings.js'), 'utf8').replace(/window\.top\s*!==\s*window/g, 'false /* playground */');
+  fs.writeFileSync(path.join(out, 'scripts', 'rice-settings.js'), '// copied from extension/settings.js by playground/build.mjs. Edit it there.\n' + t);
+}
 for (const [id, from] of Object.entries(OPTIONAL)) {
   const file = path.join(src, from);
   if (!fs.existsSync(file)) { console.warn('note: no ' + from + ', presets sync left out'); continue; }
