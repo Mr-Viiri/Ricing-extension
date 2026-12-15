@@ -6,7 +6,8 @@
 // Each theme keeps its own list: star (Stars), ww (Night Wind), water (Underwater).
 (function () {
   'use strict';
-  if (window.top !== window) return;
+  if (window.top !== window || window.__riceBridge) return;
+  window.__riceBridge = true;
 
   const NS = { star: 'presets.star', ww: 'presets.ww', water: 'presets.water' };
 
@@ -48,9 +49,34 @@
     });
   }
 
+  // The Simple / Advanced choice of the cog menus: the looks keep it in the site's localStorage ("rice.menuMode");
+  // the add-on keeps one copy for every site and new tab, set here before the looks start and in the popup.
+  const MK = 'rice.menuMode';
+  const okMode = (v) => v === 'simple' || v === 'advanced';
+  let lastMode = null;
+  const pageMode = () => { try { return localStorage.getItem(MK); } catch (e) { return null; } };
+  browser.storage.local.get(MK).then((o) => {
+    if (okMode(o[MK])) {
+      lastMode = o[MK];
+      if (pageMode() !== lastMode) try { localStorage.setItem(MK, lastMode); } catch (e) { /* ignore */ }
+    } else {
+      lastMode = okMode(pageMode()) ? pageMode() : null;
+      if (lastMode) browser.storage.local.set({ [MK]: lastMode });
+    }
+  });
+  // switched in a cog menu on this page: tell every other site
+  setInterval(() => {
+    const v = pageMode();
+    if (okMode(v) && v !== lastMode) { lastMode = v; browser.storage.local.set({ [MK]: v }); }
+  }, 2000);
+
   // a preset saved or deleted in any tab shows up here straight away
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
+    if (changes[MK] && okMode(changes[MK].newValue) && changes[MK].newValue !== pageMode()) {
+      lastMode = changes[MK].newValue;
+      try { localStorage.setItem(MK, lastMode); } catch (e) { /* ignore */ }
+    }
     for (const ns of Object.keys(NS)) {
       if (changes[NS[ns]]) send(ns, cleanList(changes[NS[ns]].newValue));
     }

@@ -3,9 +3,6 @@
 (function () {
   'use strict';
 
-  const GALAXY_LAYER = 'behind';
-  const BASE_DENSITY = 1 / 9000;
-
   // ---------- Colour presets (night sky / wind / moonlight), the same list as the night wind scripts ----------
   const PRESETS = {
     moonlight: { name: 'Moonlight',       deep: '#1E2A5A', mid: '#7FA7FF', light: '#F4F1DE' },
@@ -13,9 +10,7 @@
     lagoon:    { name: 'Lagoon',          deep: '#0F766E', mid: '#2DD4BF', light: '#F0FDFA' },
     deepsea:   { name: 'Deep Sea',        deep: '#0B1E4D', mid: '#3B82F6', light: '#93C5FD' },
     glacier:   { name: 'Glacier',         deep: '#1E3A8A', mid: '#7DD3FC', light: '#F0F9FF' },
-    rain:      { name: 'Rain',            deep: '#1E293B', mid: '#38BDF8', light: '#E0F2FE' },
     storm:     { name: 'Storm',           deep: '#1F2937', mid: '#64748B', light: '#E2E8F0' },
-    mist:      { name: 'Mist',            deep: '#374151', mid: '#9CA3AF', light: '#F9FAFB' },
     biolum:    { name: 'Bioluminescence', deep: '#0E7490', mid: '#22D3EE', light: '#A3E635' },
     kelp:      { name: 'Kelp Forest',     deep: '#14532D', mid: '#4ADE80', light: '#ECFCCB' },
     coral:     { name: 'Coral Reef',      deep: '#9F1239', mid: '#FB7185', light: '#FDE68A' },
@@ -23,8 +18,7 @@
     autumn:    { name: 'Autumn Wind',     deep: '#7C2D12', mid: '#EA580C', light: '#FCD34D' },
     sakura:    { name: 'Sakura Breeze',   deep: '#831843', mid: '#F472B6', light: '#FCE7F3' },
     red:       { name: 'Red Tide',        deep: '#7F1D1D', mid: '#FF2D2D', light: '#FFD9CC' },
-    instagram: { name: 'Instagram',       deep: '#A855F7', mid: '#FF4696', light: '#FFCD46' },
-    pinterest: { name: 'Pinterest',       deep: '#7A0716', mid: '#E60023', light: '#FFD3D8' },
+    instagram: { name: 'Bloom',           deep: '#A855F7', mid: '#FF4696', light: '#FFCD46' },
     mono:      { name: 'Mono',            deep: '#374151', mid: '#D1D5DB', light: '#FFFFFF' },
   };
 
@@ -48,11 +42,18 @@
     eddies: 3,              // number of slowly wandering eddies the wind swirls around
     trail: 1,               // length of the wind streaks
     leaves: 0,              // share of the wind that carries leaves, 0 = none
-    gusts: true,            // now and then a long curling gust sweeps by
+    gusts: true,            // now and then a long wind current sweeps by
+    currentShape: 'spiral', // shape of those currents: 'spiral' (loops), 'whirl', 'waves', 'eddies', 'figure8' or 'straight'
+    currentTight: 1,        // how tightly they curl
+    currentSpin: 'random',  // which way they curl: 'random', 'cw' (clockwise) or 'ccw'
+    currentAmount: 1,       // how often they come (more = several at once)
     stars: 0.5,             // faint stars, 0 = none
     // the big wind swirl in the middle
     likeEffect: true,       // show the swirl
     collectStyle: 'swirl',  // what is in the middle: 'swirl' (wind swirl), 'blackhole', 'solar' or 'galaxy'
+    arms: 2, twist: 1, armWidth: 1, coreSize: 1, looseDust: 0.18, dust: 70,          // spiral galaxy style
+    bhSize: 1, bhDisc: 1, bhGlow: 1, bhGrains: 80, bhJets: true,                     // black hole style
+    solarPlanets: 8, solarMoons: 2, sunSize: 1, solarOrbits: true, solarBelt: true,  // solar system style
     swirlSize: 1,
     fullness: 260,          // streams in the swirl
     flatness: 0.42,         // 1 = seen from above, smaller = more from the side
@@ -61,19 +62,30 @@
     inflow: 1,              // how fast the streams spiral into the centre
     streamLength: 1,
     eyeSize: 1,             // size of the glowing centre
-    tilt: true,             // the swirl leans slightly toward your mouse
+    tilt: false,            // the swirl leans slightly toward your mouse (off by default, user asked)
     leanAmount: 1,          // how strongly it leans
     intro: true,            // opening animation when a new tab loads
+    fps: 30,                // frame rate: 0 = Auto (screen rate), or 60 / 30 / 20 / 15
     name: '',               // shown in the greeting
-    h24: true,              // 24-hour clock
-    seconds: false,
+    clockStyle: 'dust',     // 'dust' (wind-blown dust), 'moonlit', 'leaves', 'mist' or 'thin'
+    clockPos: 'left',       // 'left' (hours over minutes), 'center' (top centre) or 'corner' (small, top left)
+    clockHour12: false,     // 12-hour clock with AM/PM
+    clockSeconds: false,
+    clockDate: true,
+    clockDateFormat: 'long', // 'long' Monday 14 December, 'short' Mon 14 Dec, 'full' (with the year), 'numeric' 14.12.2026, 'iso'
+    clockSize: 1,
+    clockWeight: 300,       // font weight (100 thin ... 700 bold); dust, leaves and mist use it for their shapes
+    clockParticle: 1,       // size of the dust grains, leaves and mist puffs (0.4 fine ... 2.5 chunky)
+    clockColor: 'preset',   // 'preset' = follows the look, 'custom' = clockCustom
+    clockCustom: '#ffffff',
+    clockGlow: 1,
+    clockAnim: 1,           // how lively the clock moves (0 = still)
     engine: 'google',
     searchStyle: 'glass',   // search bar look: 'glass' (liquid glass) or 'neon'
     showShortcuts: true,
     orbitSpeed: 1,          // how fast the shortcut stars circle the galaxy
     orbitSize: 1,           // size of their orbit
     orbitSpread: 0.7,       // 0 = all on the galaxy's edge, 1 = spread from near the core to the edge
-    dustClock: true,        // clock drawn with dust
     brandColors: true,      // shortcut stars glow in their site's colours
     showGreeting: true,
     preset: 'moonlight',
@@ -100,7 +112,7 @@
               if (p && isFinite(p.x) && isFinite(p.y)) out.pos[pk] = { x: num01(p.x, 0, 1), y: num01(p.y, 0, 1) };
             }
           } else if (k === 'preset') {
-            if (v === 'custom' || PRESETS[v]) out.preset = v;
+            out.preset = v === 'custom' || PRESETS[v] ? v : 'custom';   // a preset that was removed keeps its colours as Custom
           } else if (typeof v === typeof d && (typeof v !== 'number' || isFinite(v))) {
             out[k] = v;
           }
@@ -110,6 +122,23 @@
     return out;
   }
   const cfg = loadCfg();
+  // One time only: leaning toward the mouse became opt-in (Dec 2026, user's request). Turn it off once for
+  // settings saved before that; after this the cog toggle decides and is never changed again.
+  try {
+    if (!localStorage.getItem('ntw.leanOptIn.v1')) {
+      localStorage.setItem('ntw.leanOptIn.v1', '1');
+      if (cfg.tilt) { cfg.tilt = false; localStorage.setItem(SETTINGS_KEY, JSON.stringify(cfg)); }
+    }
+  } catch (e) { /* storage blocked: defaults apply */ }
+  // Settings saved before the clock styles: carry over 24-hour, seconds and the plain (non-dust) clock.
+  try {
+    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+    if (raw && typeof raw === 'object' && !('clockStyle' in raw)) {
+      if (raw.h24 === false) cfg.clockHour12 = true;
+      if (raw.seconds === true) cfg.clockSeconds = true;
+      if (raw.dustClock === false) cfg.clockStyle = 'thin';
+    }
+  } catch (e) { /* nothing to carry over */ }
   let saveTimer = 0;
   function saveCfg() {
     clearTimeout(saveTimer);
@@ -190,19 +219,96 @@
     if (hr < 18) return 'Good afternoon';
     return 'Good evening';
   }
+  // ----- Clock -----
+  // Styles (cfg.clockStyle): 'dust' wind-blown dust (the digits are glowing dust that blows in on the wind),
+  // 'moonlit' soft pale moonlight digits with a small mark of tonight's moon phase, 'leaves' little leaves
+  // that flutter into the digits, 'mist' digits of soft mist that drift in and out of view, 'thin' minimal.
+  // Position (cfg.clockPos): 'left' (hours over minutes), 'center' (top centre), 'corner' (small, top left).
+  const CLOCK_STYLES = ['dust', 'moonlit', 'leaves', 'mist', 'thin'];
+  function clockOpts() {
+    const style = CLOCK_STYLES.includes(cfg.clockStyle) ? cfg.clockStyle : 'dust';
+    const pos = ['left', 'center', 'corner'].includes(cfg.clockPos) ? cfg.clockPos : 'left';
+    return { style, pos, particles: style === 'dust' || style === 'leaves' || style === 'mist' };
+  }
+  const hexRgb = (hx) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hx || ''));
+    if (!m) return '255, 255, 255';
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(', ');
+  };
+  const DATE_FORMATS = {
+    long: { weekday: 'long', day: 'numeric', month: 'long' },
+    short: { weekday: 'short', day: 'numeric', month: 'short' },
+    full: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
+  };
+  function dateText(d) {
+    const p2 = (n) => String(n).padStart(2, '0');
+    if (cfg.clockDateFormat === 'numeric') return d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear();
+    if (cfg.clockDateFormat === 'iso') return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+    return d.toLocaleDateString('en-GB', DATE_FORMATS[cfg.clockDateFormat] || DATE_FORMATS.long);
+  }
+  // a little picture of tonight's moon beside the Moonlit clock
+  let markPhase = -1;
+  function drawMoonMark(force) {
+    const cv = $('nt-moonmark');
+    if (!cv) return;
+    const p = typeof moonPhaseNow === 'function' ? moonPhaseNow() : 0.5;
+    const fsz = parseFloat(getComputedStyle($('nt-time')).fontSize) || 120;
+    const S = Math.round(Math.max(16, Math.min(72, fsz * 0.42)));
+    // the canvas has room around the moon for its glow; negative margins keep it in the same place beside the digits
+    const pad = 8, T = S + pad * 2, d = 2;
+    if (!force && Math.abs(p - markPhase) < 0.002 && cv.width === T * d) return;
+    markPhase = p;
+    const x = cv.getContext('2d');
+    cv.width = cv.height = T * d; cv.style.width = cv.style.height = T + 'px';
+    cv.style.margin = 'calc(0.6em - ' + pad + 'px) ' + -pad + 'px ' + -pad + 'px ' + (2 - pad) + 'px';
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, cv.width, cv.height);
+    x.setTransform(d, 0, 0, d, T * d / 2, T * d / 2);   // origin = the moon's centre (in device pixels)
+    const r = S / 2 - 1;
+    // the dark side, softly lit by earthshine, with a faint rim, so the whole moon reads even at a thin crescent
+    x.fillStyle = 'rgba(' + LIGHT + ', 0.14)';
+    x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = 'rgba(' + LIGHT + ', 0.28)'; x.lineWidth = 1;
+    x.beginPath(); x.arc(0, 0, r - 0.5, 0, Math.PI * 2); x.stroke();
+    const waxing = p < 0.5, k = Math.cos(p * Math.PI * 2);
+    x.fillStyle = 'rgb(' + (cfg.clockColor === 'custom' ? hexRgb(cfg.clockCustom) : LIGHT) + ')';
+    x.shadowColor = 'rgba(' + LIGHT + ', 0.8)'; x.shadowBlur = 6;
+    x.beginPath();
+    x.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, !waxing);
+    x.ellipse(0, 0, Math.max(0.01, r * Math.abs(k)), r, 0, Math.PI / 2, -Math.PI / 2, waxing ? k > 0 : k <= 0);
+    x.fill();
+  }
   function tickClock() {
     const d = new Date();
+    const o = clockOpts();
     let hr = d.getHours();
     let suffix = '';
-    if (!cfg.h24) { suffix = hr < 12 ? 'AM' : 'PM'; hr = hr % 12 || 12; }
+    if (cfg.clockHour12) { suffix = hr < 12 ? 'AM' : 'PM'; hr = hr % 12 || 12; }
     const p2 = (n) => String(n).padStart(2, '0');
-    // hours above minutes, on the left side
-    const lines = [cfg.h24 ? p2(hr) : String(hr), p2(d.getMinutes())];
-    if (cfg.seconds) lines.push(p2(d.getSeconds()));
-    $('nt-time').textContent = lines.join('\n');
-    if (cfg.dustClock) dustClock.show(lines);
+    const hh = cfg.clockHour12 ? String(hr) : p2(hr), mm = p2(d.getMinutes()), ss = p2(d.getSeconds());
+    const stacked = o.pos === 'left';
+    const lines = stacked ? [hh, mm] : [hh + ':' + mm];
+    if (cfg.clockSeconds) lines.push(ss);
+    // text clocks: seconds smaller, under the minutes (stacked) or after them
+    const tEl = $('nt-time');
+    const main = stacked ? hh + '\n' + mm : hh + ':' + mm;
+    if (tEl.firstChild && tEl.firstChild.nodeType === 3 && tEl.firstChild.nodeValue === main && (!!tEl.children[0]) === !!cfg.clockSeconds) {
+      if (cfg.clockSeconds) tEl.children[0].textContent = (stacked ? '' : ':') + ss;
+    } else {
+      while (tEl.firstChild) tEl.firstChild.remove();
+      tEl.appendChild(document.createTextNode(main));
+      if (cfg.clockSeconds) {
+        const sp = document.createElement('span');
+        sp.className = 'nt-sec' + (stacked ? ' nt-sec-under' : '');
+        sp.textContent = (stacked ? '' : ':') + ss;
+        tEl.appendChild(sp);
+      }
+    }
+    if (o.particles) dustClock.show(lines, stacked);
+    if (o.style === 'moonlit') drawMoonMark();
     $('nt-ampm').textContent = suffix;
-    $('nt-date').textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('nt-date').textContent = dateText(d);
     const name = (cfg.name || '').trim();
     $('nt-greet').textContent = greetingWord(d.getHours()) + (name ? ', ' + name : '');
   }
@@ -215,12 +321,6 @@
   }
   // The search bar opens out of the galaxy's core: press SPACE (or /), or click the core. Esc closes it.
   let searchOpen = false;
-  // the glass sheen follows the mouse over the search bar
-  $('nt-search').addEventListener('pointermove', (e) => {
-    const r = $('nt-search').getBoundingClientRect();
-    $('nt-search').style.setProperty('--gx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
-    $('nt-search').style.setProperty('--gy', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
-  });
   function openSearch() {
     const f = $('nt-search');
     const G = fxApi.getGeom();
@@ -414,38 +514,50 @@
     });
   }
 
-  // ----- Dust clock: the digits are made of glowing dust that flows into each new time -----
+  // ----- Particle clocks (dust, leaves, mist): the digits are made of little things that flow into each new time -----
   const dustClock = (() => {
     const cv = $('nt-dust');
     const c = cv.getContext('2d');
     const off = document.createElement('canvas');
     const oc = off.getContext('2d', { willReadFrequently: true });
     const d = Math.min(window.devicePixelRatio || 1, 2);
-    let W = 0, H = 0, key = '', parts = [], last = 0, busyUntil = 0, started = false;   // parts: all dust, for drawing
-    const mouse = { x: -1e4, y: -1e4 };
-    cv.addEventListener('mousemove', (e) => {
-      const r = cv.getBoundingClientRect();
-      mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
-      busyUntil = performance.now() + 600;
-    });
-    cv.addEventListener('mouseleave', () => { mouse.x = mouse.y = -1e4; });
-
-    // Each digit has its own dust, so when the seconds tick only the digit that changed moves.
-    const slots = {};          // "line:char" -> { ch, x, y, font, parts }
-    function layout(lines) {
-      const fs = Math.round(Math.min(200, Math.max(84, window.innerHeight * 0.18)));
-      const font = (px) => '300 ' + px + 'px ' + getComputedStyle(document.body).fontFamily;
-      const pad = 16, lh = fs * 0.9, sfs = Math.round(fs * 0.42);
-      const rows = [
-        { text: lines[0], f: font(fs), y: pad + fs * 0.78, size: fs, x: pad },
-        { text: lines[1], f: font(fs), y: pad + fs * 0.78 + lh, size: fs, x: pad },
-      ];
-      if (lines[2]) rows.push({ text: lines[2], f: font(sfs), y: pad + fs * 0.78 + lh + sfs * 1.2, size: sfs, x: pad + 2 });
-      // a fixed width per row (widest digits), so the canvas doesn't change size every minute
+    let W = 0, H = 0, key = '', parts = [], last = 0, busyUntil = 0, started = false, mode = 'dust', pad = 16;
+    const slots = {};          // "row:char" -> { ch, x, y, font, parts }: each digit has its own particles
+    const windDir = () => {
+      const a = (cfg.windDir || 0) * Math.PI / 180;
+      return { dx: Math.cos(a), dy: Math.sin(a) };
+    };
+    function layout(lines, stacked) {
+      const o = clockOpts();
+      const posK = o.pos === 'center' ? 0.72 : (o.pos === 'corner' ? 0.4 : 1);
+      const fs = Math.round(Math.min(200, Math.max(84, window.innerHeight * 0.18)) * Math.max(0.4, cfg.clockSize || 1) * posK);
+      let wt = Math.round(cfg.clockWeight || 300);
+      if (mode === 'leaves') wt = Math.max(wt, 500);
+      if (mode === 'mist') wt = Math.max(wt, 400);
+      const font = (px) => wt + ' ' + px + 'px ' + getComputedStyle(document.body).fontFamily;
+      pad = mode === 'mist' ? Math.round(fs * 0.22) : (mode === 'leaves' ? 22 : 16);
+      const lh = fs * 0.9, sfs = Math.round(fs * 0.42);
+      const rows = [];
+      if (stacked) {
+        rows.push({ text: lines[0], f: font(fs), y: pad + fs * 0.78, size: fs, x: pad });
+        rows.push({ text: lines[1], f: font(fs), y: pad + fs * 0.78 + lh, size: fs, x: pad });
+        if (lines[2]) rows.push({ text: lines[2], f: font(sfs), y: pad + fs * 0.78 + lh + sfs * 1.2, size: sfs, x: pad + 2 });
+      } else {
+        rows.push({ text: lines[0], f: font(fs), y: pad + fs * 0.78, size: fs, x: pad });
+        if (lines[1]) rows.push({ text: lines[1], f: font(sfs), y: pad + fs * 0.78, size: sfs, x: 0, after: 0 });
+      }
+      // fixed cells (widest digit), so the canvas doesn't change size every minute and a "1" doesn't shift things
       let w = 0;
-      rows.forEach((r) => { oc.font = r.f; r.cw = oc.measureText('0').width; w = Math.max(w, r.cw * Math.max(2, r.text.length)); });
-      const nw = Math.ceil(w + pad * 2 + 8);
-      const nh = Math.ceil(pad * 2 + fs * 0.84 + lh + (lines[2] ? sfs * 1.25 : 0));
+      rows.forEach((r) => {
+        oc.font = r.f;
+        r.cw = oc.measureText('0').width;
+        r.colw = oc.measureText(':').width + r.size * 0.06;
+        r.width = [...r.text].reduce((t, ch) => t + (ch === ':' ? r.colw : r.cw), 0);
+      });
+      if (!stacked && rows[1]) rows[1].x = rows[0].x + rows[0].width + fs * 0.12;
+      rows.forEach((r) => { w = Math.max(w, r.x + Math.max(r.width, r.cw * 2)); });
+      const nw = Math.ceil(w + pad + 8);
+      const nh = Math.ceil(stacked ? pad * 2 + fs * 0.84 + lh + (lines[2] ? sfs * 1.25 : 0) : pad * 2 + fs * 0.9);
       if (nw !== W || nh !== H) {
         W = nw; H = nh;
         cv.width = W * d; cv.height = H * d;
@@ -458,11 +570,10 @@
         oc.font = r.f;
         let x = r.x;
         for (let j = 0; j < r.text.length; j++) {
-          const ch = r.text[j];
+          const ch = r.text[j], cell = ch === ':' ? r.colw : r.cw;
           const cw = oc.measureText(ch).width;
-          // digits sit centred in equal cells, so a narrow "1" doesn't shift its neighbour
-          items.push({ key: i + ':' + j, ch, x: Math.round(x + (r.cw - cw) / 2), y: Math.round(r.y), font: r.f, size: r.size, cw: r.cw });
-          x += r.cw;
+          items.push({ key: i + ':' + j, ch, x: Math.round(x + (cell - cw) / 2), y: Math.round(r.y), font: r.f, size: r.size, cw: cell });
+          x += cell;
         }
       });
       return items;
@@ -476,7 +587,9 @@
       oc.font = it.font;
       oc.fillText(it.ch, it.x, it.y);
       const img = oc.getImageData(x0, y0, w, h).data;
-      const step = Math.max(2, Math.round(it.size / 58));
+      const per = mode === 'leaves' ? 24 : (mode === 'mist' ? 24 : 58);
+      // bigger particles sit a little further apart, fine dust packs closer, so the digits stay readable
+      const step = Math.max(2, Math.round(it.size / per * Math.sqrt(psize())));
       const pts = [];
       for (let y = 0; y < h; y += step) {
         for (let x = 0; x < w; x += step) {
@@ -485,16 +598,35 @@
       }
       return pts;
     }
+    function psize() { const v = +cfg.clockParticle; return v > 0 ? Math.min(3, Math.max(0.3, v)) : 1; }
     function colour() {
       const q = Math.random();
+      if (cfg.clockColor === 'custom') {
+        const cu = hexRgb(cfg.clockCustom);
+        return q < 0.8 ? cu : (q < 0.92 ? LIGHT : MID);
+      }
+      if (mode === 'leaves') return q < 0.4 ? LIGHT : (q < 0.75 ? MID : (q < 0.9 ? '255, 244, 228' : DEEP));
+      if (mode === 'mist') return q < 0.55 ? '236, 240, 255' : (q < 0.85 ? LIGHT : MID);
       return q < 0.68 ? '255, 244, 228' : (q < 0.84 ? MID : (q < 0.93 ? LIGHT : DEEP));
     }
-    function show(lines, force) {
-      const k = lines.join('|') + '|' + window.innerHeight;
+    function newPart(pt) {
+      const p = { x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, a: 0, dead: false, col: colour(),
+        s: 1.1 + Math.random() * 1.2, ph: Math.random() * 6.3, f: 0.6 + Math.random() * 1.4, rot: Math.random() * 6.3 };
+      if (started) {
+        // it blows in on the wind, from the upwind side
+        const { dx, dy } = windDir(), far = 60 + Math.random() * 160;
+        p.x = pt[0] - dx * far + (Math.random() - 0.5) * 40; p.y = pt[1] - dy * far + (Math.random() - 0.5) * 40;
+      }
+      return p;
+    }
+    function show(lines, stacked, force) {
+      const m = clockOpts().style;
+      const k = lines.join('|') + '|' + stacked + '|' + window.innerHeight + '|' + m + '|' + cfg.clockSize + '|' + cfg.clockWeight + '|' + cfg.clockPos + '|' + psize();
       if (k === key && !force) return;
       key = k;
+      if (m !== mode) { mode = m; Object.keys(slots).forEach((sk) => delete slots[sk]); parts.forEach((p) => { p.dead = true; }); }
       const now = performance.now();
-      const items = layout(lines);
+      const items = layout(lines, stacked);
       const seen = {};
       let changed = false;
       items.forEach((it) => {
@@ -503,25 +635,20 @@
         if (old && old.ch === it.ch && old.x === it.x && old.y === it.y && old.font === it.font) return;
         changed = true;
         const pts = samplePoints(it);
-        // match this digit's old dust to the new shape in reading order, so it flows rather than jumps
+        // match this digit's old particles to the new shape in reading order, so they flow rather than jump
         const order = (a, b) => (a[0] * 0.55 + a[1]) - (b[0] * 0.55 + b[1]);
         pts.sort(order);
         const live = (old ? old.parts : []).filter((p) => !p.dead).sort((a, b) => order([a.tx, a.ty], [b.tx, b.ty]));
         const mine = [];
         pts.forEach((pt, i) => {
           let p = live[i];
-          if (!p) {
-            p = { x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, a: 0, dead: false,
-              col: colour(), s: 1.1 + Math.random() * 1.2, ph: Math.random() * 6.3, f: 0.6 + Math.random() * 1.4 };
-            if (started) { p.x = pt[0] + (Math.random() - 0.5) * 50; p.y = pt[1] + (Math.random() - 0.5) * 50; }
-            parts.push(p);
-          }
+          if (!p) { p = newPart(pt); parts.push(p); }
           p.tx = pt[0]; p.ty = pt[1];
           p.delay = now + (started ? Math.random() * 350 : Math.random() * 900);
           if (reduceMotion) { p.x = p.tx; p.y = p.ty; p.a = 1; }
           mine.push(p);
         });
-        for (let i = pts.length; i < live.length; i++) live[i].dead = true;   // leftovers float away
+        for (let i = pts.length; i < live.length; i++) live[i].dead = true;   // leftovers blow away
         slots[it.key] = { ch: it.ch, x: it.x, y: it.y, font: it.font, parts: mine };
       });
       Object.keys(slots).forEach((sk) => {
@@ -533,16 +660,30 @@
       started = true;
       if (changed) busyUntil = now + 2000;
     }
+    // soft round sprites for the mist, one per colour
+    const sprites = {};
+    function sprite(col) {
+      if (sprites[col]) return sprites[col];
+      const s = document.createElement('canvas');
+      s.width = s.height = 64;
+      const x = s.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(' + col + ', 1)'); gr.addColorStop(0.4, 'rgba(' + col + ', 0.45)'); gr.addColorStop(1, 'rgba(' + col + ', 0)');
+      x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+      return (sprites[col] = s);
+    }
     function frame(now) {
       requestAnimationFrame(frame);
-      if (!cfg.dustClock || !W) return;
+      if (!clockOpts().particles || !W || document.hidden) return;
       const busy = now < busyUntil;
-      if (now - last < (busy ? 15 : 45)) return;
+      const anim = Math.max(0, cfg.clockAnim == null ? 1 : cfg.clockAnim);
+      if (now - last < (busy ? 15 : (mode === 'dust' ? 45 : 33))) return;
       const k = Math.min(3, (now - (last || now)) / 16.7);
       last = now;
       c.clearRect(0, 0, W, H);
-      c.globalCompositeOperation = 'lighter';
+      c.globalCompositeOperation = mode === 'leaves' ? 'source-over' : 'lighter';
       const damp = Math.pow(0.82, k);
+      const { dx, dy } = windDir();
+      const fsNow = H / 2.2, ps = psize();
       let alive = 0;
       for (let i = 0; i < parts.length; i++) {
         const p = parts[i];
@@ -550,35 +691,87 @@
           p.vx = (p.vx + (p.tx - p.x) * 0.055 * k) * damp;
           p.vy = (p.vy + (p.ty - p.y) * 0.055 * k) * damp;
         } else if (p.dead) {
-          p.vy -= 0.02 * k; p.vx *= damp;              // leftover dust floats away
-        }
-        const dx = p.x - mouse.x, dy = p.y - mouse.y, d2 = dx * dx + dy * dy;
-        if (d2 < 1100) {                                // the mouse scatters the dust a little
-          const dd = Math.sqrt(d2) || 1, f = (1100 - d2) / 1100 * 1.4 * k;
-          p.vx += dx / dd * f; p.vy += dy / dd * f;
+          p.vx = p.vx * damp + dx * 0.09 * k; p.vy = p.vy * damp + dy * 0.09 * k - 0.015 * k;   // blown away downwind
         }
         p.x += p.vx * k; p.y += p.vy * k;
         p.a = p.dead ? p.a - 0.025 * k : Math.min(1, p.a + 0.03 * k);
         if (p.dead && p.a <= 0) continue;
         parts[alive++] = p;
         if (p.a <= 0) continue;
-        const tw = 0.6 + 0.4 * Math.sin(now * 0.0016 * p.f + p.ph);
-        const wx = Math.sin(now * 0.0007 * p.f + p.ph) * 0.45, wy = Math.cos(now * 0.0006 * p.f + p.ph * 1.3) * 0.45;
-        c.globalAlpha = p.a * tw;
-        c.fillStyle = 'rgb(' + p.col + ')';
-        c.fillRect(p.x + wx - p.s / 2, p.y + wy - p.s / 2, p.s, p.s);
+        if (mode === 'dust') {
+          const tw = 1 - Math.min(0.7, 0.4 * anim) * (0.5 - 0.5 * Math.sin(now * 0.0016 * p.f + p.ph));
+          const wx = Math.sin(now * 0.0007 * p.f + p.ph) * 0.45 * anim, wy = Math.cos(now * 0.0006 * p.f + p.ph * 1.3) * 0.45 * anim;
+          c.globalAlpha = p.a * tw;
+          c.fillStyle = 'rgb(' + p.col + ')';
+          const sz = p.s * ps;
+          c.fillRect(p.x + wx - sz / 2, p.y + wy - sz / 2, sz, sz);
+        } else if (mode === 'leaves') {
+          // each leaf flutters on its own and swings a little with the wind
+          const fl = Math.sin(now * 0.0021 * p.f + p.ph);
+          const wx = Math.sin(now * 0.0009 * p.f + p.ph) * 1.4 * anim, wy = Math.cos(now * 0.0008 * p.f + p.ph) * 1.0 * anim;
+          const L = (2.4 + p.s * 0.9) * Math.max(0.6, fsNow / 105) * ps;
+          c.save();
+          c.translate(p.x + wx, p.y + wy);
+          c.rotate(p.rot + fl * 0.45 * anim);
+          c.scale(1, 0.7 + 0.3 * Math.abs(Math.cos(now * 0.0017 * p.f + p.ph * 2)) * Math.min(1, anim + 0.2));   // turning over
+          c.globalAlpha = p.a * 0.92;
+          c.fillStyle = 'rgb(' + p.col + ')';
+          c.beginPath();
+          c.moveTo(-L, 0);
+          c.quadraticCurveTo(-L * 0.1, -L * 0.75, L, 0);
+          c.quadraticCurveTo(-L * 0.1, L * 0.75, -L, 0);
+          c.fill();
+          c.restore();
+        } else {
+          // mist: soft glows; slow bands of light pass over the digits, so they drift in and out of view
+          const band = 0.5 + 0.5 * Math.sin(now * 0.00035 * (0.4 + anim) - p.x * 0.012 + p.y * 0.006);
+          const br = 1 - Math.min(0.85, 0.55 * anim) * (1 - band);
+          const wx = Math.sin(now * 0.0004 * p.f + p.ph) * 2.2 * anim, wy = Math.cos(now * 0.00035 * p.f + p.ph) * 1.6 * anim;
+          const R = (4 + p.s * 2.4) * Math.max(0.5, fsNow / 110) * ps;
+          c.globalAlpha = p.a * 0.32 * br;
+          c.drawImage(sprite(p.col), p.x + wx - R, p.y + wy - R, R * 2, R * 2);
+        }
       }
+      c.globalAlpha = 1;
       parts.length = alive;
     }
     requestAnimationFrame(frame);
-    return { show, refresh: () => { key = ''; } };
+    return {
+      show,
+      refresh: () => { key = ''; },
+      recolor: () => { parts.forEach((p) => { p.col = colour(); }); Object.keys(sprites).forEach((sk) => delete sprites[sk]); },
+    };
   })();
   window.addEventListener('resize', () => { dustClock.refresh(); tickClock(); });
+
+  function applyClock() {
+    const o = clockOpts();
+    const g = Math.max(0, cfg.clockGlow == null ? 1 : cfg.clockGlow);
+    const anim = Math.max(0, cfg.clockAnim == null ? 1 : cfg.clockAnim);
+    const col = cfg.clockColor === 'custom' ? hexRgb(cfg.clockCustom) : '';
+    root.classList.toggle('nt-text-clock', !o.particles);
+    CLOCK_STYLES.forEach((s) => root.classList.toggle('nt-clock-' + s, o.style === s));
+    ['left', 'center', 'corner'].forEach((p) => root.classList.toggle('nt-clock-at-' + p, o.pos === p));
+    root.classList.toggle('nt-no-date', cfg.clockDate === false);
+    root.classList.toggle('nt-clock-custom', !!col);
+    const st = root.style;
+    st.setProperty('--nt-clock-col', col || '255, 255, 255');
+    st.setProperty('--nt-clock-scale', String(Math.max(0.4, cfg.clockSize || 1) * (o.pos === 'center' ? 0.72 : (o.pos === 'corner' ? 0.4 : 1))));
+    st.setProperty('--nt-clock-weight', String(Math.round(cfg.clockWeight || 300)));
+    st.setProperty('--nt-clock-glow', String(g));
+    st.setProperty('--nt-clock-speed', anim > 0 ? (7 / anim).toFixed(2) + 's' : '0s');
+    root.classList.toggle('nt-clock-still', anim === 0);
+    $('nt-dust').style.filter = g > 0 && o.style !== 'mist'
+      ? 'drop-shadow(0 0 ' + (6 * g).toFixed(1) + 'px rgba(' + (col || MID) + ', ' + Math.min(0.9, 0.3 + 0.25 * g).toFixed(2) + '))' : 'none';
+    dustClock.recolor();
+    dustClock.refresh();
+    drawMoonMark(true);
+  }
 
   function applyPage() {
     root.classList.toggle('nt-no-shortcuts', !cfg.showShortcuts);
     root.classList.toggle('nt-no-greet', !cfg.showGreeting);
-    root.classList.toggle('nt-text-clock', !cfg.dustClock);
+    applyClock();
     root.classList.toggle('nt-glass', cfg.searchStyle !== 'neon');
     $('nt-q').placeholder = 'Search ' + (ENGINES[cfg.engine] || ENGINES.google).name + ' or type a site';
     tickClock();
@@ -593,6 +786,13 @@
   const ctx = canvas.getContext('2d');
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Frame rate setting (cfg.fps): 0 = Auto (the screen's own rate), else the most frames per second.
+  // Nothing is drawn while a video (or anything else) is fullscreen.
+  function frameDue(t, last) {
+    if (document.fullscreenElement) return false;
+    const f = +cfg.fps;
+    return !(f > 0) || t - last >= 1000 / f - 2;
+  }
   const TAU = Math.PI * 2;
   let w = 0, h = 0, dpr = 1;
   const mouse = { x: -1, y: -1, downX: -1, downY: -1, downT: 0 };
@@ -836,6 +1036,7 @@
     wind = Array.from({ length: n }, () => newWind(true));
   }
   const fv = { x: 0, y: 0 };
+  const HIST_RATE = 60;            // tail points per second
   function drawWind(dt) {
     const COL = [DEEP, MID, LIGHT];
     const maxHist = Math.round(10 + 26 * Math.max(0.2, cfg.trail));
@@ -846,9 +1047,12 @@
       const p = wind[i];
       p.age += k;
       flowAt(p.x, p.y, fv);
+      const ox = p.x, oy = p.y;
       p.x += fv.x * k * p.sp;
       p.y += fv.y * k * p.sp;
-      p.hist.push(p.x, p.y);
+      // the tail keeps the same length at any frame rate: in-between points for longer frames
+      const steps = Math.max(1, Math.min(8, Math.round(dt * HIST_RATE)));
+      for (let q = 1; q <= steps; q++) p.hist.push(ox + (p.x - ox) * q / steps, oy + (p.y - oy) * q / steps);
       if (p.hist.length > maxHist * 2) p.hist.splice(0, p.hist.length - maxHist * 2);
       if (p.age > p.life + 1.5 || p.x < -300 || p.x > w + 300 || p.y < -300 || p.y > h + 300) { wind[i] = newWind(false); continue; }
       const fade = Math.min(1, p.age / 1.2) * Math.max(0, Math.min(1, (p.life + 1.5 - p.age) / 1.5));
@@ -883,46 +1087,186 @@
     }
   }
 
-  // ---------- Gusts: a long flowing line that curls once as it crosses the screen ----------
-  let gust = null;
-  function newGust() {
-    const len = Math.hypot(w, h) + 500;
-    const { dx, dy } = windVec();
-    return {
-      x0: w / 2 - dx * len / 2 + (-dy) * (Math.random() - 0.5) * h * 0.6,
-      y0: h / 2 - dy * len / 2 + dx * (Math.random() - 0.5) * h * 0.6,
-      s: 0, len, sp: 480 + Math.random() * 260, amp: 18 + Math.random() * 26, lam: 110 + Math.random() * 120,
-      curlAt: len * (0.3 + Math.random() * 0.35), R: 28 + Math.random() * 30, dir: Math.random() < 0.5 ? 1 : -1,
-    };
+  // ---------- Wind currents: long flowing ribbons that sweep by now and then ----------
+  // Each current's path is built from its bend along the way (heading = running sum of the bend), and every
+  // bend rises and falls smoothly, so every shape is one flowing line with no corners. Shapes (cfg.currentShape):
+  //   spiral   - (default) a wide sweep, a big loop, a smaller loop the other way, then it glides off downwind
+  //   whirl    - comes in on the wind and winds into a tightening whirl that fades at its eye
+  //   waves    - a gentle wavy line
+  //   eddies   - loops round a few soft eddies and carries on
+  //   figure8  - swings left and right in looping figure eights
+  //   straight - a straight streak with the faintest wave
+  // A current is drawn as a ribbon: a soft glow, a few fine strands that braid a little, and a bright head.
+  const CURRENT_SHAPES = ['spiral', 'whirl', 'waves', 'eddies', 'figure8', 'straight'];
+  let currents = [];
+  function currentShape() {
+    return CURRENT_SHAPES.includes(cfg.currentShape) ? cfg.currentShape : 'spiral';
   }
-  function gustPoint(g, s) {
-    const { dx, dy } = windVec();
-    let along = s, side = g.amp * Math.sin(s / g.lam);
-    const p = (s - g.curlAt) / g.R;
-    if (p > 0 && p < TAU) {             // the curl: one loop, like a trochoid
-      along = s - 1.7 * g.R * Math.sin(p);
-      side += g.dir * 1.7 * g.R * (1 - Math.cos(p));
+  // smooth bend bumps: each {len, ang} turns the heading by ang over len px (rising and falling like a wave)
+  function bendAt(segs, s) {
+    for (const g of segs) {
+      if (s < g.len) return g.ang ? g.ang * (1 - Math.cos(TAU * s / g.len)) / g.len : 0;
+      s -= g.len;
     }
-    return { x: g.x0 + dx * along - dy * side, y: g.y0 + dy * along + dx * side };
+    return 0;
   }
-  function drawGust(dt) {
-    if (!cfg.gusts || reduceMotion) { gust = null; return; }
-    if (!gust && Math.random() < 0.0025) gust = newGust();
-    if (!gust) return;
-    gust.s += gust.sp * dt * Math.max(0.4, cfg.windSpeed);
-    const TAIL = 420, N = 46;
-    let prev = gustPoint(gust, gust.s);
-    for (let i = 1; i <= N; i++) {
-      const s = gust.s - TAIL * i / N;
-      if (s < 0) break;
-      const pt = gustPoint(gust, s);
-      const f = 1 - i / N;
-      ctx.strokeStyle = `rgba(${i < 7 ? LIGHT : MID}, ${0.6 * f})`;
-      ctx.lineWidth = 0.5 + 2.2 * f;
-      ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(pt.x, pt.y); ctx.stroke();
-      prev = pt;
+  function newCurrent() {
+    const shape = currentShape();
+    const tight = Math.max(0.2, cfg.currentTight || 1);
+    const spin = cfg.currentSpin === 'cw' ? 1 : cfg.currentSpin === 'ccw' ? -1 : (Math.random() < 0.5 ? 1 : -1);
+    const depth = 0.55 + Math.random() * 0.45;               // 1 = near (big, bright), smaller = farther away
+    const view = Math.max(0.6, Math.min(1.4, Math.min(w, h) / 900));
+    const sc = view * (0.7 + 0.3 * depth) / Math.sqrt(tight);
+    const r = () => 0.85 + Math.random() * 0.3;
+    const { dx, dy } = windVec();
+    const diag = Math.hypot(w, h);
+    // start a little outside the window, upwind, at a random spot across the wind
+    const across = (Math.random() - 0.5) * Math.min(w, h) * 0.7;
+    const back = diag / 2 + 120;
+    let x = w / 2 - dx * back - dy * across, y = h / 2 - dy * back + dx * across;
+    let a = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.2;
+    let segs = null;
+    if (shape === 'spiral') {
+      // like a ribbon of wind tumbling over itself: sweep, big loop, smaller loop the other way, glide off
+      const tilt = 0.3 * spin;
+      a -= tilt;
+      segs = [
+        { len: 60 + Math.random() * Math.max(0, w * 0.75 - 500 * sc), ang: 0 },   // where along the way it tumbles
+        { len: 620 * sc, ang: spin * 0.55 * Math.PI * r() },
+        { len: 60 * sc, ang: 0 },
+        { len: 880 * sc, ang: spin * 1.35 * Math.PI * r() },
+        { len: 50 * sc, ang: 0 },
+        { len: 720 * sc, ang: -spin * 1.7 * Math.PI * r() },
+        { len: 70 * sc, ang: 0 },
+      ];
+      const sum = segs.reduce((t, g) => t + g.ang, 0);
+      segs.push({ len: 560 * sc, ang: tilt - sum });        // the last bend sets it back on the wind
+    } else if (shape === 'eddies') {
+      segs = [{ len: 200, ang: 0 }];
+      for (let n = 0; n < 6; n++) {
+        segs.push({ len: (300 + Math.random() * 120) * sc, ang: (n % 2 ? -spin : spin) * TAU });
+        segs.push({ len: (380 + Math.random() * 260), ang: 0 });
+      }
     }
-    if (gust.s - TAIL > gust.len) gust = null;
+    const DS = 3;
+    const pts = [{ x, y, k: 0 }];
+    let total = diag + 600;
+    if (shape === 'spiral') total = segs.reduce((t, g) => t + g.len, 0) + diag;
+    if (shape === 'whirl') total = 1e9;
+    if (shape === 'figure8') total = (diag + 600) * 3;      // loops make slow headway
+    const sp0 = back * (0.7 + Math.random() * 0.4);          // whirl: where the winding begins
+    const R0 = (150 + Math.random() * 110) * view * (0.7 + 0.3 * depth);
+    const shrink = 0.16 / tight, RAMP = 240, REND = 7;
+    const wl = (300 + Math.random() * 200) * view / Math.sqrt(tight);
+    for (let s = DS; s < total; s += DS) {
+      let k = 0;
+      if (segs) {
+        k = bendAt(segs, s) + 0.0006 * Math.sin(s / 150);
+      } else if (shape === 'whirl') {
+        if (s > sp0) {
+          const u = s - sp0;
+          if (u < RAMP) k = (0.5 - 0.5 * Math.cos(Math.PI * u / RAMP)) / R0;   // bend eases in, no corner
+          else {
+            const rr = R0 - shrink * (u - RAMP);             // rings shrink steadily: a smooth whirl
+            if (rr <= REND) break;                           // reached the eye: the line ends here
+            k = 1 / rr;
+          }
+          k *= spin;
+        }
+      } else if (shape === 'waves') {
+        k = spin * 0.0042 * Math.sqrt(tight) * Math.cos(TAU * s / wl);
+      } else if (shape === 'figure8') {
+        const P = 2 * wl, swing = Math.max(1.2, Math.min(2.1, 1.65 + 0.3 * (tight - 1)));
+        k = spin * swing * (TAU / P) * Math.cos(TAU * s / P);
+      } else {
+        k = 0.0009 * Math.sin(s / 170);
+      }
+      a += k * DS;
+      x += Math.cos(a) * DS; y += Math.sin(a) * DS;
+      pts.push({ x, y, k: Math.abs(k) });
+      if (pts.length > 5000) break;
+      if (shape !== 'whirl' && s > diag * 0.6 && (x < -300 || y < -300 || x > w + 300 || y > h + 300)) break;
+    }
+    // unit normals, for the strands beside the centre line
+    for (let i = 0; i < pts.length; i++) {
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)];
+      const l = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
+      pts[i].nx = -(p1.y - p0.y) / l; pts[i].ny = (p1.x - p0.x) / l;
+    }
+    const strands = Array.from({ length: 4 }, (_, j) => ({
+      off: (j - 1.5) * (2.2 + Math.random() * 1.4), wob: 1.5 + Math.random() * 2.5,
+      ph: Math.random() * TAU, fr: 70 + Math.random() * 70, a: 0.35 + Math.random() * 0.4,
+    }));
+    return { pts, DS, head: 0, sp: (420 + Math.random() * 220) * (0.75 + 0.25 * depth), depth, strands, born: performance.now() };
+  }
+  function drawCurrent(cu, TAIL) {
+    const P = cu.pts, last = P.length - 1, DS = cu.DS;
+    const end = Math.min(last, Math.floor(cu.head / DS));
+    const tailPts = Math.max(8, Math.round(TAIL * (0.7 + 0.3 * cu.depth) / DS));
+    const start = Math.max(0, end - tailPts);
+    if (end - start < 2) return;
+    const fadeIn = Math.min(1, (performance.now() - cu.born) / 700);
+    const fadeOut = cu.head / DS > last ? Math.max(0, 1 - (cu.head / DS - last) / tailPts) : 1;
+    const A = 0.62 * cu.depth * fadeIn * (0.4 + 0.6 * fadeOut);
+    const STEP = 3;                                          // points per drawn piece
+    const fOf = (i) => 1 - (end - i) / tailPts;              // 1 at the head, 0 at the tail end
+    // 1) soft glow under the ribbon
+    for (let i = end; i > start; i -= STEP * 2) {
+      const j = Math.max(start, i - STEP * 2), f = fOf(i);
+      ctx.strokeStyle = `rgba(${MID}, ${0.07 * A * f})`;
+      ctx.lineWidth = (6 + 6 * f) * cu.depth;
+      ctx.beginPath(); ctx.moveTo(P[i].x, P[i].y);
+      for (let m = i - 1; m >= j; m--) ctx.lineTo(P[m].x, P[m].y);
+      ctx.stroke();
+    }
+    // 2) fine strands that braid a little, narrowing to the head and the tail
+    for (const st of cu.strands) {
+      for (let i = end; i > start; i -= STEP) {
+        const j = Math.max(start, i - STEP), f = fOf(i);
+        const taper = Math.sin(Math.PI * Math.min(1, f * 1.15)) * cu.depth;
+        ctx.strokeStyle = `rgba(${MID}, ${A * st.a * f})`;
+        ctx.lineWidth = 0.4 + 0.9 * f * cu.depth;
+        ctx.beginPath();
+        for (let m = i; m >= j; m--) {
+          const s = m * DS, o = (st.off + st.wob * Math.sin(s / st.fr + st.ph)) * taper;
+          const px = P[m].x + P[m].nx * o, py = P[m].y + P[m].ny * o;
+          if (m === i) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+    }
+    // 3) the bright core line, moonlight at the head
+    for (let i = end; i > start; i -= STEP) {
+      const j = Math.max(start, i - STEP), f = fOf(i);
+      ctx.strokeStyle = `rgba(${f > 0.85 ? LIGHT : MID}, ${A * (0.25 + 0.75 * f * f)})`;
+      ctx.lineWidth = (0.5 + 1.9 * f) * cu.depth;
+      ctx.beginPath(); ctx.moveTo(P[i].x, P[i].y);
+      for (let m = i - 1; m >= j; m--) ctx.lineTo(P[m].x, P[m].y);
+      ctx.stroke();
+    }
+    // 4) a small glowing head
+    if (cu.head / DS <= last) {
+      const hp = P[end], R = 7 * cu.depth;
+      const gl = ctx.createRadialGradient(hp.x, hp.y, 0, hp.x, hp.y, R);
+      gl.addColorStop(0, `rgba(${LIGHT}, ${0.55 * A})`); gl.addColorStop(1, `rgba(${LIGHT}, 0)`);
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hp.x, hp.y, R, 0, TAU); ctx.fill();
+    }
+  }
+  function drawCurrents(dt) {
+    if (!cfg.gusts || reduceMotion) { currents = []; return; }
+    const amount = Math.max(0, cfg.currentAmount == null ? 1 : cfg.currentAmount);
+    if (currents.length < Math.ceil(amount * 1.5) && Math.random() < 0.15 * amount * dt) currents.push(newCurrent());
+    const TAIL = 520 * Math.max(0.3, cfg.trail);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    currents.sort((p, q) => p.depth - q.depth);             // far ones first
+    for (let c = currents.length - 1; c >= 0; c--) {
+      const cu = currents[c], last = cu.pts.length - 1;
+      const kh = cu.pts[Math.min(last, Math.floor(cu.head / cu.DS))].k;
+      // eases off in the loops and speeds up on the straights, like real gusts
+      cu.head += cu.sp * dt * Math.max(0.4, cfg.windSpeed) * Math.max(0.45, 1 / (1 + kh * 28));
+      if (cu.head / cu.DS - last > TAIL / cu.DS) { currents.splice(c, 1); continue; }
+    }
+    for (const cu of currents) drawCurrent(cu, TAIL);
   }
 
   function resize() {
@@ -945,7 +1289,8 @@
   let lastT = 0, skyTime = 0;
   function draw(t) {
     requestAnimationFrame(draw);
-    const dt = Math.min(0.05, lastT ? (t - lastT) / 1000 : 0.016);
+    if (!frameDue(t, lastT)) return;
+    const dt = Math.min(0.1, lastT ? (t - lastT) / 1000 : 0.016);
     lastT = t;
     skyTime += dt * (reduceMotion ? 0.15 : 1);
     if (document.hidden) return;
@@ -959,11 +1304,13 @@
     ctx.fillRect(0, 0, w, h);
 
     // stars
+    ctx.fillStyle = 'rgb(' + WHITE + ')';
     for (const s of stars) {
       const tw = reduceMotion ? 0.7 : 0.5 + 0.5 * Math.sin(skyTime * s.sp + s.ph);
-      ctx.fillStyle = `rgba(${WHITE}, ${0.12 + tw * 0.55})`;
+      ctx.globalAlpha = 0.12 + tw * 0.55;
       ctx.fillRect(s.x, s.y, s.r * 1.4, s.r * 1.4);
     }
+    ctx.globalAlpha = 1;
 
     // moon and its halo
     if (cfg.moon) {
@@ -984,7 +1331,7 @@
     drawClouds(0, dt);
     moveEddies(skyTime);
     drawWind(dt);
-    drawGust(dt);
+    drawCurrents(dt);
     drawClouds(1, dt);
   }
 
@@ -997,7 +1344,7 @@
       #nt-galaxy {
         position: fixed; transform: translate(-50%, -50%); z-index: 1; pointer-events: none;
       }
-      html.nt-fx-off #nt-galaxy { display: none !important; }
+      html.nt-fx-off #nt-galaxy { visibility: hidden !important; }   /* kept in place: the shortcut lights still orbit its centre */
     `;
     document.head.appendChild(css2);
 
@@ -1065,6 +1412,7 @@
       const s = cfg.collectStyle;
       return s === 'blackhole' || s === 'solar' || s === 'galaxy' ? s : 'swirl';
     }
+    const opt = (k, d, lo, hi) => { const v = +cfg[k]; return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
     const mixStr = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(', ');
     const dimRgb = (rgb, k) => rgb.split(',').map((v) => Math.round(parseFloat(v) * k)).join(', ');
     // colours from the night palette: 0 bright moonlight-white, 1 moonlight, 2 wind, 3 night sky
@@ -1083,28 +1431,31 @@
 
     // Black hole: every like adds a ring of glowing grains to the accretion disc
     function bhGrains(gp) {
-      if (gp.bh) return gp.bh;
+      const count = Math.round(opt('bhGrains', 80, 20, 200)), disc = opt('bhDisc', 1, 0.5, 1.6);
+      const key = count + '|' + disc;
+      if (gp.bh && gp.bhKey === key) return gp.bh;
       const rnd = rng(gp.index * 7919 + 4242);
       const out = [];
-      for (let i = 0; i < 80; i++) {
-        const r = 0.3 + Math.pow(rnd(), 1.3) * 0.72;
+      for (let i = 0; i < count; i++) {
+        const r = 0.3 + Math.pow(rnd(), 1.3) * 0.72 * disc;
         const q = rnd();
         const col = r < 0.45 ? (q < 0.65 ? 0 : 1) : (r < 0.7 ? (q < 0.25 ? 0 : (q < 0.6 ? 1 : 2)) : (q < 0.55 ? 2 : 3));
         out.push({ r, a: rnd() * TAU, s: 0.8 + rnd() * 1.4, col, big: rnd() < 0.03 });
       }
+      gp.bhKey = key;
       return (gp.bh = out);
     }
     function drawBlackHole(o) {
       const { R, t, pulse: pl, n, sc } = o;
       const C = SCOLS();
-      const rh = R * (0.2 + 0.05 * Math.min(1, n / 40));      // the event horizon grows a little
+      const rh = R * (0.2 + 0.05 * Math.min(1, n / 40)) * opt('bhSize', 1, 0.5, 2);   // the event horizon grows a little
       const flatD = Math.max(0.12, 0.24 + (o.flat - 0.45) * 0.3);
-      const glowA = Math.min(1, Math.min(1, 0.4 + n * 0.04) + pl * 0.6);
+      const glowA = Math.min(1.6, (Math.min(1, 0.4 + n * 0.04) + pl * 0.6) * opt('bhGlow', 1, 0, 2));
       g.save();
       g.rotate(o.rot * 0.6);
       g.globalCompositeOperation = 'lighter';
       // faint jets along the axis
-      for (const dir of [-1, 1]) {
+      for (const dir of (cfg.bhJets === false ? [] : [-1, 1])) {
         const jl = R * 0.85;
         const jg = g.createLinearGradient(0, 0, 0, dir * jl);
         jg.addColorStop(0, 'rgba(' + MID + ',' + 0.16 * glowA + ')');
@@ -1203,11 +1554,13 @@
     }
 
     // Solar system: the first likes become planets, the next ones moons, then an outer belt
-    const PLANETS = 8, MOONS_PER = 2;
-    const planetOrbit = (i) => 0.24 + 0.08 * i;
+    let PLANETS = 8, MOONS_PER = 2;
+    const planetOrbit = (i) => 0.24 + (0.56 / Math.max(1, PLANETS - 1)) * i;
     const planetSpeed = (i) => 0.5 * Math.pow(planetOrbit(i) / 0.24, -1.5);
     function solarBody(gp) {
-      if (gp.sol) return gp.sol;
+      const key = PLANETS + '|' + MOONS_PER;
+      if (gp.sol && gp.solKey === key) return gp.sol;
+      gp.solKey = key;
       const i = gp.index, rnd = rng(i * 4271 + 99);
       let b;
       if (i < PLANETS) {
@@ -1218,15 +1571,17 @@
               ang: rnd() * TAU, w: 1.2 + rnd() * 0.8, size: 1 + rnd() * 0.7 };
       } else {
         const gs = [];
-        for (let k = 0; k < 26; k++) gs.push({ r: 0.88 + rnd() * 0.1, a: rnd() * TAU, s: 0.7 + rnd() * 1.1, col: Math.floor(rnd() * 4) });
+        for (let k = 0; k < 26; k++) gs.push({ r: 0.9 + rnd() * 0.1, a: rnd() * TAU, s: 0.7 + rnd() * 1.1, col: Math.floor(rnd() * 4) });
         b = { kind: 'belt', gs };
       }
       return (gp.sol = b);
     }
     function drawSolar(o) {
       const { R, t, pulse: pl, n, sc, rot: tilt, flat } = o;
+      PLANETS = Math.round(opt('solarPlanets', 8, 2, 10)); MOONS_PER = Math.round(opt('solarMoons', 2, 0, 4));
       const C = SCOLS();
       const PC = [C[1], C[2], C[3], C[0]];
+      const showOrbits = cfg.solarOrbits !== false, showBelt = cfg.solarBelt !== false;
       const ct = Math.cos(tilt), st = Math.sin(tilt);
       const toScreen = (r, a) => {
         const px = Math.cos(a) * r * R, py = Math.sin(a) * r * R * flat;
@@ -1241,9 +1596,11 @@
         const f = fOf(gp);
         const p = toScreen(planetOrbit(b.i), b.ang + planetSpeed(b.i) * t);
         planetPos[b.i] = { x: p[0], y: p[1], z: p[2], size: b.size * sc * (0.3 + 0.7 * f), f };
-        g.strokeStyle = 'rgba(' + MID + ',' + 0.22 * f + ')';
-        g.lineWidth = 1;
-        g.beginPath(); g.ellipse(0, 0, planetOrbit(b.i) * R, planetOrbit(b.i) * R * flat, tilt, 0, TAU); g.stroke();
+        if (showOrbits) {
+          g.strokeStyle = 'rgba(' + MID + ',' + 0.22 * f + ')';
+          g.lineWidth = 1;
+          g.beginPath(); g.ellipse(0, 0, planetOrbit(b.i) * R, planetOrbit(b.i) * R * flat, tilt, 0, TAU); g.stroke();
+        }
         if (f > 0.001) bodies.push({ z: p[2], b, x: p[0], y: p[1], f, fl: gp.fresh || 0 });
       }
       for (const gp of o.groups) {
@@ -1256,7 +1613,7 @@
           const d = host.size * (2.2 + b.k * 1.3) + 3;
           const a = b.ang + t * b.w;
           bodies.push({ z: host.z + Math.sin(a) * 0.01, b, x: host.x + Math.cos(a) * d, y: host.y + Math.sin(a) * d * 0.45, f, fl: gp.fresh || 0 });
-        } else if (b.kind === 'belt') {
+        } else if (b.kind === 'belt' && showBelt) {
           for (const gr of b.gs) {
             const p = toScreen(gr.r, gr.a + t * 0.05);
             const d = gr.s * sc * f;
@@ -1300,7 +1657,7 @@
       for (const ob of bodies) if (ob.z < 0) drawBody(ob);
       // the sun, in moonlight colours
       g.globalCompositeOperation = 'lighter';
-      const sr = R * (0.05 + 0.015 * Math.min(1, n / 30)) * (1 + pl * 0.25);
+      const sr = R * (0.05 + 0.015 * Math.min(1, n / 30)) * (1 + pl * 0.25) * opt('sunSize', 1, 0.4, 2.5);
       const sg = g.createRadialGradient(0, 0, 0, 0, 0, sr * 5);
       sg.addColorStop(0, 'rgba(' + C[0] + ',1)');
       sg.addColorStop(0.2, 'rgba(' + LIGHT + ',0.9)');
@@ -1316,22 +1673,28 @@
 
     // Spiral galaxy: every like adds a streak of dust along one of two spiral arms
     function galaxyDust(gp, count) {
-      if (gp.gx && gp.gx.length === count) return gp.gx;
+      const arms = Math.round(opt('arms', 2, 1, 6)), twist = opt('twist', 1, 0.2, 2.5), aw = opt('armWidth', 1, 0.4, 2.5);
+      const coreK = opt('coreSize', 1, 0.5, 2), loose = opt('looseDust', 0.18, 0, 0.5);
+      const key = [count, arms, twist, aw, coreK, loose].join('|');
+      if (gp.gx && gp.gxKey === key) return gp.gx;
       const rnd = rng(gp.index * 9973 + 12345);
       const out = [];
       const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
       for (let i = 0; i < count; i++) {
-        const core = rnd() < 0.18;
+        const core = rnd() < 0.18 * coreK;
+        const free = rnd() < loose;                            // loose dust between the arms
         let r, th;
-        if (core) { r = Math.pow(rnd(), 1.6) * 0.24; th = rnd() * TAU; }
+        if (core) { r = Math.pow(rnd(), 1.6) * 0.24 * coreK; th = rnd() * TAU; }
         else {
           r = 0.12 + Math.pow(rnd(), 0.8) * 0.9;
-          const arm = rnd() < 0.5 ? 0 : 1;
-          th = arm * Math.PI - 2.6 * Math.log(Math.max(r, 0.12) / 0.12) + gauss() * (0.18 + 0.25 * r);
+          const arm = Math.floor(rnd() * arms) % arms;
+          th = free ? rnd() * TAU
+            : arm * TAU / arms - 2.6 * twist * Math.log(Math.max(r, 0.12) / 0.12) + gauss() * (0.18 + 0.25 * r) * aw;
         }
         const col = r < 0.25 ? (rnd() < 0.6 ? 0 : 1) : (r < 0.6 ? (rnd() < 0.6 ? 2 : 1) : (rnd() < 0.55 ? 3 : 2));
-        out.push({ r, th, s: 0.7 + rnd() * 1.3, col });
+        out.push({ r, th, s: (0.7 + rnd() * 1.3) * (free ? 0.8 : 1), col });
       }
+      gp.gxKey = key;
       return (gp.gx = out);
     }
     let baseDust = null;               // dust the galaxy has before any like
@@ -1351,13 +1714,14 @@
           sets[d.s > 1.5 || fresh > 0.3 ? 1 : 0][d.col].push(x * cr - y * sr - sz / 2, x * sr + y * cr - sz / 2, sz);
         }
       };
-      if (!baseDust || baseDust.length !== o.base) baseDust = galaxyDust({ index: 99991 }, o.base);
-      add(baseDust, 0.6, 0);
-      for (const gp of o.groups) add(galaxyDust(gp, 70), fOf(gp), gp.fresh || 0);
+      if (!baseDust) baseDust = { index: 99991 };
+      add(galaxyDust(baseDust, cfg.galaxyBase == null ? Math.round(o.base || 0) : Math.round(opt('galaxyBase', 110, 0, 600))), 0.6, 0);
+      const per = Math.round(opt('dust', 70, 20, 200));
+      for (const gp of o.groups) add(galaxyDust(gp, per), fOf(gp), gp.fresh || 0);
       rects(C, sets[0], 0.45);
       rects(C, sets[1], 0.9);
       // the bright core
-      const core = R * 0.42 * (1 + pl * 0.4);
+      const core = R * 0.42 * (1 + pl * 0.4) * opt('coreSize', 1, 0.5, 2);
       g.globalAlpha = 0.75;
       g.rotate(rot); g.scale(1, Math.max(0.35, flat));
       g.drawImage(o.eye, -core, -core, core * 2, core * 2);
@@ -1385,9 +1749,16 @@
 
     function step(t) {
       requestAnimationFrame(step);
-      const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
+      if (!frameDue(t, last)) return;
+      const dt = Math.min(0.1, last ? (t - last) / 1000 : 0.016);
       last = t;
-      if (document.hidden || !cfg.likeEffect) return;
+      if (document.hidden) return;
+      if (!cfg.likeEffect) {
+        // swirl switched off: keep its size and angle current anyway, so the shortcut lights orbit where it would be
+        geom.tilt = cfg.swirlAngle * Math.PI / 180; geom.flat = Math.max(0.15, Math.min(1, cfg.flatness));
+        geom.radius = geom.maxR = (SSIZE / 2) * 0.92;
+        return;
+      }
       const S = SSIZE, c = S / 2, R = c * 0.92;
       g.clearRect(0, 0, S, S);
       const r = sCanvas.getBoundingClientRect();
@@ -1624,6 +1995,71 @@
     menu.id = 'nt-menu';
     menu.appendChild(h('div', 'igm-title', '☾ Night wind settings'));
 
+    // ----- Simple / Advanced (user, Dec 2026) -----
+    // Simple shows only the main rows; every hidden setting keeps its value and keeps working (presets and
+    // Reset still cover all of them). The choice is shared by every look on this site.
+    const MODE_KEY = 'rice.menuMode';
+    let menuMode = 'simple';
+    try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
+    const SIMPLE = new Set(['likeEffect', 'collectStyle', 'galaxySize', 'swirlSize', 'clockStyle', 'clockPos', 'clockHour12', 'clockDate', 'showGreeting', 'showShortcuts', 'intro', 'engine', 'moon', 'gusts']);
+    const modeBar = h('div', 'igm-modebar');
+    const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
+      const b = h('button', 'igm-mode', t);
+      b.type = 'button';
+      b.addEventListener('click', () => setMenuMode(m));
+      modeBar.appendChild(b);
+      return [m, b];
+    });
+    menu.appendChild(modeBar);
+    const moreNote = h('div', 'igm-more', 'More settings in Advanced');
+    moreNote.addEventListener('click', () => setMenuMode('advanced'));
+    {
+      const id = '#' + menu.id;
+      const ms = document.createElement('style');
+      ms.textContent = `
+        ${id} .igm-modebar { display: flex; gap: 4px; margin: 10px 0 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.06); }
+        ${id} .igm-mode { flex: 1; border: 0; border-radius: 8px; padding: 5px 0; background: none; color: #9a9a9a;
+          font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+        ${id} .igm-mode.igm-on { background: rgba(255,255,255,0.14); color: #fff; }
+        ${id}.igm-simple .igm-adv { display: none !important; }
+        ${id} .igm-more { color: #7a7a7a; font-size: 11px; margin: 14px 0 0; text-align: center; cursor: pointer; }
+        ${id} .igm-more:hover { color: #fff; }
+        ${id}:not(.igm-simple) .igm-more { display: none; }
+      `;
+      document.head.appendChild(ms);
+    }
+    // marks the rows Simple hides (rows know their setting key; colour pickers and notes follow their row)
+    function markAdvanced(box) {
+      let any = false, sec = null, secHas = false, prevHidden = false;
+      const endSection = () => { if (sec) sec.classList.toggle('igm-adv', !secHas); };
+      for (const el of box.children) {
+        if (el === modeBar || el === moreNote || el.classList.contains('igm-title')) continue;
+        if (el.classList.contains('igm-sec')) { endSection(); sec = el; secHas = false; continue; }
+        let adv = false;
+        if (el.dataset.k) adv = !SIMPLE.has(el.dataset.k);
+        else if (el.classList.contains('igm-note')) adv = prevHidden;
+        else if (el.querySelector('[data-k]')) adv = !markAdvanced(el);
+        else if (el.querySelector('input[type=color]')) adv = true;
+        el.classList.toggle('igm-adv', adv);
+        const hidden = adv || el.style.display === 'none';
+        prevHidden = hidden;
+        if (!hidden) { secHas = true; any = true; }
+      }
+      endSection();
+      return any;
+    }
+    function applyMenuMode() {
+      if (moreNote.parentNode !== menu || menu.lastElementChild !== moreNote) menu.appendChild(moreNote);
+      markAdvanced(menu);
+      menu.classList.toggle('igm-simple', menuMode === 'simple');
+      for (const [m, b] of modeBtns) { b.classList.toggle('igm-on', m === menuMode); b.setAttribute('aria-pressed', String(m === menuMode)); }
+    }
+    function setMenuMode(m) {
+      menuMode = m;
+      try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
+      applyMenuMode();
+    }
+
     const syncers = [];
     const syncAll = () => syncers.forEach((f) => f());
     const section = (t) => menu.appendChild(h('div', 'igm-sec', t));
@@ -1644,6 +2080,7 @@
         after();
       });
       syncers.push(() => { inp.value = cfg[key]; val.textContent = fmt(cfg[key]); });
+      row.dataset.k = inp.dataset.k = key;
       menu.appendChild(row);
       menu.appendChild(inp);
     }
@@ -1662,6 +2099,7 @@
       });
       syncers.push(() => { sw.classList.toggle('igm-on', !!cfg[key]); sw.setAttribute('aria-checked', String(!!cfg[key])); });
       row.appendChild(sw);
+      row.dataset.k = key;
       menu.appendChild(row);
     }
     function addSelect(label, key, opts, after) {
@@ -1672,6 +2110,7 @@
       sel.addEventListener('change', () => { cfg[key] = sel.value; saveCfg(); after(); });
       syncers.push(() => { sel.value = cfg[key]; });
       row.appendChild(sel);
+      row.dataset.k = key;
       menu.appendChild(row);
     }
     function addButtons(list) {
@@ -1686,7 +2125,6 @@
       return box;
     }
 
-    const reshape = () => fxApi.reshape();
     const pct = (v) => Math.round(v * 100) + '%';
     const x2 = (v) => v.toFixed(2).replace(/0$/, '') + '×';
     const deg = (v) => Math.round(v) + '°';
@@ -1730,27 +2168,69 @@
     addSlider('Eddies', 'eddies', 0, 8, 1, (v) => String(Math.round(v)), () => makeEddies());
     addSlider('Streak length', 'trail', 0.2, 2.5, 0.05, x2, () => {});
     addSlider('Leaves in the wind', 'leaves', 0, 1, 0.05, pct, rewind);
-    addToggle('Curling gusts', 'gusts', () => {});
+    addToggle('Wind currents', 'gusts', () => { currents = []; });
+    addSelect('Current shape', 'currentShape', [['spiral', 'Spiral loops'], ['whirl', 'Whirl'], ['waves', 'Gentle waves'], ['eddies', 'Swirl eddies'], ['figure8', 'Figure eights'], ['straight', 'Straight']], () => { currents = []; });
+    addSlider('Curl tightness', 'currentTight', 0.4, 2.5, 0.05, x2, () => { currents = []; });
+    addSelect('Curl direction', 'currentSpin', [['random', 'Either way'], ['cw', 'Clockwise'], ['ccw', 'Counter-clockwise']], () => { currents = []; });
+    addSlider('Currents', 'currentAmount', 0.2, 3, 0.1, x2, () => {});
 
     addToggle('Opening animation', 'intro', () => {});
+    addSelect('Frame rate', 'fps', [['0', 'Auto (screen rate)'], ['60', '60 fps'], ['30', '30 fps'], ['20', '20 fps'], ['15', '15 fps (lightest)']], () => { cfg.fps = +cfg.fps || 0; saveCfg(); });
 
     // ----- Swirl -----
     section('Wind swirl');
     addToggle('Show the swirl', 'likeEffect', applyCfg);
-    addSelect('Style', 'collectStyle',
-      [['swirl', 'Wind swirl'], ['blackhole', 'Black hole'], ['solar', 'Solar system'], ['galaxy', 'Spiral galaxy']], () => {});
-    addSlider('Swirl size', 'swirlSize', 0.5, 1.6, 0.05, x2, applyCfg);
+    // Rows made inside only() show for those styles only (updated live when the style changes).
+    const styleRows = [];
+    const only = (styles, build) => {
+      const n0 = menu.children.length;
+      build();
+      for (let i = n0; i < menu.children.length; i++) styleRows.push([menu.children[i], styles]);
+    };
+    const refreshStyleRows = () => {
+      const st = ['blackhole', 'solar', 'galaxy'].includes(cfg.collectStyle) ? cfg.collectStyle : 'swirl';
+      for (const [el, styles] of styleRows) el.style.display = styles.includes(st) ? '' : 'none';
+    };
+    addSelect('Collection style', 'collectStyle',
+      [['swirl', 'Wind swirl'], ['blackhole', 'Black hole'], ['solar', 'Solar system'], ['galaxy', 'Spiral galaxy']], refreshStyleRows);
+    const count = (v) => String(Math.round(v));
+    only(['swirl'], () => {
+      addSlider('Pull to the centre', 'inflow', 0, 3, 0.05, x2, () => {});
+      addSlider('Stream length', 'streamLength', 0.3, 2.5, 0.05, x2, () => {});
+      addSlider('Glowing centre', 'eyeSize', 0, 2, 0.05, x2, () => {});
+    });
+    only(['galaxy'], () => {
+      addSlider('Spiral arms', 'arms', 1, 6, 1, count, () => {});
+      addSlider('Arm twist', 'twist', 0.2, 2.5, 0.05, x2, () => {});
+      addSlider('Arm thickness', 'armWidth', 0.4, 2.5, 0.05, x2, () => {});
+      addSlider('Core size', 'coreSize', 0.5, 2, 0.05, x2, () => {});
+      addSlider('Dust between arms', 'looseDust', 0, 0.5, 0.02, pct, () => {});
+      addSlider('Dust per group', 'dust', 20, 200, 5, count, () => {});
+    });
+    only(['blackhole'], () => {
+      addSlider('Hole size', 'bhSize', 0.5, 2, 0.05, x2, () => {});
+      addSlider('Disc width', 'bhDisc', 0.5, 1.6, 0.05, x2, () => {});
+      addSlider('Disc glow', 'bhGlow', 0, 2, 0.05, x2, () => {});
+      addSlider('Grains per group', 'bhGrains', 20, 200, 5, count, () => {});
+      addToggle('Jets', 'bhJets', () => {});
+    });
+    only(['solar'], () => {
+      addSlider('Planets', 'solarPlanets', 2, 10, 1, count, () => {});
+      addSlider('Moons per planet', 'solarMoons', 0, 4, 1, count, () => {});
+      addSlider('Sun size', 'sunSize', 0.4, 2.5, 0.05, x2, () => {});
+      addToggle('Orbit lines', 'solarOrbits', () => {});
+      addToggle('Outer belt', 'solarBelt', () => {});
+    });
+    syncers.push(refreshStyleRows);
+    addSlider('Size', 'swirlSize', 0.5, 1.6, 0.05, x2, applyCfg);
     let baseTimer = 0;
     addSlider('Fullness', 'fullness', 40, 600, 10, (v) => String(Math.round(v)), () => {
       clearTimeout(baseTimer);
       baseTimer = setTimeout(() => fxApi.buildBase(), 150);
     });
     addSlider('Seen from above', 'flatness', 0.15, 1, 0.01, pct, () => {});
-    addSlider('Swirl angle', 'swirlAngle', -90, 90, 1, (v) => Math.round(v) + '°', () => {});
+    addSlider('Angle', 'swirlAngle', -90, 90, 1, (v) => Math.round(v) + '°', () => {});
     addSlider('Turning speed', 'swirlSpeed', 0, 4, 0.1, x2, () => {});
-    addSlider('Pull to the centre', 'inflow', 0, 3, 0.05, x2, () => {});
-    addSlider('Stream length', 'streamLength', 0.3, 2.5, 0.05, x2, () => {});
-    addSlider('Glowing centre', 'eyeSize', 0, 2, 0.05, x2, () => {});
     addToggle('Swirl leans toward mouse', 'tilt', () => {});
     addSlider('Lean strength', 'leanAmount', 0, 3, 0.1, x2, () => {});
     addButtons([
@@ -1818,9 +2298,36 @@
       menu.appendChild(row);
     }
     addToggle('Greeting', 'showGreeting', applyPage);
-    addToggle('24-hour clock', 'h24', applyPage);
-    addToggle('Show seconds', 'seconds', applyPage);
-    addToggle('Dust clock', 'dustClock', applyPage);
+    addSelect('Clock style', 'clockStyle', [['dust', 'Wind-blown dust'], ['moonlit', 'Moonlit'], ['leaves', 'Drifting leaves'],
+      ['mist', 'Mist'], ['thin', 'Minimal thin']], () => { applyPage(); syncAll(); });
+    addSelect('Clock position', 'clockPos', [['left', 'Left, stacked'], ['center', 'Top centre'], ['corner', 'Small, top left']], applyPage);
+    addSlider('Clock size', 'clockSize', 0.5, 1.8, 0.05, x2, applyPage);
+    addSlider('Clock font weight', 'clockWeight', 100, 700, 100, (v) => String(Math.round(v)), applyPage);
+    {
+      // particle size: only for the clocks made of particles (dust, leaves, mist)
+      const before = menu.children.length;
+      addSlider('Particle size', 'clockParticle', 0.4, 2.5, 0.05, x2, applyPage);
+      const els = Array.prototype.slice.call(menu.children, before);
+      syncers.push(() => { const on = ['dust', 'leaves', 'mist'].includes(cfg.clockStyle); els.forEach((e) => { e.style.display = on ? '' : 'none'; }); });
+    }
+    addToggle('12-hour clock', 'clockHour12', applyPage);
+    addToggle('Show seconds', 'clockSeconds', applyPage);
+    addSelect('Clock colour', 'clockColor', [['preset', 'From the look'], ['custom', 'Custom colour']], () => { applyPage(); syncAll(); });
+    {
+      const row = h('div', 'igm-row');
+      row.appendChild(h('span', 'igm-lab', 'Custom clock colour'));
+      const ci = document.createElement('input');
+      ci.type = 'color';
+      ci.addEventListener('input', () => { cfg.clockCustom = ci.value; cfg.clockColor = 'custom'; saveCfg(); applyPage(); syncAll(); });
+      syncers.push(() => { ci.value = cfg.clockCustom; row.style.display = cfg.clockColor === 'custom' ? '' : 'none'; });
+      row.appendChild(ci);
+      menu.appendChild(row);
+    }
+    addSlider('Clock glow', 'clockGlow', 0, 2, 0.05, x2, applyPage);
+    addSlider('Clock animation', 'clockAnim', 0, 2, 0.05, x2, applyPage);
+    addToggle('Show the date', 'clockDate', applyPage);
+    addSelect('Date format', 'clockDateFormat', [['long', 'Monday 14 December'], ['short', 'Mon 14 Dec'],
+      ['full', 'Monday 14 December 2026'], ['numeric', '14.12.2026'], ['iso', '2026-12-14']], applyPage);
     {
       const row = h('div', 'igm-row');
       row.appendChild(h('span', 'igm-lab', 'Search with'));
@@ -1831,6 +2338,7 @@
       sel.addEventListener('change', () => { cfg.engine = sel.value; saveCfg(); applyPage(); });
       syncers.push(() => { sel.value = ENGINES[cfg.engine] ? cfg.engine : 'google'; });
       row.appendChild(sel);
+      row.dataset.k = 'engine';
       menu.appendChild(row);
     }
     {
@@ -1843,6 +2351,7 @@
       sel.addEventListener('change', () => { cfg.searchStyle = sel.value; saveCfg(); applyPage(); });
       syncers.push(() => { sel.value = cfg.searchStyle === 'neon' ? 'neon' : 'glass'; });
       row.appendChild(sel);
+      row.dataset.k = 'searchStyle';
       menu.appendChild(row);
     }
     addToggle('Shortcut stars', 'showShortcuts', applyPage);
@@ -1857,7 +2366,7 @@
     {
       const LOCAL_KEY = 'ntw.presets.v1';
       // settings that make up a look; site-only things like positions stay out
-      const SHARE = Object.keys(DEFAULTS).filter((k) => k !== 'pos' && k !== 'name');   // the whole look, clock and orbits too
+      const SHARE = Object.keys(DEFAULTS).filter((k) => k !== 'pos' && k !== 'name' && k !== 'fps');   // the whole look, clock and orbits too (not the frame rate)
       const cleanList = (a) => (Array.isArray(a) ? a.filter((p) => p && typeof p.name === 'string' && p.s && typeof p.s === 'object') : []);
       let saved = [];
       try { saved = cleanList(JSON.parse(localStorage.getItem(LOCAL_KEY))); } catch (e) {}
@@ -1906,7 +2415,7 @@
           if (k === 'colors') {
             Object.keys(d).forEach((ck) => { if (v && /^#[0-9a-f]{6}$/i.test(v[ck])) cfg.colors[ck] = v[ck]; });
           } else if (k === 'preset') {
-            if (v === 'custom' || PRESETS[v]) cfg.preset = v;
+            cfg.preset = v === 'custom' || PRESETS[v] ? v : 'custom';   // a preset that was removed keeps its colours as Custom
           } else if (typeof v === typeof d && (typeof v !== 'number' || isFinite(v))) {
             cfg[k] = v;
           }
@@ -2088,7 +2597,7 @@
     }
 
     // ----- Open / close -----
-    function openMenu() { syncAll(); menu.classList.add('igm-show'); cog.classList.add('igm-open'); }
+    function openMenu() { syncAll(); applyMenuMode(); menu.classList.add('igm-show'); cog.classList.add('igm-open'); }
     function closeMenu() { menu.classList.remove('igm-show'); cog.classList.remove('igm-open'); }
     cog.addEventListener('click', () => (menu.classList.contains('igm-show') ? closeMenu() : openMenu()));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });

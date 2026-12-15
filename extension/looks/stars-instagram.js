@@ -1,34 +1,21 @@
-// Instagram Reels Stars + Tracker 2.7, copied from star-userscripts/scripts/instagram-reels-stars.user.js by tools/build.mjs. Edit it there.
+// Instagram Reels Stars + Tracker 3.0, copied from star-userscripts/scripts/instagram-reels-stars.user.js by tools/build.mjs. Edit it there.
 
 (function () {
   'use strict';
 
   // ---------- Fixed options (the everyday settings live in the cog menu, top right) ----------
-  const BG_COLOR = '#000000';
-  // 'overlay' = the sky is drawn over the page and kept off videos and photos (works with any layout)
-  // 'behind'  = the sky sits behind the page (needs Instagram's black layers made see-through)
-  const STAR_MODE = 'overlay';
-  const CLEAR_PAGE_BACKGROUNDS = true; // only used in 'behind' mode
-  const GALAXY_LAYER = 'behind';      // 'behind' = behind the page, 'front' = on top of it
   const BASE_DENSITY = 1 / 9000;      // stars per pixel of screen area at "star amount 1"
 
-  // Like detection. If your hearts are not detected, set DEBUG to true, click a heart
-  // and read the log in the browser console (F12), then add your language's label here.
-  const DEBUG = false;
-  const EXTRA_LIKE_LABELS = [];       // label of an un-liked heart, e.g. ['Tykkää']
-  const EXTRA_UNLIKE_LABELS = [];     // label of a liked heart
 
   // ---------- Colour presets (outer / middle / core of the galaxy, and the coloured stars) ----------
   const PRESETS = {
-    instagram: { name: 'Instagram', purple: '#A855F7', pink: '#FF4696', yellow: '#FFCD46' },
+    instagram: { name: 'Bloom',     purple: '#A855F7', pink: '#FF4696', yellow: '#FFCD46' },
     fire:      { name: 'Fire',      purple: '#DC2626', pink: '#F97316', yellow: '#FDE047' },
     ocean:     { name: 'Ocean',     purple: '#4F46E5', pink: '#22D3EE', yellow: '#A7F3D0' },
     aurora:    { name: 'Aurora',    purple: '#7C3AED', pink: '#34D399', yellow: '#FDE68A' },
     red:       { name: 'Red',       purple: '#E5484D', pink: '#FF2D2D', yellow: '#FFB3A7' },
-    pinterest: { name: 'Pinterest', purple: '#7A0716', pink: '#E60023', yellow: '#FFD3D8' },
     nebula:    { name: 'Nebula', purple: '#6D28D9', pink: '#EC4899', yellow: '#FBCFE8' },
     cosmic:    { name: 'Cosmic Purple', purple: '#312E81', pink: '#8B5CF6', yellow: '#E9D5FF' },
-    sunset:    { name: 'Sunset', purple: '#9D174D', pink: '#FB923C', yellow: '#FEF08A' },
     rose:      { name: 'Rose', purple: '#9F1239', pink: '#FB7185', yellow: '#FFE4E6' },
     gold:      { name: 'Gold', purple: '#92400E', pink: '#F59E0B', yellow: '#FFF7D6' },
     emerald:   { name: 'Emerald', purple: '#065F46', pink: '#10B981', yellow: '#D1FAE5' },
@@ -46,7 +33,9 @@
     shooting: true,
     glare: 0.5,             // little light spikes on the brightest stars (0 = off)
     menuAnim: 'cascade',    // settings menu opening: 'cascade', 'smooth' or 'off'
+    fps: 30,                // frame rate: 0 = Auto (screen rate), or 60 / 30 / 20 / 15
     likeEffect: true,
+    baseStars: 40,          // stars the galaxy has of its own, so it is never empty (likes add more)
     collectStyle: 'galaxy', // what the likes build: 'galaxy', 'blackhole' or 'solar'
     dust: 170,              // glowing dust dots each collected star turns into
     showCount: true,        // small "✦ 12 stars" counter under the galaxy
@@ -85,7 +74,7 @@
           } else if (k === 'showOn') {
             if (v === 'all' || v === 'reels') out.showOn = v;
           } else if (k === 'preset') {
-            if (v === 'custom' || PRESETS[v]) out.preset = v;
+            out.preset = v === 'custom' || PRESETS[v] ? v : 'custom';   // a preset that was removed keeps its colours as Custom
           } else if (typeof v === typeof d && (typeof v !== 'number' || isFinite(v))) {
             out[k] = v;
           }
@@ -129,29 +118,38 @@
   if (document.getElementById('igs-stars-canvas')) return;
   setPalette();
 
-  const dbg = (...a) => { if (DEBUG) console.log('[igs]', ...a); };
   const root = document.documentElement;
-  const OVERLAY = STAR_MODE !== 'behind';
-  const Z_SKY = OVERLAY ? 2147482000 : -1;
+  const Z_SKY = 2147482000;      // the sky is drawn over the page (mix-blend screen) and kept off photos and videos
 
   // ---------- Keep the sky off videos and photos (overlay mode) ----------
   let mediaRects = [];
+  // live lists: cheaper than searching the page again every time
+  const mediaEls = [document.getElementsByTagName('img'), document.getElementsByTagName('video')];
   function updateMediaRects() {
-    if (!OVERLAY) return;
+    if (document.hidden) return;
     const vw = window.innerWidth, vh = window.innerHeight;
     const list = [];
-    document.querySelectorAll('video, img').forEach((m) => {
-      const r = m.getBoundingClientRect();
-      if (r.width < 140 || r.height < 140) return;
-      if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) return;
-      list.push({ left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom });
-    });
+    for (const els of mediaEls) {
+      for (let i = 0; i < els.length; i++) {
+        const r = els[i].getBoundingClientRect();
+        if (r.width < 140 || r.height < 140) continue;
+        if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) continue;
+        list.push({ left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom });
+      }
+    }
     // drop rectangles that sit completely inside another one
     mediaRects = list.filter((a, i) => !list.some((b, j) => j !== i &&
       b.left <= a.left + 2 && b.top <= a.top + 2 && b.right >= a.right - 2 && b.bottom >= a.bottom - 2 &&
       (b.width > a.width || b.height > a.height || j < i)));
   }
   setInterval(updateMediaRects, 150);
+  // while scrolling, measure again once per frame, so photos never show the sky for a moment
+  let maskQueued = false;
+  window.addEventListener('scroll', () => {
+    if (maskQueued) return;
+    maskQueued = true;
+    requestAnimationFrame(() => { maskQueued = false; updateMediaRects(); });
+  }, { capture: true, passive: true });
   function applyMask(c, ox, oy, W, H) {
     if (!mediaRects.length) return;
     c.beginPath();
@@ -173,13 +171,10 @@
   // ---------- Page styles ----------
   const style = document.createElement('style');
   style.textContent = `
-    ${OVERLAY ? '' : `html:not(.igs-off):not(.igs-light) { background: ${BG_COLOR} !important; }
-    html:not(.igs-off):not(.igs-light) body { background: transparent !important; }
-    html.igs-light #igs-stars-canvas, html.igs-light #igs-galaxy { display: none !important; }`}
     #igs-stars-canvas {
       position: fixed; inset: 0; width: 100vw; height: 100vh;
       z-index: ${Z_SKY}; pointer-events: none;
-      ${OVERLAY ? 'mix-blend-mode: screen;' : ''}
+      mix-blend-mode: screen;
     }
     html.igs-off #igs-stars-canvas, html.igs-off #igs-galaxy, html.igs-off #igs-fx,
     html.igs-off #igs-count, html.igs-off #igs-toast { display: none !important; }
@@ -193,6 +188,13 @@
   const ctx = canvas.getContext('2d');
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Frame rate setting (cfg.fps): 0 = Auto (the screen's own rate), else the most frames per second.
+  // Nothing is drawn while a video (or anything else) is fullscreen.
+  function frameDue(t, last) {
+    if (document.fullscreenElement) return false;
+    const f = +cfg.fps;
+    return !(f > 0) || t - last >= 1000 / f - 2;
+  }
   let stars = [];
   let shooting = null;
   let w = 0, h = 0, dpr = 1;
@@ -262,11 +264,12 @@
   function draw(t) {
     requestAnimationFrame(draw);
     if (off) return;
-    if (OVERLAY && t - lastDraw < 30) return;       // about 30 frames per second over the page
+    if (!frameDue(t, lastDraw)) return;
+    const k = lastDraw ? Math.min(4, (t - lastDraw) / 33.3) : 1;   // steps since the last frame
     lastDraw = t;
     ctx.clearRect(0, 0, w, h);
     ctx.save();
-    if (OVERLAY) applyMask(ctx, 0, 0, w, h);
+    applyMask(ctx, 0, 0, w, h);
     const time = t / 1000;
 
     for (const s of stars) {
@@ -284,13 +287,15 @@
 
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${s.col}, ${alpha})`;
+      if (s.rgbOf !== s.col) { s.rgbOf = s.col; s.rgb = 'rgb(' + s.col + ')'; }
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = s.rgb;
       ctx.fill();
 
       if (s.r > 1 && tw > 0.7) {
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r * 3, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${s.col}, ${alpha * 0.12})`;
+        ctx.globalAlpha = alpha * 0.12;
         ctx.fill();
       }
 
@@ -304,8 +309,9 @@
       }
     }
 
+    ctx.globalAlpha = 1;
     if (cfg.shooting && !reduceMotion) {
-      if (!shooting && Math.random() < 0.002) spawnShootingStar();
+      if (!shooting && Math.random() < 0.002 * k) spawnShootingStar();
       if (shooting) {
         const tail = 14;
         const ex = shooting.x - shooting.vx * tail;
@@ -321,73 +327,22 @@
         ctx.lineTo(ex, ey);
         ctx.stroke();
 
-        shooting.x += shooting.vx;
-        shooting.y += shooting.vy;
-        shooting.life -= 0.012;
+        shooting.x += shooting.vx * k;
+        shooting.y += shooting.vy * k;
+        shooting.life -= 0.012 * k;
         if (shooting.life <= 0 || shooting.x > w + 100 || shooting.y > h + 100) shooting = null;
       }
     }
     ctx.restore();
   }
 
-  // ---------- Let the stars show through Instagram's black layers ----------
+  // colour of a CSS background as alpha + lightness
   function parseColor(str) {
     const m = (str || '').match(/[\d.]+/g);
     if (!m || m.length < 3) return null;
     const n = m.map(Number);
     return { a: n.length > 3 ? n[3] : 1, l: (0.2126 * n[0] + 0.7152 * n[1] + 0.0722 * n[2]) / 255 };
   }
-
-  function unclearAll() {
-    document.querySelectorAll('[data-igs-clear]').forEach((e) => {
-      e.style.removeProperty('background-color');
-      e.style.removeProperty('background');
-      e.removeAttribute('data-igs-clear');
-    });
-  }
-
-  function clearBackgrounds() {
-    if (OVERLAY || !CLEAR_PAGE_BACKGROUNDS || off) return;
-    const vw = window.innerWidth, vh = window.innerHeight;
-    const todo = [];
-    let foundLight = false, foundDark = false;
-
-    (function walk(el, depth) {
-      if (depth > 9) return;
-      for (const c of el.children) {
-        if (/^(SCRIPT|STYLE|CANVAS|VIDEO|IMG|SVG|NOSCRIPT|LINK|META)$/i.test(c.tagName)) continue;
-        if (c.id && c.id.indexOf('igs-') === 0) continue;
-        if (c.closest('[role="dialog"]')) continue;            // menus and popups keep their look
-        const r = c.getBoundingClientRect();
-        const big = r.width >= vw * 0.55 && r.height >= vh * 0.55;
-        const atEdge = r.left <= 8 || r.right >= vw - 8;       // like the left menu column
-        const side = atEdge && r.height >= vh * 0.8 && r.width >= 48 && r.width < vw * 0.4 && !c.querySelector('video');
-        if (!big && !side) continue;
-        const bg = parseColor(getComputedStyle(c).backgroundColor);
-        if (bg && bg.a >= 0.9) {
-          if (bg.l > 0.6) foundLight = true; else foundDark = true;
-          todo.push(c);
-        }
-        walk(c, depth + 1);
-      }
-    })(document.body, 0);
-
-    if (foundLight && !foundDark) {
-      // light mode: leave Instagram alone (white text on black would be unreadable)
-      root.classList.add('igs-light');
-      unclearAll();
-      return;
-    }
-    if (foundDark) root.classList.remove('igs-light');
-    for (const c of todo) {
-      c.style.setProperty('background-color', 'transparent', 'important');
-      c.style.setProperty('background', 'transparent', 'important');
-      c.setAttribute('data-igs-clear', '1');
-    }
-  }
-  setInterval(clearBackgrounds, 1200);
-  window.addEventListener('resize', clearBackgrounds);
-  setTimeout(clearBackgrounds, 300);
 
   // ---------- Like effect: stars fly into a spiral galaxy ----------
   // Likes are announced with the events "igs-like" / "igs-unlike" (see initLikeDetector below).
@@ -397,6 +352,7 @@
     const BASE_FLAT = 0.42;     // 1 = face-on, smaller = more edge-on
     const SPIN = 0.07;          // base rotation speed (radians per second)
     const MAX_CLUSTERS = 80;    // oldest dust is retired beyond this many stars
+    const BASE_INDEX = 100000;  // seeds of the galaxy's own stars (liked stars use 0, 1, 2...)
     const STORE = 'igStars.collected';
     let GSIZE = 460;            // galaxy canvas size (css px), set from the window size
 
@@ -405,11 +361,11 @@
       #igs-fx { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2147483000; pointer-events: none; }
       #igs-galaxy {
         position: fixed; transform: translate(-50%, -50%);
-        z-index: ${OVERLAY ? Z_SKY : (GALAXY_LAYER === 'front' ? 50 : -1)}; pointer-events: none;
-        ${OVERLAY ? 'mix-blend-mode: screen;' : ''}
+        z-index: ${Z_SKY}; pointer-events: none;
+        mix-blend-mode: screen;
       }
       #igs-count {
-        position: fixed; z-index: ${OVERLAY ? Z_SKY + 100 : 2}; pointer-events: none; display: none;
+        position: fixed; z-index: ${Z_SKY + 100}; pointer-events: none; display: none;
         transform: translateX(-50%); white-space: nowrap;
         font: 700 11px -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
         letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255,255,255,0.5);
@@ -626,12 +582,28 @@
       resetBuckets();
       clusters.forEach(bucketCluster);
     }
-    function alive() { return clusters.filter((c) => !c.dead); }
+    function alive() { return clusters.filter((c) => !c.dead && !c.base); }   // liked stars
+    function allAlive() { return clusters.filter((c) => !c.dead); }
+
+    // The galaxy's own stars, so it is full even before you like anything
+    function buildBase() {
+      clusters = clusters.filter((c) => !c.base);
+      const n = Math.round(Math.min(150, Math.max(0, typeof cfg.baseStars === 'number' ? cfg.baseStars : 40)));
+      const old = performance.now() - 10000;
+      const base = [];
+      for (let i = 0; i < n; i++) {
+        const c = makeCluster(BASE_INDEX + i, old, true);
+        c.base = true;
+        base.push(c);
+      }
+      clusters = base.concat(clusters);
+      rebuild();
+    }
 
     let collected = 0;
     try { collected = parseInt(sessionStorage.getItem(STORE), 10) || 0; } catch (e) {}
     for (let i = 0; i < collected; i++) clusters.push(makeCluster(i, performance.now() - 10000, true));
-    rebuild();
+    buildBase();
 
     function refreshInfo() {
       const n = alive().length;
@@ -941,7 +913,11 @@
       if (c.sol) return c.sol;
       const i = c.index, rnd = rng(i * 4271 + 99);
       let b;
-      if (i < PLANETS) {
+      if (c.base) {
+        const gs = [];
+        for (let k = 0; k < 18; k++) gs.push({ r: 0.86 + rnd() * 0.14, a: rnd() * TAU, s: 0.6 + rnd() * 1, col: Math.floor(rnd() * 4) });
+        b = { kind: 'belt', gs };
+      } else if (i < PLANETS) {
         b = { kind: 'planet', i, ang: rnd() * TAU, size: 3.2 + rnd() * 2.8 + (i === 4 || i === 5 ? 2.6 : 0),
               ci: i % 8, ring: i === 5 || rnd() < 0.2, band: rnd() < 0.5 };
       } else if (i < PLANETS * (1 + MOONS_PER)) {
@@ -1109,12 +1085,12 @@
       }
       hadContent = true;
 
-      const n = alive().length;
+      const n = allAlive().length;
       const maxR = (GSIZE / 2) * 0.92;
       const style = styleNow();
       const target = style === 'solar' ? maxR * 0.95
         : maxR * (style === 'blackhole' ? 0.5 + 0.5 * (1 - Math.exp(-n / 25)) : 0.30 + 0.70 * (1 - Math.exp(-n / 30)));
-      radius += (target - radius) * (1 - Math.pow(0.95, k33));
+      radius = radius ? radius + (target - radius) * (1 - Math.pow(0.95, k33)) : target;   // full size from the first frame
       const sizeScale = Math.max(0.85, GSIZE / 460);
       pulse *= Math.pow(0.94, k33);
       const ease8 = 1 - Math.pow(0.92, k33);
@@ -1148,7 +1124,7 @@
 
       g.clearRect(0, 0, GSIZE, GSIZE);
       g.save();
-      if (OVERLAY && mediaRects.length) {
+      if (mediaRects.length) {
         const gr = gCanvas.getBoundingClientRect();
         applyMask(g, gr.left, gr.top, GSIZE, GSIZE);
       }
@@ -1262,8 +1238,8 @@
     function galaxyLoop(now) {
       requestAnimationFrame(galaxyLoop);
       if (off) return;
-      // full speed while pieces are flying, otherwise about 30 frames per second
-      if (!piecesActive && now - lastG < 33) return;
+      // full speed while pieces are flying, otherwise at the frame rate setting
+      if (!piecesActive && !frameDue(now, lastG)) return;
       lastG = now;
       drawGalaxy(now);
     }
@@ -1442,13 +1418,18 @@
     function reshape() {
       clearTimeout(reshapeTimer);
       reshapeTimer = setTimeout(() => {
-        clusters = clusters.map((c) => (c.dead || c.pieces.some((pc) => !pc.landed) ? c : makeCluster(c.index, c.born, true)));
+        clusters = clusters.map((c) => {
+          if (c.dead || c.pieces.some((pc) => !pc.landed)) return c;
+          const nc = makeCluster(c.index, c.born, true);
+          nc.base = c.base;
+          return nc;
+        });
         rebuild();
       }, 120);
     }
     function resetGalaxy() {
       flights.length = 0;
-      clusters = [];
+      clusters = clusters.filter((c) => c.base);
       rebuild();
       refreshInfo();
     }
@@ -1456,7 +1437,7 @@
       COLS[1] = YELLOW; COLS[2] = PINK; COLS[3] = PURPLE;
       for (let i = 1; i < 4; i++) SPRITES[i] = makeSprite(COLS[i]);
     }
-    return { sizeGalaxy, refreshInfo, refreshPalette, resetGalaxy, reshape, getKey: () => galaxyKey };
+    return { sizeGalaxy, refreshInfo, refreshPalette, resetGalaxy, reshape, buildBase, getKey: () => galaxyKey };
   }
   const fxApi = initLikeEffect();
 
@@ -1468,122 +1449,18 @@
     fxApi.refreshInfo();
   }
 
-  // ---------- Like detection (the galaxy collects a star for every like) ----------
-  // The Activity Tracker script (activity-trackers repo) has its own copy of this, for its counts.
-  function initLikeDetector() {
-    // ----- Counting likes -----
-    const recent = new Map();     // "elementId:delta" -> timestamp
-    const elemIds = new WeakMap();
-    let elemCounter = 0;
-    function elemKey(node) {
-      if (!elemIds.has(node)) elemIds.set(node, 'el' + (++elemCounter));
-      return elemIds.get(node);
-    }
-
-    function registerLike(node, delta) {
-      const key = elemKey(node) + ':' + delta;
-      const now = Date.now();
-      if (recent.has(key) && now - recent.get(key) < 1500) return;
-      recent.set(key, now);
-      for (const [k, t] of recent) if (now - t > 5000) recent.delete(k);
-
-      dbg('like registered', delta);
-      // lets the star galaxy play its like effect
-      document.dispatchEvent(new Event(delta > 0 ? 'igs-like' : 'igs-unlike'));
-    }
-
-    // Instagram's heart is an <svg aria-label="Like"> when empty and "Unlike" when liked.
-    // The label follows the interface language, so there are two language-free fallbacks:
-    // the liked heart is filled red, and both hearts have a recognisable shape.
-    const LIKE_RE = /^(like|tykkää|me gusta|j.aime|gefällt mir|mi piace|curtir|gilla|synes godt om|liker|нравится)$/i;
-    const UNLIKE_RE = /^(unlike|poista tykkäys|poista tykkäyksesi|älä tykkää|en tykkää enää|ya no me gusta|je n.aime plus|gefällt mir nicht mehr|non mi piace più|descurtir|sluta gilla|synes ikke godt om|liker ikke|не нравится)$/i;
-    const RED_FILL = '[fill="rgb(255, 48, 64)"], [fill="#ff3040"], [fill="#FF3040"], [fill="rgb(237, 73, 86)"], [fill="#ed4956"], [fill="#ED4956"]';
-    const lowerList = (a) => a.map((s) => s.toLowerCase());
-    const XLIKE = lowerList(EXTRA_LIKE_LABELS);
-    const XUNLIKE = lowerList(EXTRA_UNLIKE_LABELS);
-
-    function heartState(svg) {
-      const label = (svg.getAttribute('aria-label') || '').trim();
-      if (label) {
-        const l = label.toLowerCase();
-        if (UNLIKE_RE.test(label) || XUNLIKE.includes(l)) return 'liked';
-        if (LIKE_RE.test(label) || XLIKE.includes(l)) return 'unliked';
-      }
-      if (svg.querySelector(RED_FILL)) return 'liked';
-      const path = svg.querySelector('path');
-      const d = (path && path.getAttribute('d')) || '';
-      if (d.indexOf('M34.6 3.1') === 0) return 'liked';
-      if (d.indexOf('M16.792 3.904') === 0) return 'unliked';
-      return null;
-    }
-
-    // Hearts inside a scope. Hearts under 18px are the tiny ones next to comments, so they are skipped.
-    function heartsIn(scope) {
-      const out = [];
-      scope.querySelectorAll('svg').forEach((svg) => {
-        const st = heartState(svg);
-        if (!st) return;
-        const r = svg.getBoundingClientRect();
-        if (r.width < 18) return;
-        out.push({ svg, liked: st === 'liked', cy: r.top + r.height / 2, cx: r.left + r.width / 2 });
-      });
-      return out;
-    }
-
-    // Detector 1: a click on the heart button (its state is read before Instagram updates it)
-    document.addEventListener('click', (e) => {
-      const t = e.target;
-      if (!t || !t.closest) return;
-      const btn = t.closest('[role="button"], button');
-      if (!btn) return;
-      if (DEBUG) {
-        const sv = t.closest('svg') || btn.querySelector('svg');
-        dbg('click on', btn.tagName, 'svg label =', sv && sv.getAttribute('aria-label'));
-      }
-      const r = btn.getBoundingClientRect();
-      if (r.width > 140 || r.height > 140) return;        // a big wrapper, not the heart button
-      const hs = heartsIn(btn);
-      if (!hs.length) return;
-      registerLike(btn, hs[0].liked ? -1 : 1);
-    }, true);
-
-    // Detector 2: double-click on a reel or photo likes it. Look at the heart before and after.
-    document.addEventListener('dblclick', (e) => {
-      const t = e.target;
-      if (!t || !t.closest) return;
-      const px = e.clientX, py = e.clientY;
-
-      let scope = t;
-      let hs = [];
-      for (let i = 0; i < 14 && scope && scope !== document.body; i++) {
-        hs = heartsIn(scope);
-        if (hs.length) break;
-        scope = scope.parentElement;
-      }
-      if (!hs.length) { dbg('double-click: no heart found nearby'); return; }
-
-      const nearest = (list) => list.reduce((a, b) =>
-        (Math.abs(b.cy - py) + Math.abs(b.cx - px) * 0.2 < Math.abs(a.cy - py) + Math.abs(a.cx - px) * 0.2 ? b : a));
-      const before = nearest(hs);
-      if (before.liked) return;                            // already liked: double-tap changes nothing
-
-      setTimeout(() => {
-        if (!scope.isConnected) return;
-        const after = heartsIn(scope);
-        if (!after.length) return;
-        if (nearest(after).liked) registerLike(scope, 1);
-      }, 450);
-    }, true);
-  }
-
-  initLikeDetector();
+  // ---------- Likes come from the Activity Tracker ----------
+  // The tracker (activity-trackers repo) detects likes and fires "ww-like" / "ww-unlike" for every one it
+  // counts; the galaxy plays them as its own "igs-like" / "igs-unlike" (also used by "Preview a like").
+  document.addEventListener('ww-like', () => document.dispatchEvent(new Event('igs-like')));
+  document.addEventListener('ww-unlike', () => document.dispatchEvent(new Event('igs-unlike')));
 
   // ======================================================================
   // Cog button (top right) + settings menu
   // ======================================================================
   function initSettings() {
     const SVG = 'http://www.w3.org/2000/svg';
-    const Z_UI = OVERLAY ? Z_SKY + 700 : 1100;
+    const Z_UI = Z_SKY + 700;
     const st = document.createElement('style');
     st.textContent = `
       #igs-cog {
@@ -1700,6 +1577,71 @@
     menu.id = 'igs-menu';
     menu.appendChild(h('div', 'igm-title', '✦ Star sky settings'));
 
+    // ----- Simple / Advanced (user, Dec 2026) -----
+    // Simple shows only the main rows; every hidden setting keeps its value and keeps working (presets and
+    // Reset still cover all of them). The choice is shared by every look on this site.
+    const MODE_KEY = 'rice.menuMode';
+    let menuMode = 'simple';
+    try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
+    const SIMPLE = new Set(['density', 'shooting', 'panelClear', 'showOn', 'darkMode', 'likeEffect', 'collectStyle', 'galaxySize', 'showCount']);
+    const modeBar = h('div', 'igm-modebar');
+    const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
+      const b = h('button', 'igm-mode', t);
+      b.type = 'button';
+      b.addEventListener('click', () => setMenuMode(m));
+      modeBar.appendChild(b);
+      return [m, b];
+    });
+    menu.appendChild(modeBar);
+    const moreNote = h('div', 'igm-more', 'More settings in Advanced');
+    moreNote.addEventListener('click', () => setMenuMode('advanced'));
+    {
+      const id = '#' + menu.id;
+      const ms = document.createElement('style');
+      ms.textContent = `
+        ${id} .igm-modebar { display: flex; gap: 4px; margin: 10px 0 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.06); }
+        ${id} .igm-mode { flex: 1; border: 0; border-radius: 8px; padding: 5px 0; background: none; color: #9a9a9a;
+          font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+        ${id} .igm-mode.igm-on { background: rgba(255,255,255,0.14); color: #fff; }
+        ${id}.igm-simple .igm-adv { display: none !important; }
+        ${id} .igm-more { color: #7a7a7a; font-size: 11px; margin: 14px 0 0; text-align: center; cursor: pointer; }
+        ${id} .igm-more:hover { color: #fff; }
+        ${id}:not(.igm-simple) .igm-more { display: none; }
+      `;
+      document.head.appendChild(ms);
+    }
+    // marks the rows Simple hides (rows know their setting key; colour pickers and notes follow their row)
+    function markAdvanced(box) {
+      let any = false, sec = null, secHas = false, prevHidden = false;
+      const endSection = () => { if (sec) sec.classList.toggle('igm-adv', !secHas); };
+      for (const el of box.children) {
+        if (el === modeBar || el === moreNote || el.classList.contains('igm-title')) continue;
+        if (el.classList.contains('igm-sec')) { endSection(); sec = el; secHas = false; continue; }
+        let adv = false;
+        if (el.dataset.k) adv = !SIMPLE.has(el.dataset.k);
+        else if (el.classList.contains('igm-note')) adv = prevHidden;
+        else if (el.querySelector('[data-k]')) adv = !markAdvanced(el);
+        else if (el.querySelector('input[type=color]')) adv = true;
+        el.classList.toggle('igm-adv', adv);
+        const hidden = adv || el.style.display === 'none';
+        prevHidden = hidden;
+        if (!hidden) { secHas = true; any = true; }
+      }
+      endSection();
+      return any;
+    }
+    function applyMenuMode() {
+      if (moreNote.parentNode !== menu || menu.lastElementChild !== moreNote) menu.appendChild(moreNote);
+      markAdvanced(menu);
+      menu.classList.toggle('igm-simple', menuMode === 'simple');
+      for (const [m, b] of modeBtns) { b.classList.toggle('igm-on', m === menuMode); b.setAttribute('aria-pressed', String(m === menuMode)); }
+    }
+    function setMenuMode(m) {
+      menuMode = m;
+      try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
+      applyMenuMode();
+    }
+
     const syncers = [];
     const syncAll = () => syncers.forEach((f) => f());
     const section = (t) => menu.appendChild(h('div', 'igm-sec', t));
@@ -1720,6 +1662,7 @@
         after();
       });
       syncers.push(() => { inp.value = cfg[key]; val.textContent = fmt(cfg[key]); });
+      row.dataset.k = inp.dataset.k = key;
       menu.appendChild(row);
       menu.appendChild(inp);
     }
@@ -1738,6 +1681,7 @@
       });
       syncers.push(() => { sw.classList.toggle('igm-on', !!cfg[key]); sw.setAttribute('aria-checked', String(!!cfg[key])); });
       row.appendChild(sw);
+      row.dataset.k = key;
       menu.appendChild(row);
     }
     function addSelect(label, key, opts, after) {
@@ -1748,6 +1692,7 @@
       sel.addEventListener('change', () => { cfg[key] = sel.value; saveCfg(); after(); });
       syncers.push(() => { sel.value = cfg[key]; });
       row.appendChild(sel);
+      row.dataset.k = key;
       menu.appendChild(row);
     }
     function addButtons(list) {
@@ -1779,19 +1724,26 @@
       sel.addEventListener('change', () => { cfg.showOn = sel.value; saveCfg(); applyCfg(); });
       syncers.push(() => { sel.value = cfg.showOn; });
       row.appendChild(sel);
+      row.dataset.k = 'showOn';
       menu.appendChild(row);
     }
     addSlider('Star amount', 'density', 0.2, 2.5, 0.1, x2, restars);
     addSlider('Coloured stars', 'colorStars', 0, 0.6, 0.02, pct, restars);
     addToggle('Shooting stars', 'shooting', () => {});
+    addSelect('Frame rate', 'fps', [['0', 'Auto (screen rate)'], ['60', '60 fps'], ['30', '30 fps'], ['20', '20 fps'], ['15', '15 fps (lightest)']], () => { cfg.fps = +cfg.fps || 0; saveCfg(); });
     addSlider('Star glare', 'glare', 0, 1, 0.05, pct, () => {});
     addSelect('Menu opening', 'menuAnim', [['cascade', 'Smooth + cascade'], ['smooth', 'Smooth'], ['off', 'Instant']], menuAnimClass);
 
     // ----- Like effect -----
     section('Like effect');
-    addToggle('Galaxy effect', 'likeEffect', applyCfg);
+    addToggle('Like effect', 'likeEffect', applyCfg);
     addSelect('Collection style', 'collectStyle',
       [['galaxy', 'Spiral galaxy'], ['blackhole', 'Black hole'], ['solar', 'Solar system']], () => {});
+    let baseTimer = 0;
+    addSlider('Galaxy fullness', 'baseStars', 0, 120, 5, (v) => String(Math.round(v)), () => {
+      clearTimeout(baseTimer);
+      baseTimer = setTimeout(() => fxApi.buildBase(), 150);
+    });
     addSlider('Galaxy size', 'galaxySize', 0.5, 1.8, 0.05, x2, applyCfg);
     addSlider('Spiral arms', 'arms', 1, 6, 1, (v) => String(Math.round(v)), reshape);
     addSlider('Arm twist', 'twist', 0.2, 2.5, 0.05, x2, reshape);
@@ -1802,7 +1754,7 @@
     addSlider('Circles around the galaxy', 'circles', 0.5, 3, 0.25, (v) => String(v), () => {});
     addSlider('Piece speed', 'pieceSpeed', 0.5, 2, 0.1, x2, () => {});
     addToggle('Galaxy leans toward mouse', 'tilt', () => {});
-    addToggle('Star counter', 'showCount', applyCfg);
+    addToggle('Like counter', 'showCount', applyCfg);
     addButtons([
       ['Preview a like', () => document.dispatchEvent(new Event('igs-like'))],
       ['Move galaxy here', () => startMove()],
@@ -1858,7 +1810,7 @@
     {
       const LOCAL_KEY = 'stars.presets.v1';
       // settings that make up a look; site-only things like positions stay out
-      const SHARE = ['preset', 'colors', 'density', 'colorStars', 'shooting', 'glare', 'menuAnim', 'likeEffect', 'collectStyle', 'dust', 'showCount',
+      const SHARE = ['preset', 'colors', 'density', 'colorStars', 'shooting', 'glare', 'menuAnim', 'likeEffect', 'collectStyle', 'baseStars', 'dust', 'showCount',
         'galaxySize', 'tilt', 'circles', 'pieceSpeed', 'arms', 'twist', 'armWidth', 'coreSize', 'looseDust'];
       const cleanList = (a) => (Array.isArray(a) ? a.filter((p) => p && typeof p.name === 'string' && p.s && typeof p.s === 'object') : []);
       let saved = [];
@@ -1908,7 +1860,7 @@
           if (k === 'colors') {
             Object.keys(d).forEach((ck) => { if (v && /^#[0-9a-f]{6}$/i.test(v[ck])) cfg.colors[ck] = v[ck]; });
           } else if (k === 'preset') {
-            if (v === 'custom' || PRESETS[v]) cfg.preset = v;
+            cfg.preset = v === 'custom' || PRESETS[v] ? v : 'custom';   // a preset that was removed keeps its colours as Custom
           } else if (typeof v === typeof d && (typeof v !== 'number' || isFinite(v))) {
             cfg[k] = v;
           }
@@ -2112,6 +2064,7 @@
     }
     function openMenu() {
       syncAll();
+      applyMenuMode();
       menuAnimClass();
       // items slide in one after another (only the first ones visible need a delay)
       Array.from(menu.children).forEach((c, i) => c.style.setProperty('--i', Math.min(i, 30)));
@@ -2135,7 +2088,7 @@
 
   // ---------- Tell the person when Instagram is in light mode ----------
   function pageIsLight() {
-    if (root.classList.contains('igs-light') || root.classList.contains('__fb-light-mode')) return true;
+    if (root.classList.contains('__fb-light-mode')) return true;
     if (root.classList.contains('__fb-dark-mode')) return false;
     const els = document.elementsFromPoint(window.innerWidth * 0.35, window.innerHeight * 0.5);
     for (const e of els) {
@@ -2151,7 +2104,7 @@
   toast.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:none;' +
     'max-width:min(560px,90vw);box-sizing:border-box;padding:10px 38px 10px 16px;border-radius:12px;' +
     'background:rgba(10,10,10,0.94);border:1px solid #444;color:#fff;font:600 13px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif;' +
-    'z-index:' + (OVERLAY ? Z_SKY + 600 : 2147483000) + ';';
+    'z-index:' + (Z_SKY + 600) + ';';
   toast.textContent = 'The star sky needs Instagram in dark mode. Switch it in More → Switch appearance.';
   const toastX = document.createElement('span');
   toastX.textContent = '×';

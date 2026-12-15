@@ -11,15 +11,15 @@ var RICE = (function () {
   const LOOKS = {
     stars: { name: 'Stars', sites: ['yt', 'x', 'ig', 'pn'] },
     wind: { name: 'Night Wind', sites: ['yt', 'x', 'ig', 'pn'] },
-    water: { name: 'Underwater', sites: ['x'] },
+    water: { name: 'Underwater', sites: ['yt', 'x', 'ig', 'pn'] },
     off: { name: 'Off', sites: ['yt', 'x', 'ig', 'pn'] },
   };
-  // Night Wind and Underwater have no like detector of their own: they react to the tracker's
-  // "ww-like" events, so the tracker always runs under them (with its panel hidden if it is off).
-  const NEEDS_TRACKER = ['wind', 'water'];
+  // The looks have no like detector of their own: they all react to the tracker's "ww-like" events,
+  // so the tracker always runs. Switching it off in the popup only hides its panel.
   const NEWTABS = {
     star: { name: 'Stars', file: 'star' },
     wind: { name: 'Night Wind', file: 'wind' },
+    water: { name: 'Underwater', file: 'water' },
   };
   const DEFAULTS = {
     sites: {
@@ -50,5 +50,5 @@ var RICE = (function () {
   function save(s) {
     return browser.storage.local.set({ [KEY]: clean(s) });
   }
-  return { SITES, LOOKS, NEEDS_TRACKER, NEWTABS, DEFAULTS, KEY, clean, load, save };
+  return { SITES, LOOKS, NEWTABS, DEFAULTS, KEY, clean, load, save };
 })();

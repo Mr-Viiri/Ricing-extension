@@ -1,8 +1,8 @@
 // Firefox opens this page for every new tab. It pulls the new tab you picked in the popup
-// (star.html or wind.html, each with its own script) into itself, so the address bar stays empty.
+// (star.html, wind.html or water.html, each with its own script) into itself, so the address bar stays empty.
 (function () {
   'use strict';
-  const PAGES = { star: 'star', wind: 'wind' };
+  const PAGES = { star: 'star', wind: 'wind', water: 'water' };
 
   async function choice() {
     let c = null;
@@ -16,7 +16,24 @@
     return 'wind';
   }
 
+  // the cog menus' Simple / Advanced choice is shared with the sites through the add-on's storage
+  const MK = 'rice.menuMode';
+  const okMode = (v) => v === 'simple' || v === 'advanced';
+  async function syncMode() {
+    let last = null;
+    try {
+      const o = await browser.storage.local.get(MK);
+      if (okMode(o[MK])) { last = o[MK]; localStorage.setItem(MK, last); }
+    } catch (e) { /* ignore */ }
+    setInterval(() => {
+      let v = null;
+      try { v = localStorage.getItem(MK); } catch (e) { return; }
+      if (okMode(v) && v !== last) { last = v; browser.storage.local.set({ [MK]: v }); }
+    }, 2000);
+  }
+
   async function show() {
+    await syncMode();
     const name = PAGES[await choice()];
     const res = await fetch(name + '.html');
     const doc = new DOMParser().parseFromString(await res.text(), 'text/html');

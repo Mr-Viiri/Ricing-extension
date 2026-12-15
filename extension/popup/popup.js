@@ -46,7 +46,7 @@ async function change(siteId) {
 
 function trackerHint(id) {
   const p = state.sites[id];
-  return !p.tracker && RICE.NEEDS_TRACKER.includes(p.look) ? 'hidden, still counts likes for the look' : '';
+  return p.tracker ? '' : 'panel hidden, still counts likes';
 }
 
 function render() {
@@ -75,7 +75,7 @@ function render() {
       change(id);
     });
     sw.appendChild(cb);
-    sw.appendChild(el('span', null, 'Activity tracker'));
+    sw.appendChild(el('span', null, 'Tracker panel'));
     t.appendChild(sw);
     const hint = el('span', 'hint', trackerHint(id));
     t.appendChild(hint);
@@ -91,6 +91,19 @@ function render() {
   }), { id: 'newtab' }));
 }
 
+async function renderMode() {
+  const MK = 'rice.menuMode';
+  const o = await browser.storage.local.get(MK);
+  const cur = o[MK] === 'advanced' ? 'advanced' : 'simple';
+  const box = seg([['simple', 'Simple'], ['advanced', 'Advanced']], cur, (v) => {
+    try { localStorage.setItem(MK, v); } catch (e) { /* ignore */ }
+    browser.storage.local.set({ [MK]: v });
+  });
+  box.id = 'menumode';
+  box.title = 'How many settings the cog menus show, on every site and new tab';
+  document.getElementById('menumode').replaceWith(box);
+}
+
 document.getElementById('reload').addEventListener('click', async () => {
   if (activeTab) await browser.tabs.reload(activeTab.id);
   window.close();
@@ -100,4 +113,5 @@ document.getElementById('reload').addEventListener('click', async () => {
   try { [activeTab] = await browser.tabs.query({ active: true, currentWindow: true }); } catch (e) { /* ignore */ }
   state = await RICE.load();
   render();
+  renderMode();
 })();
