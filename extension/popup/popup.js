@@ -221,15 +221,60 @@ async function cogSection(look, box) {
 function renderCog(look, box, items, head) {
   box.textContent = '';
   box.appendChild(head);
-  const list = items.filter((it) => it.type === 'sec' || menuMode === 'advanced' || !it.adv);
+  const list = items.filter((it) => menuMode === 'advanced' || !it.adv);
   // drop sections that ended up empty
   const keep = list.filter((it, n) => it.type !== 'sec' || (list[n + 1] && list[n + 1].type !== 'sec'));
+  const press = (it, j) => browser.tabs.sendMessage(activeTab.id, { type: 'rice-cog-press', i: it.i, j })
+    .then((r) => {
+      if (!r) return;
+      renderCog(look, box, r.items, head);
+      if (/^copy/i.test(it.buttons[j].label)) {          // Copy code: the code lands in the box above; copy it here
+        const code = r.items.filter((x) => x.type === 'text' && x.i < it.i).pop();
+        const inp = code && box.querySelector('input[data-i="' + code.i + '"]');
+        if (inp && inp.value) {
+          inp.select();
+          if (navigator.clipboard) navigator.clipboard.writeText(inp.value).catch(() => document.execCommand('copy'));
+        }
+      }
+      // buttons say "Applied ✓", "Click again"... for a moment: show the label again when it changes back
+      clearTimeout(renderCog.later);
+      renderCog.later = setTimeout(() => browser.tabs.sendMessage(activeTab.id, { type: 'rice-cog-get' })
+        .then((g) => { if (g && box.isConnected && !box.contains(document.activeElement)) renderCog(look, box, g.items, head); })
+        .catch(() => {}), 3200);
+    }).catch(() => null);
+  const buttonRow = (it, cls) => {
+    const w = el('div', cls || 'btns');
+    it.buttons.forEach((b, j) => {
+      const x = el('button', 'btn' + (b.danger ? ' danger' : ''), b.label);
+      x.type = 'button';
+      x.addEventListener('click', () => press(it, j));
+      w.appendChild(x);
+    });
+    return w;
+  };
   let timer = null;
   const send = (i, value, rerender) => browser.tabs.sendMessage(activeTab.id, { type: 'rice-cog-set', i, value })
     .then((r) => { if (rerender && r) renderCog(look, box, r.items, head); return r; })
     .catch(() => null);
   for (const it of keep) {
     if (it.type === 'sec') { box.appendChild(el('div', 'title sub', it.text)); continue; }
+    if (it.type === 'note') { box.appendChild(el('p', 'note cnote', it.text.replace(/by [\w &]*Presets Sync/, 'by the add-on'))); continue; }
+    if (it.type === 'buttons') { box.appendChild(buttonRow(it)); continue; }
+    if (it.type === 'text') {
+      const row = el('div', 'ctl textrow');
+      const t = el('input');
+      t.type = 'text';
+      t.placeholder = it.placeholder || '';
+      if (it.max) t.maxLength = it.max;
+      t.value = it.value;
+      t.dataset.i = it.i;
+      t.addEventListener('input', () => send(it.i, t.value, false));
+      if (it.buttons.length) t.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(it.i, t.value, false).then(() => press(it, 0)); });
+      row.appendChild(t);
+      if (it.buttons.length) row.appendChild(buttonRow(it, 'btns inline'));
+      box.appendChild(row);
+      continue;
+    }
     if (it.type === 'toggle') {
       box.appendChild(item({ ic: it.value ? 'check' : null, iconCls: 'check', label: it.label,
         onClick: () => send(it.i, !it.value, true) }));
