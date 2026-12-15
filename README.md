@@ -8,39 +8,45 @@
 A calm dark makeover for **YouTube, X, Instagram and Pinterest**, plus your **new tab**, all in one Firefox add-on.
 Every like you give becomes part of the sky, the wind or the water.
 
-<p align="center"><img src="docs/screenshots/x-stars.jpg" width="49%" alt="X with the Stars look"> <img src="docs/screenshots/x-night-wind.jpg" width="49%" alt="X with the Night Wind look"></p>
+<p align="center"><img src="docs/screenshots/x-stars.jpg" width="49%" alt="X with the Space look"> <img src="docs/screenshots/x-night-wind.jpg" width="49%" alt="X with the Wind look"></p>
 
 ## The looks
 
 | | |
 | --- | --- |
-| **Stars** ✦ A black sky full of twinkling stars. Each like sends a star flying into your galaxy, which grows as you go. The galaxy can also be a black hole or a little solar system. | <img src="docs/screenshots/instagram-stars.jpg" alt="Instagram with Stars"> |
-| **Night Wind** 🌙 A night sky with soft clouds, swirling wind and a moon that follows the real moon phase. Likes stir up a gust that swirls into the wind. | <img src="docs/screenshots/youtube-night-wind.jpg" alt="YouTube with Night Wind"> |
+| **Space** ✦ A black sky full of twinkling stars. Each like sends a star flying into your galaxy, which grows as you go. The galaxy can also be a black hole or a little solar system. | <img src="docs/screenshots/instagram-stars.jpg" alt="Instagram with Space"> |
+| **Wind** 🌙 A night sky with soft clouds, swirling wind and a moon that follows the real moon phase. Likes stir up a gust that swirls into the wind. | <img src="docs/screenshots/youtube-night-wind.jpg" alt="YouTube with Wind"> |
 | **Underwater** 🐟 Deep blue water with light coming from above, currents, and schools of fish that swim with the flow. Likes send up bubbles. | <img src="docs/screenshots/x-underwater.jpg" alt="X with Underwater"> |
 
-Every look has its own **cog menu** on the page with lots to tweak: colours and presets, how many stars, fish or wind
-streaks there are, speed, size, glow, how the like effect looks, and more. Menus open in **Simple** mode with the
-main settings; switch to **Advanced** at the top of any menu (or in the popup's Settings) to see everything. The choice is the
-same on every site and new tab.
-
-<p align="center"><img src="docs/screenshots/cog-menu.jpg" width="70%" alt="The cog menu of the Stars look"></p>
+Every look has lots to tweak, separately on each site: colours and presets, how many stars, fish or wind streaks
+there are, speed, size, glow, how the like effect looks, and more. It all lives in the add-on's toolbar menu (see
+[The popup](#the-popup)), not on the page. **Simple** shows the main settings, **Advanced** shows everything.
 
 ## New tab
 
 A full-screen new tab with a clock, a greeting, search (press space or /) and your favourite sites as little lights
-circling in the middle. Pick Stars, Night Wind or Underwater in the popup. The clock comes in several
+circling in the middle. Pick Space, Wind or Underwater in the popup. The clock comes in several
 styles, from stardust digits to wind-blown particles, all in the page's cog menu.
 
-<p align="center"><img src="docs/screenshots/newtab-stars.jpg" width="32%" alt="Stars new tab"> <img src="docs/screenshots/newtab-night-wind.jpg" width="32%" alt="Night Wind new tab"> <img src="docs/screenshots/newtab-underwater.jpg" width="32%" alt="Underwater new tab"></p>
+<p align="center"><img src="docs/screenshots/newtab-stars.jpg" width="32%" alt="Space new tab"> <img src="docs/screenshots/newtab-night-wind.jpg" width="32%" alt="Wind new tab"> <img src="docs/screenshots/newtab-underwater.jpg" width="32%" alt="Underwater new tab"></p>
 
 ## The popup
 
 Click the ✦ icon in the toolbar for a small menu: **Enabled** turns everything on or off, and the next line says
-what runs on the tab you're on. Each rice has its own row (**Space >**, **Wind >**, **Underwater >**): open it to tick
-the sites and the new tab that should use it, and to change that look's settings for the page you're on, right in
-the menu (Simple or Advanced). **Tracker >** shows your likes today and in total with a two-week chart.
+what runs on the tab you're on.
 
-<p align="center"><img src="docs/screenshots/popup-looks.jpg" width="300" alt="Popup menu"> <img src="docs/screenshots/popup-tracker.jpg" width="300" alt="Popup: tracker summary"></p>
+- **Space >**, **Wind >**, **Underwater >**: tick the sites and the new tab that should use that rice. The **gear**
+  next to a site opens that rice's settings for just that site (Space on YouTube, Space on X...). The gear next to
+  the rice's name changes a setting on all four sites at once. Changes show straight away on open tabs; a site you
+  haven't opened yet with that rice shows its settings after the first visit. Preview a like, Move galaxy here and
+  My presets appear when that site is the tab you're on.
+- **Tracker >**: your likes today and in total, with a two-week chart.
+- **Settings >**: what's the same everywhere: **Frame rate** for every look and **Simple / Advanced**.
+
+The new tabs keep their own cog on the page.
+
+<p align="center"><img src="docs/screenshots/popup-looks.jpg" width="240" alt="Popup menu"> <img src="docs/screenshots/popup-rice.jpg" width="240" alt="A rice's page with a gear per site"> <img src="docs/screenshots/popup-site-settings.jpg" width="240" alt="Space settings on YouTube"></p>
+<p align="center"><img src="docs/screenshots/popup-settings.jpg" width="240" alt="Settings page"> <img src="docs/screenshots/popup-tracker.jpg" width="240" alt="Popup: tracker summary"></p>
 
 ## Activity tracker
 
@@ -50,13 +56,13 @@ something, so it always runs; hiding its panel in the popup only hides it.
 
 ## My presets
 
-Save a look you like as a preset in any cog menu, and it shows up on every site. Presets can also be copied as a
+Save a look you like as a preset (a site's settings in the popup, with that site open), and it shows up on every site. Presets can also be copied as a
 short code and imported elsewhere.
 
 ## Coming from Tampermonkey?
 
 Your settings and tracker totals carry over on their own: the add-on runs the same scripts, and they keep everything
-in each site's own storage, exactly where the userscripts left it. Presets come back as you open each site's cog.
+in each site's own storage, exactly where the userscripts left it. Presets come back as you open each site.
 
 ## Before you start
 
@@ -101,12 +107,12 @@ then install the zip from `about:addons` > cog > Install Add-on From File.
 - The new tab is a new address for Firefox, so its settings start fresh. To bring your old look over, open the old
   page's cog > My presets > Copy code, then Import it on the new one (if you still have it).
 - Presets from Tampermonkey's sync storage can't be read by the add-on, but every site hands its own saved presets
-  over the first time you open its cog, so they come back as you visit the sites.
+  over the first time the look runs there, so they come back as you visit the sites.
 - If a Tampermonkey look or tracker is still on, the add-on's own stays off on that page, so nothing is drawn or
   counted twice. Turn the Tampermonkey script off and reload to get the add-on's back.
 - Tabs that were already open when Firefox started (or when you installed the add-on) get their look too, no reload needed.
 
 ## For changes (Claude's notes are in CLAUDE.md)
 
-The scripts are copies from the userscript repos. To refresh them: clone `star-userscripts`, `wind-water-userscripts`,
-`water-userscripts` and `activity-trackers` next to this repo, then `node tools/build.mjs`.
+All work happens in this repo (`extension/`); the old userscript repos are only kept for reference.
+`npm run zip` lints and builds `dist/ricing-extension-<version>.zip`.
