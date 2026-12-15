@@ -51,9 +51,8 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 - `popup/`: also the options page. Since 1.3.2 a compact dark menu copied from the Tampermonkey popup (user's
   screenshot): Enabled (`rice.settings.enabled`; off = background plans nothing), "X on <site>" info line, one row per
   rice (Space > / Wind > / Underwater >; renamed from Stars / Night Wind by the user, internal ids stay `stars`/`wind`)
-  whose page has the New tab tick and that look's cog settings for the active tab (the site ticks were removed at
-  the user's request, 1.4.2; each site picks its look in the main menu's "Look on each site" list, one select per
-  site) (Simple/Advanced switch there). `settings.js` (static content script) reads the look's cog menu DOM on the page
+  whose page ticks the sites + new tab using it (click again = Off) and shows that look's cog settings for the active
+  tab (Simple/Advanced switch there). `settings.js` (static content script) reads the look's cog menu DOM on the page
   (`.igm-sec`, `.igm-row` with switch / select / following range / colour; skips My presets + Settings buttons;
   `.igm-adv` = Advanced only) and works those controls on `rice-cog-set`, so the look saves and redraws itself.
   Tracker > is short (today + total, 14-day bars, one line per site, one Reset totals for all, one panel switch).
