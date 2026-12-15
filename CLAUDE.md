@@ -5,9 +5,11 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 
 ## Rules
 
-- Never edit `extension/looks/*`, `extension/tracker/*`, `extension/newtab/star.*|wind.*` by hand: they are copies
-  made by `node tools/build.mjs <folder with the 4 source repos>` (`tools/sources.json` lists source + version).
-  Fix things in the source repo, then rebuild. Don't change the source repos from work here.
+- SOURCE OF TRUTH (user, 2026-12-15): the Tampermonkey userscript repos are no longer developed; they are read-only
+  references. New look, tracker and new tab work happens HERE (`extension/looks/*`, `extension/tracker/*`,
+  `extension/newtab/*`) and in the playground. Don't run `tools/build.mjs` any more: it would overwrite the work here
+  with the old userscripts. Never push to the userscript repos.
+- No new zips unless the user asks (2026-12-15): keep changes in the playground until they say they're happy.
 - Bump `"version"` in `extension/manifest.json` on every change (the user re-signs it on AMO as unlisted).
 - `node --check` the JS, `npx web-ext lint -s extension` (0 errors/warnings), Playwright mock-page tests with a
   stubbed `browser` API (Claude has no Firefox here). No innerHTML, no secrets.
@@ -39,7 +41,10 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 - `newtab/index.html` + `newtab.js`: fetches `star.html`, `wind.html` or `water.html`, copies head styles + body in,
   then adds the page's script file (extension pages can't run inline scripts). `background.js` mirrors the choice
   to the extension's localStorage `rice.newtab`.
-- `popup/`: also the options page. Tabs Looks | Tracker (`tracker.js`, remembers the tab in `rice.popupTab`).
+- `popup/`: also the options page. Since 1.3.2 a compact dark menu copied from the Tampermonkey popup (user's
+  screenshot): Enabled (`rice.settings.enabled`; off = background plans nothing), "X on <site>" info line, one row per
+  rice (Stars > / Night Wind > / Underwater >) whose page ticks the sites + new tab using it (click again = Off),
+  Tracker > (`tracker.js` summary + panel per site), Settings > (Simple / Advanced). Inline SVG icons in `ICONS`.
 - `stats.js` (static content script, idle): every 5 s copies `<key>.total.v1` / `.session.v1` from the site into
   `stats.<site>` in storage.local and adds the change since `lastLikes/lastMs` to a per-day bucket (`days`, 60 days
   kept; days only exist from when it first ran). Popup "Reset totals" removes `stats.<site>` and sets

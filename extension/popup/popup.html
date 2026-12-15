@@ -6,23 +6,14 @@
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-<header><span class="logo">✦</span> Ricing
-  <nav class="tabs"><button type="button" data-tab="looks" aria-selected="true">Looks</button><button type="button" data-tab="tracker" aria-selected="false">Tracker</button></nav>
-</header>
-<main id="looks">
-  <section id="sites"></section>
-  <section class="newtab">
-    <div class="row"><span class="label">New tab</span><span id="newtab" class="seg"></span></div>
-    <div class="row mode"><span class="label">Cog menus</span><span id="menumode" class="seg"></span></div>
-  </section>
-  <p class="note" id="note">The tracker always runs: it spots your likes for every look. Switching its panel off only hides it.</p>
-  <button id="reload" hidden>Reload this tab to see it</button>
-</main>
-<main id="tracker" hidden>
+<div id="menu" class="page"></div>
+<div id="trackerpage" class="page" hidden>
+  <div id="trhead"></div>
   <section class="sum" id="sum"></section>
   <section id="trsites"></section>
-  <p class="note">Days count from when the add-on started tracking; older likes are in "all time". Numbers update while a site is open.</p>
-</main>
+  <div id="trpanels"></div>
+  <p class="note">Days count from when the add-on started tracking; older likes are in "all time".</p>
+</div>
 <script src="../common.js"></script>
 <script src="popup.js"></script>
 <script src="tracker.js"></script>

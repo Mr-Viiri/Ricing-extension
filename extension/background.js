@@ -23,6 +23,7 @@ function plan(site) {
   const s = RICE.SITES[site];
   if (!s || !settings) return null;
   const pick = settings.sites[site];
+  if (!settings.enabled) return { look: null, tracker: null, hidePanel: true };   // "Enabled" off in the popup
   return {
     look: pick.look === 'off' ? null : `looks/${pick.look}-${s.file}.js`,
     tracker: 'tracker/activity-tracker.js',     // always: every look gets its likes from it
