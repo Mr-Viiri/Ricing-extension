@@ -1,4 +1,4 @@
-// The popup's Tracker tab: likes and time per site and together, from what stats.js copies out of each site.
+// The popup's Tracker page: likes and time per site and together, from what stats.js copies out of each site.
 /* global RICE */
 'use strict';
 
@@ -146,19 +146,6 @@
     });
     return b;
   }
-
-  // tabs
-  for (const t of document.querySelectorAll('.tabs button')) {
-    t.addEventListener('click', () => {
-      for (const o of document.querySelectorAll('.tabs button')) o.setAttribute('aria-selected', String(o === t));
-      document.getElementById('looks').hidden = t.dataset.tab !== 'looks';
-      document.getElementById('tracker').hidden = t.dataset.tab !== 'tracker';
-      try { localStorage.setItem('rice.popupTab', t.dataset.tab); } catch (e) { /* ignore */ }
-    });
-  }
-  let last = null;
-  try { last = localStorage.getItem('rice.popupTab'); } catch (e) { /* ignore */ }
-  if (last === 'tracker') document.querySelector('.tabs button[data-tab="tracker"]').click();
 
   browser.storage.onChanged.addListener((ch, area) => {
     if (area === 'local' && Object.keys(ch).some((k) => k.startsWith('stats.'))) render();

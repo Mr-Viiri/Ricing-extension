@@ -29,11 +29,12 @@ var RICE = (function () {
       pn: { look: 'wind', tracker: true },
     },
     newtab: 'wind',
+    enabled: true,
   };
   const KEY = 'rice.settings';
 
   function clean(s) {
-    const out = { sites: {}, newtab: DEFAULTS.newtab };
+    const out = { sites: {}, newtab: DEFAULTS.newtab, enabled: true };
     s = s && typeof s === 'object' ? s : {};
     for (const id of Object.keys(SITES)) {
       const v = (s.sites && s.sites[id]) || {};
@@ -41,6 +42,7 @@ var RICE = (function () {
       out.sites[id] = { look, tracker: typeof v.tracker === 'boolean' ? v.tracker : DEFAULTS.sites[id].tracker };
     }
     if (NEWTABS[s.newtab]) out.newtab = s.newtab;
+    out.enabled = s.enabled !== false;
     return out;
   }
   async function load() {

@@ -38,6 +38,7 @@
       else files.push(p.look);
     }
     if (files.length) await browser.runtime.sendMessage({ type: 'rice-inject', files, hidePanel: p.hidePanel });
+    if (!p.tracker) return;
     // an old tracker panel shows up 2 s after its page loaded
     await sleep(1800);
     if (document.getElementById('activity-tracker')) {
