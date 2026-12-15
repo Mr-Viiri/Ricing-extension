@@ -3,7 +3,10 @@
   "private": true,
   "scripts": {
     "lint": "web-ext lint -s extension",
-    "zip": "web-ext lint -s extension && web-ext build -s extension -a dist -o -n ricing-extension-{version}.zip"
+    "zip": "web-ext lint -s extension && web-ext build -s extension -a dist -o -n ricing-extension-{version}.zip",
+    "playground": "node playground/build.mjs"
   },
-  "devDependencies": { "web-ext": "^10.0.0" }
+  "devDependencies": {
+    "web-ext": "^10.0.0"
+  }
 }

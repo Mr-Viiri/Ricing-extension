@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Looks playground</title>
+<meta name="claude:search" content="A playground for trying website themes live: mock X, YouTube, Instagram and Pinterest pages plus a browser new tab, each running a chosen look (Space, Wind, Underwater) and a like tracker. Pick a site and a look in the top bar, press Like to fake a like and watch the effect and counter react. Works like a theme preview or userscript sandbox.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root { color-scheme: dark; --bg: #07080f; --bar: #0d0f1c; --line: #23263a; --ink: #eceaf6; --dim: #9a98b4; --acc: #ff5c8a; --on: #2a2d48; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 Outfit, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+header { background: var(--bar); border-bottom: 1px solid var(--line); padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+h1 { font-size: 16px; margin: 0; font-weight: 700; letter-spacing: .2px; display: flex; align-items: center; gap: 8px; }
+h1 i { width: 10px; height: 10px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 12px var(--acc); }
+.grp { display: flex; align-items: center; gap: 8px; }
+.grp > span { color: var(--dim); font-size: 13px; }
+.seg { display: flex; background: #05060c; border: 1px solid var(--line); border-radius: 12px; padding: 3px; flex-wrap: wrap; }
+.seg button { font: inherit; font-size: 14px; color: var(--dim); background: none; border: 0; border-radius: 9px; padding: 0 10px; min-height: 34px; cursor: pointer; }
+.seg button:hover:not(:disabled) { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--on); color: var(--ink); font-weight: 600; }
+.seg button:disabled { opacity: .3; cursor: not-allowed; }
+button:focus-visible, label:focus-within { outline: 2px solid var(--acc); outline-offset: 2px; }
+.sw { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 36px; font-size: 14px; }
+.sw input { appearance: none; width: 40px; height: 24px; border-radius: 12px; background: #333652; position: relative; margin: 0; cursor: pointer; transition: background .15s; }
+.sw input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.sw input:checked { background: var(--acc); } .sw input:checked::after { transform: translateX(16px); }
+.sw input:disabled { opacity: .35; }
+[hidden] { display: none !important; }
+.acts { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { font: inherit; font-size: 14px; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: #151729; color: var(--ink); cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.btn:hover:not(:disabled) { background: #1d2038; }
+.btn.like { background: var(--acc); border-color: var(--acc); color: #1a0710; font-weight: 700; }
+.btn.like:hover:not(:disabled) { background: #ff7aa0; }
+.btn:disabled { opacity: .35; cursor: not-allowed; }
+.btn svg { width: 16px; height: 16px; fill: currentColor; }
+.info { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--dim); font-size: 13px; }
+.info b { color: var(--ink); font-weight: 600; }
+main { flex: 1; position: relative; }
+iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+#toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #151729; border: 1px solid var(--line); color: var(--ink); padding: 10px 16px; border-radius: 12px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 5; }
+#toast.on { opacity: 1; }
+@media (max-width: 700px) { .acts { margin-left: 0; } header { gap: 8px 12px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><i></i>Looks playground</h1>
+  <div class="grp"><span>Site</span><div class="seg" id="site" role="group" aria-label="Site"></div></div>
+  <div class="grp"><span>Look</span><div class="seg" id="look" role="group" aria-label="Look"></div></div>
+  <label class="sw"><input type="checkbox" id="tracker" checked> Tracker</label>
+  <div class="acts">
+    <button class="btn like" id="like" title="Fake a like (L)"><svg viewBox="0 0 24 24"><path d="M12 20.6s-7.4-4.4-9.3-8.9C1.3 8.3 3.4 4.9 6.8 4.9c2 0 3.4 1.1 4.3 2.5.9-1.4 2.3-2.5 4.3-2.5 3.4 0 5.5 3.4 4.1 6.8-1.9 4.5-9.5 8.9-9.5 8.9z"/></svg>Like</button>
+    <button class="btn" id="like5" title="Five likes in a row">Like ×5</button>
+    <button class="btn" id="unlike" title="Take a like back (U)">Unlike</button>
+    <button class="btn" id="reload" title="Reload the page (R)">Reload</button>
+    <button class="btn" id="clear" title="Forget every saved setting, preset and tracker total of the playground">Clear saved</button>
+  </div>
+  <div class="info" id="info"></div>
+</header>
+<main><iframe id="page" title="Mock site with the chosen look"></iframe></main>
+<div id="toast" role="status"></div>
+<script src="versions.js"></script>
+<script>
+{
+  const SITES = [['x', 'X'], ['yt', 'YouTube'], ['ig', 'Instagram'], ['pn', 'Pinterest'], ['nt', 'New tab'], ['plain', 'Plain'], ['addon', 'Add-on']];
+  const LOOKS = [['stars', 'Space'], ['wind', 'Wind'], ['water', 'Underwater'], ['off', 'Off']];
+  // which looks exist where (same as the extension: Underwater is X only, every look on every site)
+  const V = (window.PG_VERSIONS && window.PG_VERSIONS.scripts) || {};
+  // a site offers each look whose script was built (Underwater started on X only), plus Off
+  const built = (site) => ['stars', 'wind', 'water'].filter((l) => V[l + '-' + site] || !window.PG_VERSIONS);
+  const HAS = { x: [...built('x'), 'off'], yt: [...built('yt'), 'off'], ig: [...built('ig'), 'off'], pn: [...built('pn'), 'off'], nt: ['stars', 'wind', ...(V['newtab-water'] ? ['water'] : [])], plain: built('x'), addon: [] };
+  const REAL = ['x', 'yt', 'ig', 'pn'];
+  const AK = 'pg.addon.rice.settings';
+  const riceGet = () => { try { return JSON.parse(localStorage.getItem(AK)) || {}; } catch (e) { return {}; } };
+  const KEY = 'pg.shell.v1';
+  let st = { site: 'x', look: 'stars', tracker: true };
+  try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+  const $ = (id) => document.getElementById(id);
+  const frame = $('page');
+
+  function seg(box, list, key) {
+    for (const [id, name] of list) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = name; b.dataset.id = id;
+      b.addEventListener('click', () => {
+        if (key === 'site' && id !== st.site) {
+          if (id === 'addon') st.from = st.site;
+          else if (st.site === 'addon') fromAddon(id);
+        }
+        st[key] = id; show();
+      });
+      box.append(b);
+    }
+  }
+  seg($('site'), SITES, 'site');
+  seg($('look'), LOOKS, 'look');
+  $('tracker').addEventListener('change', (e) => { st.tracker = e.target.checked; show(); });
+
+  function verLine(id) { const v = V[id]; return v ? v.name + (v.version ? ' ' + v.version : '') : ''; }
+  // coming back from the add-on menu: use what was picked there for that site
+  function fromAddon(site) {
+    const r = riceGet();
+    const p = r.sites && r.sites[site];
+    if (REAL.includes(site) && r.enabled === false) { st.look = 'off'; return; }
+    if (REAL.includes(site) && p) { if (HAS[site].includes(p.look)) st.look = p.look; if (typeof p.tracker === 'boolean') st.tracker = p.tracker; }
+    if (site === 'nt' && r.newtab) st.look = { star: 'stars', wind: 'wind', water: 'water' }[r.newtab] || st.look;
+  }
+  // and the other way: the add-on menu shows what the playground is running
+  function toAddon() {
+    if (!REAL.includes(st.site) && st.site !== 'nt') return;
+    const r = riceGet();
+    if (st.site === 'nt') r.newtab = { stars: 'star', wind: 'wind', water: 'water' }[st.look];
+    else { r.sites = r.sites || {}; r.sites[st.site] = { look: st.look, tracker: st.tracker }; }
+    try { localStorage.setItem(AK, JSON.stringify(r)); localStorage.setItem('rice.newtab', r.newtab || 'wind'); } catch (e) {}
+  }
+  function show() {
+    if (!HAS[st.site]) st.site = 'x';
+    const addon = st.site === 'addon';
+    if (!addon && !HAS[st.site].includes(st.look)) st.look = HAS[st.site][0];
+    if (!addon) toAddon();
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+    for (const b of $('site').children) b.setAttribute('aria-pressed', String(b.dataset.id === st.site));
+    for (const b of $('look').children) {
+      b.setAttribute('aria-pressed', String(b.dataset.id === st.look));
+      b.disabled = !HAS[st.site].includes(b.dataset.id);
+      b.title = addon ? 'Pick looks in the add-on menu' : b.disabled ? 'Not made for this site yet' : '';
+    }
+    const nt = st.site === 'nt';
+    $('tracker').checked = st.tracker;
+    $('tracker').disabled = nt || addon;
+    for (const id of ['like', 'like5', 'unlike']) $(id).disabled = nt || (addon && (st.from === 'nt' || !st.from));
+    // every change starts a fresh page (the scripts can't be unloaded), so go through about:blank first
+    const src = addon ? 'addon.html' : nt ? 'newtab-' + st.look + '.html' : 'frame.html#' + st.site + '-' + st.look + '-' + (st.tracker ? 1 : 0);
+    frame.src = 'about:blank';
+    setTimeout(() => { frame.src = src; }, 30);
+
+    const info = $('info');
+    info.replaceChildren();
+    const add = (label, text) => { const s = document.createElement('span'); const b = document.createElement('b'); b.textContent = text; s.append(label + ' ', b); info.append(s); };
+    if (addon) add('Add-on menu', verLine('addon'));
+    else if (nt) add('Running', 'the ' + { stars: 'Space', wind: 'Wind', water: 'Underwater' }[st.look] + ' new tab page');
+    else {
+      const lv = V[st.look + '-' + (st.site === 'plain' ? 'x' : st.site)];
+      if (st.look !== 'off') add('Look', Object.fromEntries(LOOKS)[st.look] + (lv && lv.version ? ' ' + lv.version : ''));
+      if (st.look !== 'off' || st.tracker) add('Tracker', verLine('tracker') + (st.tracker ? '' : ' (panel hidden: the look still needs its likes)'));
+    }
+    if (window.PG_VERSIONS) add('Built', window.PG_VERSIONS.built);
+    const s = document.createElement('span');
+    s.textContent = addon ? 'The site you came from sits behind the menu. Like works on it too.' : nt ? 'Shortcuts and search can\'t leave the playground.' : st.site === 'plain' ? 'Just the background (the X version of each look). The heart at the bottom takes the likes.' : 'Posts and pictures are made up. The look\'s settings are in the Add-on menu, like in Firefox.';
+    info.append(s);
+  }
+
+  const send = (pg) => { try { frame.contentWindow.postMessage({ pg }, '*'); } catch (e) {} };
+  $('like').addEventListener('click', () => send('like'));
+  $('unlike').addEventListener('click', () => send('unlike'));
+  $('like5').addEventListener('click', () => { for (let i = 0; i < 5; i++) setTimeout(() => send('like'), i * 1100); });
+  $('reload').addEventListener('click', show);
+  let armed = 0;
+  $('clear').addEventListener('click', () => {
+    if (Date.now() - armed > 3000) { armed = Date.now(); $('clear').textContent = 'Sure? Click again'; setTimeout(() => { $('clear').textContent = 'Clear saved'; }, 3000); return; }
+    armed = 0; $('clear').textContent = 'Clear saved';
+    try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
+    toast('Saved settings, presets and totals cleared');
+    show();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'l') send('like'); else if (k === 'u') send('unlike'); else if (k === 'r') show();
+  });
+  let tt = null;
+  function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
+  window.addEventListener('message', (e) => {
+    if (e.source !== frame.contentWindow || !e.data || typeof e.data !== 'object') return;
+    if (e.data.pg === 'addon-applied') {
+      // "Reload this tab" in the add-on menu: the bar follows what the page behind it now runs
+      if (HAS[e.data.site] && (HAS[e.data.site].includes(e.data.look) || e.data.look === 'off')) st.look = e.data.look;
+      st.tracker = !!e.data.tracker;
+      try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (x) {}
+      return;
+    }
+    if (e.data.pg === 'nav') {
+      let host = String(e.data.url);
+      try { host = new URL(host).hostname; } catch (x) {}
+      toast('This would open ' + host);
+    }
+  });
+  show();
+}
+</script>
+</body>
+</html>

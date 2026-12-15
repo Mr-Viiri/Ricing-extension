@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add-on menu</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font: 14px/1.4 system-ui, sans-serif; color: #e9e6f5; background: radial-gradient(120% 90% at 70% 0%, #171334 0%, #08080f 60%, #040408 100%); overflow: auto; }
+.bar { height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: #1c1b22; border-bottom: 1px solid #2c2b35; }
+.dots { display: flex; gap: 6px; } .dots i { width: 11px; height: 11px; border-radius: 50%; background: #3a3944; }
+.url { flex: 1; height: 30px; border-radius: 8px; background: #2b2a33; color: #b9b7c6; display: flex; align-items: center; padding: 0 12px; font-size: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ext { width: 34px; height: 34px; border-radius: 8px; border: 0; background: #3b3550; color: #fff; font-size: 17px; display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 0 2px #b48cff inset; }
+.ext:hover { background: #4a4266; }
+.stage { position: relative; height: calc(100% - 46px); }
+#site { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.pop { position: absolute; top: 8px; right: 8px; width: 320px; max-width: calc(100vw - 16px); border-radius: 12px; overflow: hidden; background: #0b0a18; box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08); transform-origin: top right; transition: opacity .15s, transform .15s; }
+.pop.shut { opacity: 0; transform: scale(.96) translateY(-6px); pointer-events: none; }
+.pop::before { content: ""; position: absolute; top: -6px; right: 14px; width: 12px; height: 12px; background: var(--popbg, #1d1640); transform: rotate(45deg); }
+.pop { overflow: visible; } .pop iframe { display: block; width: 100%; height: 420px; border: 0; border-radius: 12px; position: relative; }
+.note { position: absolute; left: 16px; bottom: 16px; max-width: min(460px, calc(100vw - 32px)); color: #cfcce0; font-size: 13px; background: rgba(10,10,20,.82); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 10px 12px; backdrop-filter: blur(6px); }
+.note b { color: #fff; }
+.note button { float: right; margin: -2px -4px 0 8px; background: none; border: 0; color: #a7a4bd; font-size: 16px; cursor: pointer; }
+@media (max-width: 560px) { .pop { right: 50%; transform: translateX(50%); } .pop.shut { transform: translateX(50%) scale(.96); } .pop::before { display: none; } }
+</style>
+<script src="versions.js"></script>
+</head>
+<body>
+<div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="url" id="url"></span><button class="ext" id="ext" type="button" title="Ricing add-on" aria-expanded="true">✦</button></div>
+<div class="stage">
+  <iframe id="site" title="The site this menu belongs to"></iframe>
+  <p class="note" id="note"><button type="button" id="hide" title="Hide">×</button><b>The add-on's own menu</b>, the same files as in Firefox, over the site you came from. The look's whole settings panel is under Space, Wind and Underwater and changes the page behind it live. Picking another look shows after "Reload this tab". Earlier days in the Tracker page are made up; today counts the likes you make here.</p>
+  <div class="pop" id="pop"><iframe id="menu" src="addon/popup/popup.html" title="Ricing add-on menu"></iframe></div>
+</div>
+<script>
+{
+  const URLS = { x: 'x.com/home', yt: 'youtube.com/watch', ig: 'instagram.com', pn: 'pinterest.com', nt: 'New tab', plain: 'x.com/home' };
+  let sh = {};
+  try { sh = JSON.parse(localStorage.getItem('pg.shell.v1')) || {}; } catch (e) {}
+  const from = URLS[sh.from] && sh.from !== 'addon' ? sh.from : 'x';
+  document.getElementById('url').textContent = URLS[from];
+  const site = document.getElementById('site');
+  document.getElementById('hide').addEventListener('click', () => { document.getElementById('note').hidden = true; });
+  // the page behind the menu: the site you came from, with the look the add-on has for it
+  function load(first) {
+    let look = sh.look || 'wind', tracker = sh.tracker !== false;
+    let r = {};
+    try { r = JSON.parse(localStorage.getItem('pg.addon.rice.settings')) || {}; } catch (e) {}
+    if (!first) {
+      const p = r.sites && r.sites[from === 'plain' ? 'x' : from];
+      if (from === 'nt') look = { star: 'stars', wind: 'wind', water: 'water' }[r.newtab] || look;
+      else if (p) { look = p.look; tracker = p.tracker !== false; }
+      if (r.enabled === false && from !== 'nt') look = 'off';
+      parent.postMessage({ pg: 'addon-applied', site: from, look, tracker }, '*');
+    }
+    const src = from === 'nt' ? 'newtab-' + (look === 'off' ? 'wind' : look) + '.html' : 'frame.html#' + from + '-' + look + '-' + (tracker ? 1 : 0);
+    site.src = 'about:blank';
+    setTimeout(() => { site.src = src; }, 30);
+  }
+  load(true);
+  const pop = document.getElementById('pop');
+  const menu = document.getElementById('menu');
+  const ext = document.getElementById('ext');
+  ext.addEventListener('click', () => { const shut = pop.classList.toggle('shut'); ext.setAttribute('aria-expanded', String(!shut)); });
+  // the panel takes the popup's own size, like Firefox's (up to 600px tall, then it scrolls)
+  setInterval(() => {
+    try {
+      const b = menu.contentDocument && menu.contentDocument.body;
+      if (!b) return;
+      const r = b.getBoundingClientRect();
+      const w = Math.ceil(r.width), h = Math.min(600, Math.ceil(r.height));
+      if (w > 100 && Math.abs(w - pop.offsetWidth) > 1) pop.style.width = w + 'px';
+      if (h > 40 && Math.abs(h - menu.offsetHeight) > 1) menu.style.height = h + 'px';
+      const bg = getComputedStyle(b).backgroundColor;
+      if (bg) pop.style.setProperty('--popbg', bg), pop.style.background = bg;
+    } catch (e) {}
+  }, 200);
+  // the menu talks to the page behind it (settings) and to the playground bar; the bar's Like goes to the page
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (e.source === menu.contentWindow) {
+      if (d.pg === 'addon-close') { pop.classList.add('shut'); ext.setAttribute('aria-expanded', 'false'); return; }
+      if (d.pg === 'rice-send') { try { site.contentWindow.postMessage(d, '*'); } catch (x) {} return; }
+      if (d.pg === 'addon-reload') { load(false); return; }
+      try { parent.postMessage(d, '*'); } catch (x) {}
+    } else if (e.source === site.contentWindow) {
+      if (d.pg === 'rice-reply') { try { menu.contentWindow.postMessage(d, '*'); } catch (x) {} return; }
+      if (d.pg === 'nav') { try { parent.postMessage(d, '*'); } catch (x) {} }
+    } else if (e.source === parent && (d.pg === 'like' || d.pg === 'unlike')) {
+      try { site.contentWindow.postMessage(d, '*'); } catch (x) {}
+    }
+  });
+}
+</script>
+</body>
+</html>
