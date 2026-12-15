@@ -112,6 +112,16 @@ then install the zip from `about:addons` > cog > Install Add-on From File.
   counted twice. Turn the Tampermonkey script off and reload to get the add-on's back.
 - Tabs that were already open when Firefox started (or when you installed the add-on) get their look too, no reload needed.
 
+## Building the zip (for addons.mozilla.org reviewers too)
+
+The code is plain, unminified JavaScript with no build step: the zip is just the `extension/` folder.
+With Node.js installed: `npm install`, then `npm run zip` (runs `web-ext lint` and writes
+`dist/ricing-extension-<version>.zip`).
+
+## License and privacy
+
+[MIT](LICENSE). Ricing collects no data and sends nothing anywhere: see [PRIVACY.md](PRIVACY.md).
+
 ## For changes (Claude's notes are in CLAUDE.md)
 
 All work happens in this repo (`extension/`); the old userscript repos are only kept for reference.
