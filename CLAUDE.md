@@ -5,9 +5,11 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 
 ## Rules
 
-- Never edit `extension/looks/*`, `extension/tracker/*`, `extension/newtab/star.*|wind.*` by hand: they are copies
-  made by `node tools/build.mjs <folder with the 4 source repos>` (`tools/sources.json` lists source + version).
-  Fix things in the source repo, then rebuild. Don't change the source repos from work here.
+- SOURCE OF TRUTH (user, 2026-12-15): the Tampermonkey userscript repos are no longer developed; they are read-only
+  references. New look, tracker and new tab work happens HERE (`extension/looks/*`, `extension/tracker/*`,
+  `extension/newtab/*`) and in the playground. Don't run `tools/build.mjs` any more: it would overwrite the work here
+  with the old userscripts. Never push to the userscript repos.
+- No new zips unless the user asks (2026-12-15): keep changes in the playground until they say they're happy.
 - Bump `"version"` in `extension/manifest.json` on every change (the user re-signs it on AMO as unlisted).
 - `node --check` the JS, `npx web-ext lint -s extension` (0 errors/warnings), Playwright mock-page tests with a
   stubbed `browser` API (Claude has no Firefox here). No innerHTML, no secrets.

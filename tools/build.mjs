@@ -1,4 +1,6 @@
 // Copies the userscripts and new tab pages from the source repos into extension/.
+// RETIRED (2026-12-15): the userscript repos are no longer developed and extension/ is the source now.
+// Running this would overwrite work in extension/ with the old userscripts. Kept only for reference.
 // Run from this repo:  node tools/build.mjs [path to the folder that holds the source repos]
 // The source repos are only read, never changed. The scripts are copied as they are (they are all wrapped
 // in their own function already), only the Tampermonkey header is replaced by a one-line note.
