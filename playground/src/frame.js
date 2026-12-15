@@ -69,6 +69,9 @@
   const site = SITE_HOSTS[parts[0]] ? parts[0] : 'x';
   const look = ['stars', 'wind', 'water', 'off'].includes(parts[1]) ? parts[1] : 'stars';
   const tracker = parts[2] !== '0';
+  // 3D galaxy experiment (Plain page only; copies made by experiments/make3d.mjs)
+  const g3d = parts[3] === '3d' && site === 'plain' && (look === 'stars' || look === 'wind');
+  if (g3d) window.__PG3D = true;
   const S = SITE_HOSTS[site];
   const fakeLocation = {
     hostname: S.host, host: S.host, protocol: 'https:', origin: 'https://' + S.host,
@@ -720,7 +723,7 @@
     const files = [];
     if (look === 'stars') files.push('sync-stars');
     if (look === 'wind') files.push('sync-wind');
-    if (look !== 'off') files.push(look + '-' + (S.scripts || site));
+    if (look !== 'off') files.push(look + '-' + (S.scripts || site) + (g3d ? '-3d' : ''));
     const needsTracker = look === 'wind' || look === 'water';
     if (tracker || needsTracker) files.push('tracker');
     if (!tracker && needsTracker) css('#activity-tracker { display: none !important; }');

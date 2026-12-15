@@ -47,3 +47,10 @@ the Tracker tab gets made-up past days plus today's likes from the playground tr
 "Reload this tab" opens the site you came from with the look picked in the menu. The playground bar writes its
 current look into the menu's settings too, so both show the same. The menu's Simple / Advanced writes the shared
 `rice.menuMode`, so the cog menus follow it. When the popup changes, a rebuild picks it up.
+
+## 3D galaxy experiment (Plain page only)
+
+`experiments/make3d.mjs` (user asked Dec 2026, playground only, never in the repos' looks) makes
+`scripts/stars-x-3d.js` / `wind-x-3d.js` from the built X scripts; build.mjs runs it after every build and skips it
+with a note if the X scripts changed so much that its patches no longer match (then fix the patches). The bar shows a
+"3D galaxy" switch on Plain with Stars or Night Wind (hash `-3d`, `window.__PG3D`).
