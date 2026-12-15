@@ -9,16 +9,16 @@ var RICE = (function () {
   };
   // which looks exist for which site (Underwater is X only for now)
   const LOOKS = {
-    stars: { name: 'Stars', sites: ['yt', 'x', 'ig', 'pn'] },
-    wind: { name: 'Night Wind', sites: ['yt', 'x', 'ig', 'pn'] },
+    stars: { name: 'Space', sites: ['yt', 'x', 'ig', 'pn'] },
+    wind: { name: 'Wind', sites: ['yt', 'x', 'ig', 'pn'] },
     water: { name: 'Underwater', sites: ['yt', 'x', 'ig', 'pn'] },
     off: { name: 'Off', sites: ['yt', 'x', 'ig', 'pn'] },
   };
   // The looks have no like detector of their own: they all react to the tracker's "ww-like" events,
   // so the tracker always runs. Switching it off in the popup only hides its panel.
   const NEWTABS = {
-    star: { name: 'Stars', file: 'star' },
-    wind: { name: 'Night Wind', file: 'wind' },
+    star: { name: 'Space', file: 'star' },
+    wind: { name: 'Wind', file: 'wind' },
     water: { name: 'Underwater', file: 'water' },
   };
   const DEFAULTS = {

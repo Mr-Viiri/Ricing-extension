@@ -1,6 +1,6 @@
 // The popup (also the add-on's Options page), built like a small dark menu:
-// Enabled, what runs on this tab, one row per rice (Stars >, Night Wind >, Underwater >) that opens the sites
-// and new tab using it, Tracker > (summary + panel on/off per site), Settings > (cog menus Simple / Advanced).
+// Enabled, what runs on this tab, one row per rice (Space >, Wind >, Underwater >) that opens the sites and new tab
+// using it plus that look's own settings for this tab, and Tracker > (a short summary + panel on/off).
 /* global RICE */
 'use strict';
 
@@ -130,8 +130,7 @@ function mainMenu() {
     }));
   }
   m.appendChild(sep());
-  m.appendChild(item({ ic: 'chart', label: 'Tracker', sub: 'Likes and time, panel on or off', endIcon: 'right', onClick: trackerPage }));
-  m.appendChild(item({ ic: 'gear', label: 'Settings', sub: 'Cog menus: ' + (menuMode === 'advanced' ? 'Advanced' : 'Simple'), endIcon: 'right', onClick: settingsMenu }));
+  m.appendChild(item({ ic: 'chart', label: 'Tracker', sub: 'Your likes', endIcon: 'right', onClick: trackerPage }));
   m.appendChild(sep());
   const f = el('div', 'foot');
   f.appendChild(icon('github'));
@@ -177,49 +176,117 @@ function riceMenu(look) {
       riceMenu(look);
     },
   }));
-  m.appendChild(el('p', 'note', 'Click a site to use ' + RICE.LOOKS[look].name + ' there, again to turn the look off. '
-    + 'Its own settings are in the cog on the page.'));
+  m.appendChild(sep());
+  const box = el('div', 'cog');
+  m.appendChild(box);
+  cogSection(look, box);
 }
 
-// ---------- settings ----------
-function settingsMenu() {
-  const m = document.getElementById('menu');
-  m.textContent = '';
-  m.appendChild(backRow('Settings', mainMenu));
-  m.appendChild(sep());
-  m.appendChild(el('div', 'title', 'Cog menus on every site and new tab'));
-  for (const [mode, label, sub] of [['simple', 'Simple', 'The main settings'], ['advanced', 'Advanced', 'Every setting']]) {
-    const on = menuMode === mode;
-    m.appendChild(item({
-      ic: on ? 'check' : null, iconCls: 'check', label, sub,
-      onClick: () => {
-        menuMode = mode;
-        try { localStorage.setItem('rice.menuMode', mode); } catch (e) { /* ignore */ }
-        browser.storage.local.set({ 'rice.menuMode': mode });
-        settingsMenu();
-      },
-    }));
+// ---------- the look's own settings, read from the cog menu on this tab (settings.js) ----------
+async function cogSection(look, box) {
+  box.textContent = '';
+  const here = siteOfTab();
+  const name = RICE.LOOKS[look].name;
+  const head = el('div', 'cogtop');
+  head.appendChild(el('div', 'title', here ? 'Settings on ' + RICE.SITES[here].name : 'Settings'));
+  const modes = el('span', 'mini-seg');
+  for (const [mode, label] of [['simple', 'Simple'], ['advanced', 'Advanced']]) {
+    const b = el('button', mode === menuMode ? 'on' : '', label);
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      menuMode = mode;
+      try { localStorage.setItem('rice.menuMode', mode); } catch (e) { /* ignore */ }
+      browser.storage.local.set({ 'rice.menuMode': mode });
+      cogSection(look, box);
+    });
+    modes.appendChild(b);
+  }
+  head.appendChild(modes);
+  box.appendChild(head);
+  if (!here || !state.enabled || state.sites[here].look !== look) {
+    box.appendChild(el('p', 'note', 'Open a site that uses ' + name + ' to change its settings here. '
+      + 'Each site keeps its own; the new tab has its cog on the page.'));
+    return;
+  }
+  let got = null;
+  try { got = await browser.tabs.sendMessage(activeTab.id, { type: 'rice-cog-get' }); } catch (e) { /* not ready */ }
+  if (!got || got.look !== look || !got.items.length) {
+    box.appendChild(el('p', 'note', changedHere ? 'Reload this tab first, then the settings show up here.'
+      : 'The look is still starting on this tab. Open this menu again in a moment.'));
+    return;
+  }
+  renderCog(look, box, got.items, head);
+}
+
+function renderCog(look, box, items, head) {
+  box.textContent = '';
+  box.appendChild(head);
+  const list = items.filter((it) => it.type === 'sec' || menuMode === 'advanced' || !it.adv);
+  // drop sections that ended up empty
+  const keep = list.filter((it, n) => it.type !== 'sec' || (list[n + 1] && list[n + 1].type !== 'sec'));
+  let timer = null;
+  const send = (i, value, rerender) => browser.tabs.sendMessage(activeTab.id, { type: 'rice-cog-set', i, value })
+    .then((r) => { if (rerender && r) renderCog(look, box, r.items, head); return r; })
+    .catch(() => null);
+  for (const it of keep) {
+    if (it.type === 'sec') { box.appendChild(el('div', 'title sub', it.text)); continue; }
+    if (it.type === 'toggle') {
+      box.appendChild(item({ ic: it.value ? 'check' : null, iconCls: 'check', label: it.label,
+        onClick: () => send(it.i, !it.value, true) }));
+      continue;
+    }
+    const row = el('div', 'ctl');
+    const top = el('div', 'ctl-top');
+    top.appendChild(el('span', null, it.label));
+    if (it.type === 'select') {
+      const s = el('select');
+      for (const [v, t] of it.options) { const o = el('option', null, t); o.value = v; s.appendChild(o); }
+      s.value = it.value;
+      s.addEventListener('change', () => send(it.i, s.value, true));
+      top.appendChild(s);
+      row.appendChild(top);
+    } else if (it.type === 'color') {
+      const c = el('input');
+      c.type = 'color';
+      c.value = it.value;
+      c.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => send(it.i, c.value, false), 60); });
+      top.appendChild(c);
+      row.appendChild(top);
+    } else if (it.type === 'range') {
+      const v = el('span', 'val', it.text);
+      top.appendChild(v);
+      row.appendChild(top);
+      const r = el('input');
+      r.type = 'range';
+      r.min = it.min; r.max = it.max; r.step = it.step; r.value = it.value;
+      r.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => send(it.i, r.value, false).then((res) => {
+          const now = res && res.items.find((x) => x.i === it.i);
+          if (now) v.textContent = now.text;
+        }), 40);
+      });
+      row.appendChild(r);
+    }
+    box.appendChild(row);
   }
 }
 
-// ---------- tracker (summary from tracker.js + panel per site) ----------
+// ---------- tracker: tracker.js draws the numbers; one switch for the panel on every site ----------
 function trackerPage() {
   const head = document.getElementById('trhead');
   head.textContent = '';
   head.appendChild(backRow('Tracker', mainMenu));
-  head.appendChild(sep());
   const panels = document.getElementById('trpanels');
   panels.textContent = '';
   panels.appendChild(sep());
-  panels.appendChild(el('div', 'title', 'Show the panel on'));
-  for (const [id, site] of Object.entries(RICE.SITES)) {
-    const on = state.sites[id].tracker;
-    panels.appendChild(item({
-      ic: on ? 'check' : 'panel', iconCls: on ? 'check' : '', label: site.name,
-      sub: on ? null : 'Hidden, still counts likes',
-      onClick: () => { state.sites[id].tracker = !on; save(id); trackerPage(); },
-    }));
-  }
+  const ids = Object.keys(RICE.SITES);
+  const on = ids.every((id) => state.sites[id].tracker);
+  panels.appendChild(item({
+    ic: on ? 'check' : 'panel', iconCls: on ? 'check' : '', label: 'Show the panel on pages',
+    sub: on ? null : 'Hidden, still counts likes',
+    onClick: () => { for (const id of ids) state.sites[id].tracker = !on; save(true); trackerPage(); },
+  }));
   show('tracker');
 }
 

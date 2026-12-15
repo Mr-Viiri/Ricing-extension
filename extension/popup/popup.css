@@ -39,16 +39,25 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 .bars rect.on, .mini rect.on { fill: url(#barg); }
 .bars rect.today, .mini rect.today { fill: var(--c); }
 .axis { display: flex; justify-content: space-between; color: #77768a; font-size: 10px; margin-top: 2px; }
-.tsite { padding: 7px 12px; border-top: 1px solid var(--line); }
-.tsite .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.tsite .label { font-weight: 600; }
-.tsite .nums { display: grid; grid-template-columns: repeat(3, 1fr) 60px; gap: 6px; margin-top: 3px; align-items: end; }
-.tsite .nums div { color: var(--dim); font-size: 11px; }
-.tsite .nums b { display: block; color: var(--ink); font-size: 13px; font-weight: 600; }
-.tsite .mini { width: 60px; height: 20px; }
-.tsite .empty { color: #77768a; font-size: 11px; margin-top: 2px; }
-.small { border: 0; border-radius: 5px; padding: 3px 7px; font: inherit; font-size: 11px; color: var(--dim); background: rgba(255,255,255,.07); cursor: pointer; }
-.small:hover { color: var(--ink); background: rgba(255,255,255,.12); }
-.small.armed { color: #fff; background: #c2185b; }
 .when { color: #77768a; font-size: 11px; font-weight: 400; margin-left: 6px; }
 .foot svg { width: 14px; height: 14px; flex: none; }
+
+.trow { display: flex; justify-content: space-between; gap: 8px; padding: 5px 12px; }
+.trow .label { font-weight: 600; }
+.dim { color: var(--dim); }
+.reset .tx { color: var(--dim); }
+.reset.armed .tx { color: #ff6b9d; font-weight: 600; }
+
+/* a look's own settings in its page */
+.cogtop { display: flex; align-items: center; justify-content: space-between; padding-right: 10px; }
+.title.sub { padding-top: 8px; }
+.mini-seg { display: inline-flex; background: rgba(255,255,255,.06); border-radius: 6px; padding: 2px; }
+.mini-seg button { border: 0; background: none; color: var(--dim); font: inherit; font-size: 11px; padding: 2px 7px; border-radius: 5px; cursor: pointer; }
+.mini-seg button.on { background: var(--hover); color: var(--ink); }
+.ctl { padding: 4px 12px 6px 38px; }
+.ctl-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.ctl .val { color: var(--dim); font-size: 12px; }
+.ctl select { max-width: 150px; background: #1f1e25; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; font: inherit; font-size: 12px; padding: 2px 4px; }
+.ctl input[type="range"] { width: 100%; margin: 2px 0 0; accent-color: var(--acc); }
+.ctl input[type="color"] { width: 32px; height: 20px; border: 0; padding: 0; background: none; }
+.cog .note { margin: 4px 12px 8px; }
