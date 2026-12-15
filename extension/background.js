@@ -57,7 +57,7 @@ async function catchUp() {
   try { tabs = await browser.tabs.query({ url: matches }); } catch (e) { return; }
   for (const t of tabs) {
     if (t.discarded || t.status === 'unloaded') continue;   // they get loader.js normally when they load
-    for (const file of ['bridge.js', 'stats.js', 'loader.js']) {
+    for (const file of ['bridge.js', 'stats.js', 'loader.js', 'settings.js']) {
       try { await browser.tabs.executeScript(t.id, { file, frameId: 0, runAt: 'document_idle' }); } catch (e) { break; }
     }
   }

@@ -43,8 +43,13 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   to the extension's localStorage `rice.newtab`.
 - `popup/`: also the options page. Since 1.3.2 a compact dark menu copied from the Tampermonkey popup (user's
   screenshot): Enabled (`rice.settings.enabled`; off = background plans nothing), "X on <site>" info line, one row per
-  rice (Stars > / Night Wind > / Underwater >) whose page ticks the sites + new tab using it (click again = Off),
-  Tracker > (`tracker.js` summary + panel per site), Settings > (Simple / Advanced). Inline SVG icons in `ICONS`.
+  rice (Space > / Wind > / Underwater >; renamed from Stars / Night Wind by the user, internal ids stay `stars`/`wind`)
+  whose page ticks the sites + new tab using it (click again = Off) and shows that look's cog settings for the active
+  tab (Simple/Advanced switch there). `settings.js` (static content script) reads the look's cog menu DOM on the page
+  (`.igm-sec`, `.igm-row` with switch / select / following range / colour; skips My presets + Settings buttons;
+  `.igm-adv` = Advanced only) and works those controls on `rice-cog-set`, so the look saves and redraws itself.
+  Tracker > is short (today + total, 14-day bars, one line per site, one Reset totals for all, one panel switch).
+  Inline SVG icons in `ICONS`.
 - `stats.js` (static content script, idle): every 5 s copies `<key>.total.v1` / `.session.v1` from the site into
   `stats.<site>` in storage.local and adds the change since `lastLikes/lastMs` to a per-day bucket (`days`, 60 days
   kept; days only exist from when it first ran). Popup "Reset totals" removes `stats.<site>` and sets

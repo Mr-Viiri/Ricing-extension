@@ -36,10 +36,9 @@ styles, from stardust digits to wind-blown particles, all in the page's cog menu
 ## The popup
 
 Click the ✦ icon in the toolbar for a small menu: **Enabled** turns everything on or off, and the next line says
-what runs on the tab you're on. Each rice has its own row (**Stars >**, **Night Wind >**, **Underwater >**): open it
-and tick the sites and the new tab that should use it. **Tracker >** shows your likes and time online, today and all
-time, with a chart of the last two weeks, and where the tracker panel shows. **Settings >** picks Simple or Advanced
-cog menus for every site.
+what runs on the tab you're on. Each rice has its own row (**Space >**, **Wind >**, **Underwater >**): open it to tick
+the sites and the new tab that should use it, and to change that look's settings for the page you're on, right in
+the menu (Simple or Advanced). **Tracker >** shows your likes today and in total with a two-week chart.
 
 <p align="center"><img src="docs/screenshots/popup-looks.jpg" width="300" alt="Popup menu"> <img src="docs/screenshots/popup-tracker.jpg" width="300" alt="Popup: tracker summary"></p>
 
