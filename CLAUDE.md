@@ -52,9 +52,13 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   screenshot): Enabled (`rice.settings.enabled`; off = background plans nothing), "X on <site>" info line, one row per
   rice (Space > / Wind > / Underwater >; renamed from Stars / Night Wind by the user, internal ids stay `stars`/`wind`)
   whose page ticks the sites + new tab using it (click again = Off) and shows that look's cog settings for the active
-  tab (Simple/Advanced switch there). `settings.js` (static content script) reads the look's cog menu DOM on the page
-  (`.igm-sec`, `.igm-row` with switch / select / following range / colour; skips My presets + Settings buttons;
-  `.igm-adv` = Advanced only) and works those controls on `rice-cog-set`, so the look saves and redraws itself.
+  tab (Simple/Advanced switch there). Since 1.4.4 (user: "move this setting tab to the extension window, for each
+  look") the WHOLE cog menu is there and the cog button on the sites is hidden (CSS from settings.js; the menu DOM
+  stays, the looks build it, and the clash guard still sees `#<pre>-cog`). `settings.js` reads the menu DOM
+  (`.igm-sec`, `.igm-row` with switch / select / following range / colour / text box + buttons, `.igm-btns`,
+  `.igm-note`; `.igm-adv` = Advanced only) and works those controls on `rice-cog-set` / `rice-cog-press` {i, j}, so
+  the look saves and redraws itself (My presets, Preview a like, Move galaxy here, Reset all settings work too; Copy
+  code is copied by the popup). The new tab keeps its own cog on the page (the popup can't reach it).
   Tracker > is short (today + total, 14-day bars, one line per site, one Reset totals for all, one panel switch).
   Inline SVG icons in `ICONS`.
 - `stats.js` (static content script, idle): every 5 s copies `<key>.total.v1` / `.session.v1` from the site into

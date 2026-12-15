@@ -61,3 +61,14 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 .ctl input[type="range"] { width: 100%; margin: 2px 0 0; accent-color: var(--acc); }
 .ctl input[type="color"] { width: 32px; height: 20px; border: 0; padding: 0; background: none; }
 .cog .note { margin: 4px 12px 8px; }
+
+/* buttons, notes and text boxes of a look's menu (My presets, Reset...) */
+.btns { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 12px 6px 38px; }
+.btns.inline { padding: 0; flex-wrap: nowrap; }
+.btn { border: 1px solid var(--line); background: #1f1e25; color: var(--ink); font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: var(--hover); }
+.btn.danger { color: #ff8fb8; }
+.cog .note.cnote { margin: 0 12px 6px 38px; }
+.textrow { display: flex; gap: 6px; align-items: center; }
+.textrow input[type="text"] { flex: 1; min-width: 0; background: #1f1e25; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; font: inherit; font-size: 12px; padding: 4px 6px; }
+.textrow input[type="text"]:focus { outline: none; border-color: var(--acc); }
