@@ -33,8 +33,9 @@ Click the ✦ icon in your toolbar:
   like effect looks and much more. The gear next to the look's name changes all sites at once.
 - **Tracker:** your likes, the time you spend on each site, your sessions and the average session, with a
   two-week chart.
-- **Settings:** the frame rate for every look (lower is lighter on your computer), and whether the settings show
-  just the main options (**Simple**) or everything (**Advanced**).
+- **Settings:** the menu's own style (**Classic**, **Aurora** northern lights or the **Orbit** star map), how much
+  the menu moves (animations from **1 Calm** to **3 Wild**), the frame rate for every look (lower is lighter on your
+  computer), and whether the settings show just the main options (**Simple**) or everything (**Advanced**).
 
 Changes show up straight away, no reload needed.
 
@@ -47,6 +48,11 @@ A small panel on each site counts your likes and your time online, for this visi
 and faded until you hover over it, and you can drag it anywhere. Don't want to see it? Hide it from the menu's
 Tracker page. It keeps counting quietly.
 
+The panel dresses up for the look on that site: twinkling stars for Space, drifting gusts for Wind and rising
+bubbles for Underwater.
+
+<p align="center"><img src="docs/screenshots/tracker-panels.jpg" width="100%" alt="The tracker panel with Space, Wind, Underwater and no look"></p>
+
 ## My presets
 
 Made a look you love? Save it as a preset and it's there on every site. You can also copy a preset as a short code
@@ -54,7 +60,7 @@ and share it with a friend.
 
 ## Install
 
-1. Download [`ricing-extension-1.7.0.zip`](dist/ricing-extension-1.7.0.zip) (use the **Download raw file** button
+1. Download [`ricing-extension-1.15.0.zip`](dist/ricing-extension-1.15.0.zip) (use the **Download raw file** button
    at the top right).
 2. In Firefox, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on...** and pick the zip.
 3. Click the ✦ icon in the toolbar (pin it from the puzzle-piece menu if you like) and choose your looks.
