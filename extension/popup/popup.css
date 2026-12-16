@@ -290,3 +290,123 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 .theme-orbit .readout b { display: block; font-size: 15px; letter-spacing: 1px; color: #8597A5; margin: 1px 0 2px; }
 .theme-orbit .readout .ro-t { font-size: 11px; letter-spacing: 1px; padding-left: 26px; position: relative; }
 .theme-orbit .readout .ro-t::before { content: ""; position: absolute; left: 0; top: 6px; width: 18px; height: 2px; background: #8597A5; }
+
+/* ---------- Menu animations 1 / 2 / 3 (Settings): html.anim-1 subtle, anim-2 lively, anim-3 everything ----------
+   Level 1 is the gentle motion above. Level 2 adds rows floating in, light sweeps and glows. Level 3 adds the big
+   stuff (in Aurora: moving northern lights, shooting stars, spinning sparkles, flowing dashes). */
+.anim-1 .page.in-fwd, .anim-1 .page.in-back { animation-duration: .16s; }
+.anim-1 .bars rect { animation: none; }
+
+/* level 2 and 3, every theme: rows float in one after another when a page opens */
+.anim-2 .page.in-fwd, .anim-2 .page.in-back, .anim-3 .page.in-fwd, .anim-3 .page.in-back { animation: none; }
+:is(.anim-2, .anim-3) .page:is(.in-fwd, .in-back) > * { animation: row-in .45s cubic-bezier(.2,.9,.3,1.1) both; }
+:is(.anim-2, .anim-3) .page > :nth-child(2) { animation-delay: .03s; }
+:is(.anim-2, .anim-3) .page > :nth-child(3) { animation-delay: .06s; }
+:is(.anim-2, .anim-3) .page > :nth-child(4) { animation-delay: .09s; }
+:is(.anim-2, .anim-3) .page > :nth-child(5) { animation-delay: .12s; }
+:is(.anim-2, .anim-3) .page > :nth-child(6) { animation-delay: .15s; }
+:is(.anim-2, .anim-3) .page > :nth-child(7) { animation-delay: .18s; }
+:is(.anim-2, .anim-3) .page > :nth-child(8) { animation-delay: .21s; }
+:is(.anim-2, .anim-3) .page > :nth-child(9) { animation-delay: .24s; }
+:is(.anim-2, .anim-3) .page > :nth-child(10) { animation-delay: .27s; }
+:is(.anim-2, .anim-3) .page > :nth-child(n+11) { animation-delay: .3s; }
+@keyframes row-in { from { opacity: 0; transform: translateY(8px); } }
+.anim-3 .page:is(.in-fwd, .in-back) > * { animation-name: row-in-3; animation-duration: .55s; }
+@keyframes row-in-3 { from { opacity: 0; transform: translateY(10px) scale(.97); filter: blur(3px); } }
+:is(.anim-2, .anim-3) .part.open .part-in { animation: bloom .4s ease; }
+@keyframes bloom { from { opacity: .3; } }
+.anim-3 .part.open .part-in { animation-name: bloom-3; }
+@keyframes bloom-3 { from { filter: blur(4px); opacity: .3; } }
+:is(.anim-2, .anim-3) .stat b { animation: num-in .7s ease both; }
+@keyframes num-in { from { opacity: 0; letter-spacing: 4px; } }
+
+/* ----- Aurora (the cosmic class) ----- */
+.theme-cosmic .page { position: relative; z-index: 1; }
+/* northern lights behind the menu: still at level 1-2, swaying and breathing at level 3 */
+.theme-cosmic body::before {
+  content: ""; position: fixed; inset: -30% -40% 35% -40%; z-index: 0; pointer-events: none; filter: blur(18px);
+  background:
+    radial-gradient(38% 60% at 25% 40%, rgba(72,168,154,.45), transparent 70%),
+    radial-gradient(30% 70% at 60% 30%, rgba(203,239,235,.16), transparent 70%),
+    radial-gradient(45% 55% at 85% 45%, rgba(0,82,77,.8), transparent 70%);
+  transform-origin: 50% 0;
+}
+.anim-2.theme-cosmic body::before { animation: aurora-breathe 8s ease-in-out infinite; }
+.anim-3.theme-cosmic body::before { animation: aurora-sway 14s ease-in-out infinite alternate, aurora-breathe 6s ease-in-out infinite; }
+@keyframes aurora-sway {
+  0% { transform: translateX(-8%) skewX(-8deg) scaleY(1); }
+  50% { transform: translateX(6%) skewX(6deg) scaleY(1.15); }
+  100% { transform: translateX(-3%) skewX(-3deg) scaleY(.92); }
+}
+@keyframes aurora-breathe { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+/* level 3: a shooting star now and then */
+.anim-3.theme-cosmic body::after {
+  content: ""; position: fixed; z-index: 0; pointer-events: none; top: 8%; left: -30%; width: 90px; height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(203,239,235,.9)); border-radius: 2px;
+  transform: rotate(18deg); opacity: 0; animation: shoot 9s ease-in 2s infinite; box-shadow: 0 0 6px rgba(203,239,235,.8);
+}
+@keyframes shoot {
+  0% { left: -30%; top: 6%; opacity: 0; }
+  2% { opacity: 1; }
+  9% { left: 110%; top: 32%; opacity: 0; }
+  100% { left: 110%; top: 32%; opacity: 0; }
+}
+/* level 2+: hover sends a light sweep across the pill and the outline glows */
+.theme-cosmic .item, .theme-cosmic .part-h { position: relative; }
+:is(.anim-2, .anim-3).theme-cosmic :is(.item, .part-h):not(.back) { overflow: hidden; }
+:is(.anim-2, .anim-3).theme-cosmic :is(.item, .part-h):not(.back)::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(203,239,235,.16), transparent); transform: skewX(-20deg); opacity: 0;
+}
+:is(.anim-2, .anim-3).theme-cosmic :is(.item, .part-h):not(.back):hover::after { animation: sweep .8s ease; }
+@keyframes sweep { from { left: -60%; opacity: 1; } to { left: 120%; opacity: 1; } }
+:is(.anim-2, .anim-3).theme-cosmic :is(.item:hover, .part-h:hover, .item.chosen) {
+  box-shadow: 0 0 14px rgba(72,168,154,.28), inset 0 0 12px rgba(72,168,154,.12);
+}
+:is(.anim-2, .anim-3).theme-cosmic .item:hover .ic svg { filter: drop-shadow(0 0 4px rgba(72,168,154,.9)); }
+/* sparkle ticks: pulse at level 2, spin and pulse at level 3 */
+.anim-2.theme-cosmic .item .ic svg.check { animation: spark-pulse 2.4s ease-in-out infinite; }
+.anim-3.theme-cosmic .item .ic svg.check { animation: spark-spin 6s linear infinite, spark-pulse 2.4s ease-in-out infinite; }
+@keyframes spark-spin { to { transform: rotate(360deg); } }
+@keyframes spark-pulse { 50% { filter: drop-shadow(0 0 8px rgba(203,239,235,1)); } }
+:is(.anim-2, .anim-3).theme-cosmic .item.pop .ic svg.check { animation: tick-in .35s cubic-bezier(.3,1.6,.5,1), spark-pulse 2.4s ease-in-out .35s infinite; }
+/* level 2+: dashed separators shimmer; level 3: header sparkle twinkles, its dashes flow, titles and moons glow */
+:is(.anim-2, .anim-3).theme-cosmic .sep { position: relative; }
+:is(.anim-2, .anim-3).theme-cosmic .sep::after {
+  content: ""; position: absolute; top: -1px; left: 0; width: 30%; height: 1px;
+  background: linear-gradient(90deg, transparent, #CBEFEB, transparent); animation: sep-run 5s ease-in-out infinite;
+}
+@keyframes sep-run { 0% { left: -30%; } 60%, 100% { left: 100%; } }
+.anim-3.theme-cosmic .item.back::before { animation: star-twinkle 2.8s ease-in-out infinite; }
+@keyframes star-twinkle { 0%, 100% { transform: scale(1) rotate(0); opacity: 1; } 50% { transform: scale(.55) rotate(45deg); opacity: .6; } }
+.anim-3.theme-cosmic .item.back::after {
+  border: 0; height: 1px; background: repeating-linear-gradient(90deg, var(--cu) 0 5px, transparent 5px 9px); background-size: 18px 1px;
+  animation: dash-flow 1.4s linear infinite;
+}
+@keyframes dash-flow { to { background-position: 18px 0; } }
+.anim-3.theme-cosmic .title { animation: title-glow 4s ease-in-out infinite; }
+@keyframes title-glow { 50% { text-shadow: 0 0 8px rgba(72,168,154,.8); } }
+.anim-3.theme-cosmic .phases .ph-lit { animation: moon-glow 3.6s ease-in-out infinite; }
+.anim-3.theme-cosmic .phases .ph-lit:nth-of-type(2) { animation-delay: .2s; }
+.anim-3.theme-cosmic .phases .ph-lit:nth-of-type(3) { animation-delay: .4s; }
+.anim-3.theme-cosmic .phases .ph-lit:nth-of-type(4) { animation-delay: .6s; }
+.anim-3.theme-cosmic .phases .ph-lit:nth-of-type(5) { animation-delay: .8s; }
+.anim-3.theme-cosmic .phases .ph-lit:nth-of-type(6) { animation-delay: 1s; }
+.anim-3.theme-cosmic .phases .ph-lit:nth-of-type(7) { animation-delay: 1.2s; }
+@keyframes moon-glow { 0%, 100% { opacity: .55; } 30% { opacity: 1; filter: drop-shadow(0 0 3px #CBEFEB); } }
+.anim-3.theme-cosmic .bars rect.today { animation: bar-up .6s cubic-bezier(.2,.8,.3,1) both, today-glow 2.2s ease-in-out .6s infinite; }
+@keyframes today-glow { 50% { filter: drop-shadow(0 0 5px #CBEFEB); } }
+.anim-3.theme-cosmic .ctl input[type="range"]::-moz-range-thumb { box-shadow: 0 0 10px rgba(72,168,154,.9); }
+
+/* ----- Orbit at level 2+: the orbit drawing turns very slowly, the ruler ticks scroll, nodes blink ----- */
+.anim-3.theme-orbit body::after { animation: ruler-run 6s linear infinite; }
+@keyframes ruler-run { to { background-position: 0 44px; } }
+:is(.anim-2, .anim-3).theme-orbit .back::before { animation: node-blink 2.4s steps(2, jump-none) infinite; }
+@keyframes node-blink { 50% { background: #8597A5; } }
+.anim-3.theme-orbit .sep::after { animation: node-blink-dot 3s ease-in-out infinite; }
+@keyframes node-blink-dot { 50% { background: #8A98A1; box-shadow: 0 0 0 3px rgba(133,151,165,.25); } }
+.anim-3.theme-orbit .readout .ro-t::before { animation: bar-scan 2s ease-in-out infinite alternate; }
+@keyframes bar-scan { from { width: 6px; } to { width: 18px; } }
+/* Classic at level 3: ticks and the gear glow a little on hover */
+.anim-3:not(.theme-cosmic):not(.theme-orbit) .item:hover .ic svg { filter: drop-shadow(0 0 4px rgba(255,90,165,.6)); }
+.anim-3:not(.theme-cosmic):not(.theme-orbit) .split .side:hover svg { transform: rotate(120deg); }

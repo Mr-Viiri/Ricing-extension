@@ -113,5 +113,11 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   mono labels), ruler down the right edge (body::after), mono uppercase labels, left-bar hover/chosen, header line
   ending in a node, node-dot separators, corner-bracket tracker box. JS: ticks = hollow triangle `marker` icon,
   `readout()` (M.SEQ RICING / version / live clock) under the main menu and Settings.
+- 1.14.0 (user: "animations setting where theres amount of animation in the gui going from 1 to 3"): Settings page
+  order = Menu theme (Classic / Aurora = the `theme-cosmic` class / Orbit), Menu animations, Frame rate, Look settings.
+  Level kept in localStorage + storage.local `rice.menuAnim` ('1'|'2'|'3', default '2'); theme.js adds
+  `html.anim-<n>` before paint; `setAnim()`/`animLevel()` in popup.js. All level CSS is in the "Menu animations 1 / 2 / 3"
+  block at the end of popup.css (2 = row glide-in, glows, breathing aurora; 3 = swaying aurora, shooting star, hover
+  sweeps, spinning sparkles, flowing dashes, Orbit ruler run / node blink). Reduced motion still turns it all off.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

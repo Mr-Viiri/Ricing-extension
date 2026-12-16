@@ -87,6 +87,15 @@ function setTheme(t) {
   try { localStorage.setItem('rice.menuTheme', t); } catch (e) { /* ignore */ }
   browser.storage.local.set({ 'rice.menuTheme': t });
 }
+function animLevel() {
+  const c = document.documentElement.classList;
+  return c.contains('anim-1') ? '1' : c.contains('anim-3') ? '3' : '2';
+}
+function setAnim(l) {
+  for (const n of ['1', '2', '3']) document.documentElement.classList.toggle('anim-' + n, n === l);
+  try { localStorage.setItem('rice.menuAnim', l); } catch (e) { /* ignore */ }
+  browser.storage.local.set({ 'rice.menuAnim': l });
+}
 
 function icon(name, cls) {
   const s = document.createElementNS(SVG, 'svg');
@@ -212,7 +221,7 @@ function mainMenu() {
   }
   m.appendChild(sep());
   m.appendChild(item({ ic: 'chart', label: 'Tracker', sub: 'Your likes', endIcon: 'right', onClick: trackerPage }));
-  m.appendChild(item({ ic: 'gear', label: 'Settings', sub: 'Frame rate, Simple / Advanced', endIcon: 'right', onClick: settingsPage }));
+  m.appendChild(item({ ic: 'gear', label: 'Settings', sub: 'Theme, animations, frame rate', endIcon: 'right', onClick: settingsPage }));
   m.appendChild(sep());
   const f = el('div', 'foot');
   f.appendChild(icon('github'));
@@ -534,13 +543,18 @@ async function settingsPage() {
       m.appendChild(item({ ic: on ? 'check' : null, iconCls: 'check', label, sub, cls: on ? 'chosen' : '', onClick: () => pick(v) }));
     }
   };
+  m.appendChild(el('div', 'title', 'Menu theme'));
+  choice([['classic', 'Classic', 'Simple dark rows'], ['cosmic', 'Aurora', 'Moving northern lights, sparkles and moons'],
+    ['orbit', 'Orbit', 'Storm grey star map, thin lines and markers']],
+    theme(), (v) => { setTheme(v); lastPage = null; settingsPage(); });
+  m.appendChild(sep());
+  m.appendChild(el('div', 'title', 'Menu animations'));
+  choice([['1', '1 · Calm', 'Soft fades and slides only'], ['2', '2 · Lively', 'Rows glide in, glows and gentle motion'],
+    ['3', '3 · Wild', 'Swaying lights, shooting stars, flowing lines']],
+    animLevel(), (v) => { setAnim(v); lastPage = null; settingsPage(); });
+  m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Frame rate · every look'));
   choice(FPS_ROWS, fps, (v) => browser.storage.local.set({ 'rice.fps': v }).then(settingsPage));
-  m.appendChild(sep());
-  m.appendChild(el('div', 'title', 'Menu style'));
-  choice([['classic', 'Classic', 'Simple dark rows'], ['cosmic', 'Cosmic', 'Aurora teal, sparkles and moons'],
-    ['orbit', 'Orbit', 'Storm grey star map, thin lines and markers']],
-    theme(), (v) => { setTheme(v); settingsPage(); });
   m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Look settings show'));
   choice(MODE_ROWS, menuMode, (v) => {
@@ -684,9 +698,10 @@ function trackerPage() {
   try { [activeTab] = await browser.tabs.query({ active: true, currentWindow: true }); } catch (e) { /* ignore */ }
   state = await RICE.load();
   try {
-    const o = await browser.storage.local.get(['rice.menuMode', 'rice.menuTheme']);
+    const o = await browser.storage.local.get(['rice.menuMode', 'rice.menuTheme', 'rice.menuAnim']);
     if (o['rice.menuMode'] === 'advanced') menuMode = 'advanced';
     if (o['rice.menuTheme'] && o['rice.menuTheme'] !== theme()) setTheme(o['rice.menuTheme']);
+    if (/^[123]$/.test(o['rice.menuAnim'] || '') && o['rice.menuAnim'] !== animLevel()) setAnim(o['rice.menuAnim']);
   } catch (e) { /* ignore */ }
   mainMenu();
 })();
