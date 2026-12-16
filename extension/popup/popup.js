@@ -519,7 +519,7 @@ async function settingsPage() {
   choice(FPS_ROWS, fps, (v) => browser.storage.local.set({ 'rice.fps': v }).then(settingsPage));
   m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Menu style'));
-  choice([['classic', 'Classic', 'Simple dark rows'], ['cosmic', 'Cosmic', 'Black and copper, sparkles and moons']],
+  choice([['classic', 'Classic', 'Simple dark rows'], ['cosmic', 'Cosmic', 'Aurora teal, sparkles and moons']],
     cosmic() ? 'cosmic' : 'classic', (v) => { setTheme(v); settingsPage(); });
   m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Look settings show'));

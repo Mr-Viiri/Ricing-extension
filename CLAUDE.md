@@ -105,5 +105,7 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   storage.local). Cosmic = all CSS under `.theme-cosmic` (black + star dots + copper glow at the bottom, pill rows with
   dashed copper outlines, white pill header with a sparkle, serif titles, dashed seps) plus JS bits: ticks become a
   sparkle in icon(), `moonPhases()` strip in the main menu and Settings foot. Inspiration only, no copied artwork.
+- 1.12.0: Cosmic recoloured with the user's "Aurora Forest" palette (#CBEFEB, #48A89A, #00524D, #000000, base
+  #053931): teal-to-black background with an aurora glow at the top, teal dashed lines/bars, pale-teal sparkles.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.
