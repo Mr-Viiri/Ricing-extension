@@ -107,5 +107,11 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   sparkle in icon(), `moonPhases()` strip in the main menu and Settings foot. Inspiration only, no copied artwork.
 - 1.12.0: Cosmic recoloured with the user's "Aurora Forest" palette (#CBEFEB, #48A89A, #00524D, #000000, base
   #053931): teal-to-black background with an aurora glow at the top, teal dashed lines/bars, pale-teal sparkles.
+- 1.13.0 (user: heavy inspiration from a sci-fi star-map HUD picture, ONLY their storm-grey palette #8597A5 #8A98A1
+  #7E8B93 #70808F #48555E #39464F): third menu style "Orbit" (`html.theme-orbit`, theme.js knows cosmic|orbit;
+  `theme()` in popup.js). CSS: grey bg + `popup/orbit.svg` (own drawing: orbit circle, node dots, lines, triangle,
+  mono labels), ruler down the right edge (body::after), mono uppercase labels, left-bar hover/chosen, header line
+  ending in a node, node-dot separators, corner-bracket tracker box. JS: ticks = hollow triangle `marker` icon,
+  `readout()` (M.SEQ RICING / version / live clock) under the main menu and Settings.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

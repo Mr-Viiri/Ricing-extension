@@ -28,6 +28,7 @@ const ICONS = {
   wave: 'M1.5 6c1.5-1.5 3-1.5 4.3 0s2.8 1.5 4.3 0 3-1.5 4.4 0M1.5 10.5c1.5-1.5 3-1.5 4.3 0s2.8 1.5 4.3 0 3-1.5 4.4 0',
   dots: 'M4 4v.1M11 3v.1M7.5 7.5v.1M3.5 11v.1M12 10.5v.1M8.5 13v.1',
   bookmark: 'M4 2.5h8v11l-4-3-4 3z',
+  marker: 'M2.5 3.5h11L8 13.5zM8 7v.1',
   sparkle: 'M8 1.5c.4 3.4 1.9 5.6 6 6.5-4.1.9-5.6 3.1-6 6.5-.4-3.4-1.9-5.6-6-6.5 4.1-.9 5.6-3.1 6-6.5z',
   sliders: 'M2.5 4.5h7M12.5 4.5h1M2.5 11.5h1M6.5 11.5h7M11 3v3M5 10v3',
   left: 'M10 3.5L5.5 8 10 12.5',
@@ -44,6 +45,21 @@ let menuMode = 'simple';
 let changedHere = false;
 
 const cosmic = () => document.documentElement.classList.contains('theme-cosmic');
+const orbit = () => document.documentElement.classList.contains('theme-orbit');
+const theme = () => (cosmic() ? 'cosmic' : orbit() ? 'orbit' : 'classic');
+// Orbit style: a small mono "signal" line with the time, like a star-map readout
+function readout() {
+  const d = el('div', 'readout');
+  d.appendChild(el('span', 'ro-k', 'M.SEQ RICING'));
+  d.appendChild(el('b', null, 'v' + browser.runtime.getManifest().version));
+  const t = el('span', 'ro-t');
+  const tick = () => { t.textContent = new Date().toTimeString().slice(0, 8); };
+  tick();
+  clearInterval(readout.timer);
+  readout.timer = setInterval(tick, 1000);
+  d.appendChild(t);
+  return d;
+}
 // a row of moon phases, drawn (no picture files): new, crescent, half, gibbous, full and back
 function moonPhases() {
   const s = document.createElementNS(SVG, 'svg');
@@ -67,6 +83,7 @@ function moonPhases() {
 }
 function setTheme(t) {
   document.documentElement.classList.toggle('theme-cosmic', t === 'cosmic');
+  document.documentElement.classList.toggle('theme-orbit', t === 'orbit');
   try { localStorage.setItem('rice.menuTheme', t); } catch (e) { /* ignore */ }
   browser.storage.local.set({ 'rice.menuTheme': t });
 }
@@ -83,6 +100,7 @@ function icon(name, cls) {
   if (name === 'github') { s.setAttribute('fill', 'currentColor'); s.setAttribute('stroke', 'none'); }
   // the Cosmic menu style ticks with a little four-point sparkle
   if (name === 'check' && cosmic()) { name = 'sparkle'; s.setAttribute('fill', 'currentColor'); s.setAttribute('stroke-width', '0.6'); }
+  if (name === 'check' && orbit()) name = 'marker';     // a hollow triangle with a dot, like a map marker
   const p = document.createElementNS(SVG, 'path');
   p.setAttribute('d', ICONS[name] || '');
   s.appendChild(p);
@@ -204,6 +222,7 @@ function mainMenu() {
   a.target = '_blank';
   f.appendChild(a);
   m.appendChild(f);
+  if (orbit()) m.appendChild(readout());
   show('menu');
 }
 
@@ -519,8 +538,9 @@ async function settingsPage() {
   choice(FPS_ROWS, fps, (v) => browser.storage.local.set({ 'rice.fps': v }).then(settingsPage));
   m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Menu style'));
-  choice([['classic', 'Classic', 'Simple dark rows'], ['cosmic', 'Cosmic', 'Aurora teal, sparkles and moons']],
-    cosmic() ? 'cosmic' : 'classic', (v) => { setTheme(v); settingsPage(); });
+  choice([['classic', 'Classic', 'Simple dark rows'], ['cosmic', 'Cosmic', 'Aurora teal, sparkles and moons'],
+    ['orbit', 'Orbit', 'Storm grey star map, thin lines and markers']],
+    theme(), (v) => { setTheme(v); settingsPage(); });
   m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Look settings show'));
   choice(MODE_ROWS, menuMode, (v) => {
@@ -534,6 +554,7 @@ async function settingsPage() {
   f.appendChild(el('span', null, 'Ricing ' + browser.runtime.getManifest().version));
   if (cosmic()) { const mp = moonPhases(); mp.classList.add('foot-phases'); f.appendChild(mp); }
   m.appendChild(f);
+  if (orbit()) m.appendChild(readout());
   show('menu');
 }
 
@@ -665,7 +686,7 @@ function trackerPage() {
   try {
     const o = await browser.storage.local.get(['rice.menuMode', 'rice.menuTheme']);
     if (o['rice.menuMode'] === 'advanced') menuMode = 'advanced';
-    if (o['rice.menuTheme'] && (o['rice.menuTheme'] === 'cosmic') !== cosmic()) setTheme(o['rice.menuTheme']);
+    if (o['rice.menuTheme'] && o['rice.menuTheme'] !== theme()) setTheme(o['rice.menuTheme']);
   } catch (e) { /* ignore */ }
   mainMenu();
 })();

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="420" viewBox="0 0 320 420">
+<g fill="none" stroke="#48555E" stroke-width="1">
+<circle cx="250" cy="250" r="96"/>
+<path d="M120 170 A150 150 0 0 0 128 330" stroke="#48555E"/>
+<line x1="296" y1="168" x2="330" y2="110"/>
+<line x1="186" y1="322" x2="150" y2="420"/>
+<line x1="200" y1="306" x2="160" y2="345"/>
+<circle cx="296" cy="168" r="9"/><circle cx="200" cy="306" r="9"/><circle cx="318" cy="316" r="8"/>
+<path d="M232 372 l26 0 l-13 22z" stroke="#70808F"/>
+</g>
+<g fill="#48555E"><circle cx="232" cy="156" r="7"/><circle cx="122" cy="186" r="2"/><circle cx="117" cy="232" r="2"/><circle cx="125" cy="288" r="2"/>
+<circle cx="171" cy="364" r="2.2"/><circle cx="245" cy="378" r="1.8" fill="#70808F"/><circle cx="210" cy="240" r="1.4"/><circle cx="268" cy="226" r="1.2"/></g>
+<g font-family="monospace" font-size="8" fill="#48555E" letter-spacing="1">
+<text x="176" y="352">43</text>
+<text transform="translate(306 120) rotate(-56)">RICE 34 32 00</text>
+<text transform="translate(140 382) rotate(-45)">SEQ 14-42</text>
+</g></svg>

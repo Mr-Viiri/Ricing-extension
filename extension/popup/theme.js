@@ -2,5 +2,6 @@
 // The popup keeps the choice in its own localStorage ("rice.menuTheme") and in storage.local.
 'use strict';
 try {
-  if (localStorage.getItem('rice.menuTheme') === 'cosmic') document.documentElement.classList.add('theme-cosmic');
+  const t = localStorage.getItem('rice.menuTheme');
+  if (t === 'cosmic' || t === 'orbit') document.documentElement.classList.add('theme-' + t);
 } catch (e) { /* ignore */ }
