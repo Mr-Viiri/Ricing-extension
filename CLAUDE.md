@@ -9,6 +9,7 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   references. New look, tracker and new tab work happens HERE (`extension/looks/*`, `extension/tracker/*`,
   `extension/newtab/*`) and in the playground. Don't run `tools/build.mjs` any more: it would overwrite the work here
   with the old userscripts. Never push to the userscript repos.
+- Don't push to GitHub until the user says so (2026-12-16): commit locally and wait, same as zips.
 - No new zips unless the user asks (2026-12-15): keep changes in the playground until they say they're happy.
 - Bump `"version"` in `extension/manifest.json` on every change (the user re-signs it on AMO as unlisted).
 - `node --check` the JS, `npx web-ext lint -s extension` (0 errors/warnings), Playwright mock-page tests with a
