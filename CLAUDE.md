@@ -100,5 +100,10 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   side it comes from (back rows set `goingBack`; redraws of the same page don't animate); parts fold open with a
   grid-rows transition (`.part-b` > `.part-in`); the tick you just clicked pops in (`lastClicked` in item()); hover
   nudges on chevrons/gears; tracker bars grow in. All off under prefers-reduced-motion.
+- 1.11.0 (user: alternate menu GUI inspired by a cosmic overlay picture): Settings > Menu style = Classic / Cosmic.
+  `popup/theme.js` (head) adds `html.theme-cosmic` from localStorage `rice.menuTheme` before paint (also kept in
+  storage.local). Cosmic = all CSS under `.theme-cosmic` (black + star dots + copper glow at the bottom, pill rows with
+  dashed copper outlines, white pill header with a sparkle, serif titles, dashed seps) plus JS bits: ticks become a
+  sparkle in icon(), `moonPhases()` strip in the main menu and Settings foot. Inspiration only, no copied artwork.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

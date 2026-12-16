@@ -137,3 +137,76 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ======================================================================
+   Cosmic menu style (Settings > Menu style): deep black, thin copper dashed lines, pill rows,
+   white sparkles, moon phases and a warm glow rising from the bottom.
+   ====================================================================== */
+.phases { display: none; }
+.theme-cosmic {
+  --bg: #050507; --hover: rgba(217,137,74,.10); --line: rgba(217,137,74,.38); --ink: #f6f1ea; --dim: #a69a8d;
+  --acc: #e0975a; --a: #f6f1ea; --c: #e0975a; --cu: #d98a4a;
+}
+.theme-cosmic body {
+  min-height: 100vh;
+  background:
+    radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.55), transparent 60%),
+    radial-gradient(1px 1px at 72% 9%, rgba(255,255,255,.4), transparent 60%),
+    radial-gradient(1px 1px at 88% 44%, rgba(255,255,255,.45), transparent 60%),
+    radial-gradient(1px 1px at 33% 61%, rgba(255,255,255,.3), transparent 60%),
+    radial-gradient(1px 1px at 57% 83%, rgba(255,255,255,.35), transparent 60%),
+    radial-gradient(1.5px 1.5px at 6% 92%, rgba(255,255,255,.5), transparent 60%),
+    radial-gradient(120% 45% at 50% 108%, rgba(217,120,52,.38), rgba(217,120,52,.10) 45%, transparent 70%),
+    #050507;
+  background-attachment: fixed;
+}
+/* rows become soft pills; hover and the picked row get a dashed copper outline */
+.theme-cosmic .item, .theme-cosmic .part-h {
+  width: calc(100% - 16px); margin: 2px 8px; border-radius: 999px; border: 1px dashed transparent;
+}
+.theme-cosmic .split > .item { width: auto; margin-right: 0; }
+.theme-cosmic .item:hover, .theme-cosmic .item:focus-visible, .theme-cosmic .part-h:hover { background: var(--hover); border-color: var(--line); }
+.theme-cosmic .item.info:hover { border-color: transparent; }
+.theme-cosmic .item.chosen { border-color: var(--line); background: rgba(217,137,74,.06); }
+.theme-cosmic .check { color: #fff !important; filter: drop-shadow(0 0 3px rgba(255,255,255,.7)); }
+/* the header: a white pill outline with a dashed copper line under it */
+.theme-cosmic .item.back {
+  margin: 6px 8px 4px; border: 1.5px solid rgba(255,255,255,.85); border-radius: 999px; position: relative;
+}
+.theme-cosmic .item.back::after {
+  content: ""; position: absolute; left: 22px; right: 22px; bottom: 4px; border-bottom: 1px dashed var(--cu); opacity: .7;
+}
+.theme-cosmic .item.back::before {
+  content: "\2726"; position: absolute; right: -2px; top: -9px; font-size: 13px; color: #fff;
+  text-shadow: 0 0 6px rgba(255,255,255,.8);
+}
+.theme-cosmic .split .item.back { margin-right: 0; }
+.theme-cosmic .back .tx { font-family: Georgia, "Times New Roman", serif; font-weight: 400; letter-spacing: .5px; font-size: 14px; }
+.theme-cosmic .sep { background: none; border-top: 1px dashed var(--line); margin: 6px 14px; }
+.theme-cosmic .title {
+  color: var(--cu); font-family: Georgia, "Times New Roman", serif; text-transform: none; letter-spacing: .6px;
+  font-size: 13px; padding-left: 16px;
+}
+.theme-cosmic .title::before { content: "\2727  "; color: #fff; font-size: 10px; }
+.theme-cosmic .split .side { border-radius: 999px; margin: 2px 8px 2px 2px; width: 34px; }
+.theme-cosmic .split .side:hover { background: var(--hover); color: #fff; }
+.theme-cosmic .part { border-bottom: 0; }
+.theme-cosmic .part.open .part-h { border-color: var(--line); }
+.theme-cosmic .part-in { margin: 2px 14px 6px; border-left: 1px dashed var(--line); }
+.theme-cosmic .ctl input[type="range"] { accent-color: var(--cu); }
+.theme-cosmic .ctl select, .theme-cosmic .btn, .theme-cosmic .textrow input[type="text"] {
+  background: #0c0b0e; border: 1px dashed var(--line); border-radius: 999px;
+}
+.theme-cosmic .ctl select { padding: 2px 8px; }
+.theme-cosmic .reload .tx { color: var(--cu); }
+/* tracker: dashed copper frame, copper-to-white bars */
+.theme-cosmic .sum { margin: 4px 10px 8px; border: 1px dashed var(--line); border-radius: 16px; }
+.theme-cosmic #barg stop:first-child { stop-color: #8a4a22; }
+.theme-cosmic #barg stop:last-child { stop-color: #f0b27a; }
+.theme-cosmic .bars rect.today { fill: #fff; }
+.theme-cosmic .stat b { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+/* moon phases at the bottom */
+.theme-cosmic .phases { display: block; width: 92px; height: 10px; margin-left: auto; }
+.theme-cosmic .ph-dark { fill: none; stroke: rgba(246,241,234,.45); stroke-width: .8; }
+.theme-cosmic .ph-lit { fill: #f6f1ea; }
+.theme-cosmic .foot { padding: 8px 16px 10px; }

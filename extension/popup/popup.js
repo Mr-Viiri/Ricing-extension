@@ -28,6 +28,7 @@ const ICONS = {
   wave: 'M1.5 6c1.5-1.5 3-1.5 4.3 0s2.8 1.5 4.3 0 3-1.5 4.4 0M1.5 10.5c1.5-1.5 3-1.5 4.3 0s2.8 1.5 4.3 0 3-1.5 4.4 0',
   dots: 'M4 4v.1M11 3v.1M7.5 7.5v.1M3.5 11v.1M12 10.5v.1M8.5 13v.1',
   bookmark: 'M4 2.5h8v11l-4-3-4 3z',
+  sparkle: 'M8 1.5c.4 3.4 1.9 5.6 6 6.5-4.1.9-5.6 3.1-6 6.5-.4-3.4-1.9-5.6-6-6.5 4.1-.9 5.6-3.1 6-6.5z',
   sliders: 'M2.5 4.5h7M12.5 4.5h1M2.5 11.5h1M6.5 11.5h7M11 3v3M5 10v3',
   left: 'M10 3.5L5.5 8 10 12.5',
   tab: 'M2 4.5h12v8H2zM2 7h12',
@@ -42,6 +43,34 @@ let activeTab = null;
 let menuMode = 'simple';
 let changedHere = false;
 
+const cosmic = () => document.documentElement.classList.contains('theme-cosmic');
+// a row of moon phases, drawn (no picture files): new, crescent, half, gibbous, full and back
+function moonPhases() {
+  const s = document.createElementNS(SVG, 'svg');
+  s.setAttribute('viewBox', '0 0 120 12');
+  s.setAttribute('class', 'phases');
+  const add = (tag, a) => { const e = document.createElementNS(SVG, tag); for (const k in a) e.setAttribute(k, a[k]); s.appendChild(e); return e; };
+  const lit = [0, 0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25, 0];
+  lit.forEach((f, i) => {
+    const cx = 8 + i * 13;
+    add('circle', { cx, cy: 6, r: 4, class: 'ph-dark' });
+    if (f > 0) {
+      const right = i < 4 || i === 4;
+      // lit part: a circle clipped by an ellipse makes the crescent / gibbous shape
+      const w = Math.abs(1 - 2 * f) * 4;
+      const sweep = right ? 1 : 0;
+      const d = 'M' + cx + ' 2 A4 4 0 0 ' + sweep + ' ' + cx + ' 10 A' + w + ' 4 0 0 ' + (f > 0.5 ? sweep : 1 - sweep) + ' ' + cx + ' 2z';
+      add('path', { d, class: 'ph-lit' });
+    }
+  });
+  return s;
+}
+function setTheme(t) {
+  document.documentElement.classList.toggle('theme-cosmic', t === 'cosmic');
+  try { localStorage.setItem('rice.menuTheme', t); } catch (e) { /* ignore */ }
+  browser.storage.local.set({ 'rice.menuTheme': t });
+}
+
 function icon(name, cls) {
   const s = document.createElementNS(SVG, 'svg');
   s.setAttribute('viewBox', '0 0 16 16');
@@ -52,6 +81,8 @@ function icon(name, cls) {
   s.setAttribute('stroke-linejoin', 'round');
   if (cls) s.setAttribute('class', cls);
   if (name === 'github') { s.setAttribute('fill', 'currentColor'); s.setAttribute('stroke', 'none'); }
+  // the Cosmic menu style ticks with a little four-point sparkle
+  if (name === 'check' && cosmic()) { name = 'sparkle'; s.setAttribute('fill', 'currentColor'); s.setAttribute('stroke-width', '0.6'); }
   const p = document.createElementNS(SVG, 'path');
   p.setAttribute('d', ICONS[name] || '');
   s.appendChild(p);
@@ -168,6 +199,7 @@ function mainMenu() {
   const f = el('div', 'foot');
   f.appendChild(icon('github'));
   const a = el('a', null, 'Help | GitHub');
+  if (cosmic()) { const mp = moonPhases(); mp.classList.add('foot-phases'); f.appendChild(mp); }
   a.href = 'https://github.com/Mr-Viiri/ricing-extension#readme';
   a.target = '_blank';
   f.appendChild(a);
@@ -486,6 +518,10 @@ async function settingsPage() {
   m.appendChild(el('div', 'title', 'Frame rate · every look'));
   choice(FPS_ROWS, fps, (v) => browser.storage.local.set({ 'rice.fps': v }).then(settingsPage));
   m.appendChild(sep());
+  m.appendChild(el('div', 'title', 'Menu style'));
+  choice([['classic', 'Classic', 'Simple dark rows'], ['cosmic', 'Cosmic', 'Black and copper, sparkles and moons']],
+    cosmic() ? 'cosmic' : 'classic', (v) => { setTheme(v); settingsPage(); });
+  m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Look settings show'));
   choice(MODE_ROWS, menuMode, (v) => {
     menuMode = v;
@@ -496,6 +532,7 @@ async function settingsPage() {
   m.appendChild(item({ ic: 'info', label: 'Each look has its own settings per site', sub: 'Space, Wind, Underwater > gear next to a site' }));
   const f = el('div', 'foot');
   f.appendChild(el('span', null, 'Ricing ' + browser.runtime.getManifest().version));
+  if (cosmic()) { const mp = moonPhases(); mp.classList.add('foot-phases'); f.appendChild(mp); }
   m.appendChild(f);
   show('menu');
 }
@@ -626,8 +663,9 @@ function trackerPage() {
   try { [activeTab] = await browser.tabs.query({ active: true, currentWindow: true }); } catch (e) { /* ignore */ }
   state = await RICE.load();
   try {
-    const o = await browser.storage.local.get('rice.menuMode');
+    const o = await browser.storage.local.get(['rice.menuMode', 'rice.menuTheme']);
     if (o['rice.menuMode'] === 'advanced') menuMode = 'advanced';
+    if (o['rice.menuTheme'] && (o['rice.menuTheme'] === 'cosmic') !== cosmic()) setTheme(o['rice.menuTheme']);
   } catch (e) { /* ignore */ }
   mainMenu();
 })();
