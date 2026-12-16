@@ -575,6 +575,7 @@
     const numIn = (v, lo, hi, d) => (typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 
     // ---------- Styles ----------
+    const WATER = CONF.wind.replace(/w$/, 'u');   // the underwater look's colour prefix (yu, xu, iu, pu)
     const grad = 'linear-gradient(90deg, rgb(var(--st-purple)), rgb(var(--st-pink)), rgb(var(--st-yellow)))';
     const ease = 'cubic-bezier(.2,.8,.2,1)';
     const tstyle = document.createElement('style');
@@ -583,9 +584,9 @@
       html.pns-dark #activity-tracker img, html.pw-dark #activity-tracker img { filter: none !important; }
       #activity-tracker {
         position: fixed; ${CONF.bottom ? 'bottom: 16px; left: 16px;' : 'top: ' + CONF.top + 'px; left: 12px;'} z-index: ${CONF.z};
-        --st-purple: var(--${CONF.pre}-purple, var(--${CONF.wind}-deep, ${CONF.pal[0]}));
-        --st-pink: var(--${CONF.pre}-pink, var(--${CONF.wind}-mid, ${CONF.pal[1]}));
-        --st-yellow: var(--${CONF.pre}-yellow, var(--${CONF.wind}-light, ${CONF.pal[2]}));
+        --st-purple: var(--${CONF.pre}-purple, var(--${CONF.wind}-deep, var(--${WATER}-deep, ${CONF.pal[0]})));
+        --st-pink: var(--${CONF.pre}-pink, var(--${CONF.wind}-mid, var(--${WATER}-mid, ${CONF.pal[1]})));
+        --st-yellow: var(--${CONF.pre}-yellow, var(--${CONF.wind}-light, var(--${WATER}-light, ${CONF.pal[2]})));
         width: ${PANEL_WIDTH}px; box-sizing: border-box; --tk-a: var(--st-pink);
         background: rgba(10,10,10,var(--tk-bg, 0.85)); border: 1px solid #2a2a2a; border-radius: 14px;
         font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -673,7 +674,7 @@
       #activity-tracker .st-btn:hover { color: rgb(var(--tk-a)); transform: translateY(-1px); }
       #activity-tracker .st-btn.st-armed { color: #ff8a8a; animation: st-shake .4s; }
       @keyframes st-shake { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
-      #activity-tracker.st-noanim, #activity-tracker.st-noanim * { transition: none !important; animation: none !important; }
+      #activity-tracker.st-noanim, #activity-tracker.st-noanim *, #activity-tracker.st-noanim::before, #activity-tracker.st-noanim::after, #activity-tracker.st-noanim .st-head::after { transition: none !important; animation: none !important; }
       #activity-tracker .st-gear {
         margin-left: auto; margin-right: 8px; background: none; border: 0; padding: 0 2px; cursor: pointer;
         color: #777; font-size: 14px; line-height: 1; transition: color .2s, transform .45s cubic-bezier(.2,.9,.3,1.2);
@@ -704,6 +705,94 @@
       #activity-tracker .st-sw.st-on { background: rgb(var(--tk-a)); }
       #activity-tracker .st-sw.st-on::after { transform: translateX(13px); }
       #activity-tracker .st-note { font-size: 11px; color: #777; padding: 4px 0 2px; line-height: 1.35; }
+      /* ---------- Dressed for the rice on this site (st-rice-stars / -wind / -water, from the look's colour style) ---------- */
+      #activity-tracker[class*="st-rice-"] { overflow: hidden; }
+      #activity-tracker[class*="st-rice-"] .st-head, #activity-tracker[class*="st-rice-"] .st-wrap { position: relative; z-index: 1; }
+      #activity-tracker[class*="st-rice-"]::before, #activity-tracker[class*="st-rice-"]::after {
+        content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; z-index: 0;
+      }
+      #activity-tracker[class*="st-rice-"] .st-sep, #activity-tracker[class*="st-rice-"] .st-set { background: none; border-color: rgba(var(--st-pink),0.18); }
+      #activity-tracker[class*="st-rice-"] .st-sep { height: 0; border-top: 1px solid rgba(var(--st-pink),0.18); }
+      #activity-tracker[class*="st-rice-"] .st-row:hover { background: rgba(var(--tk-a),0.08); }
+
+      /* Space: night sky with a purple nebula, twinkling stars, glowing title */
+      #activity-tracker.st-rice-stars {
+        background:
+          radial-gradient(120% 80% at 0% 0%, rgba(var(--st-purple),calc(var(--tk-bg,.85) * .38)), transparent 60%),
+          radial-gradient(90% 70% at 100% 100%, rgba(var(--st-pink),calc(var(--tk-bg,.85) * .2)), transparent 65%),
+          rgba(6,5,16,var(--tk-bg,.85));
+        border-color: rgba(var(--st-purple),0.45);
+        box-shadow: 0 6px 24px rgba(0,0,0,0.4), 0 0 18px rgba(var(--st-purple),0.25);
+      }
+      #activity-tracker.st-rice-stars::before {
+        background-image:
+          radial-gradient(1px 1px at 12px 18px, #fff, transparent), radial-gradient(1px 1px at 58px 44px, rgba(255,255,255,.8), transparent),
+          radial-gradient(1.5px 1.5px at 96px 12px, rgb(var(--st-yellow)), transparent), radial-gradient(1px 1px at 140px 66px, #fff, transparent),
+          radial-gradient(1px 1px at 30px 80px, rgba(255,255,255,.7), transparent), radial-gradient(1.5px 1.5px at 184px 30px, #fff, transparent);
+        background-size: 220px 96px; opacity: .55; animation: st-twinkle 4s ease-in-out infinite alternate;
+      }
+      #activity-tracker.st-rice-stars::after {
+        background-image: radial-gradient(1px 1px at 76px 70px, #fff, transparent), radial-gradient(1.5px 1.5px at 160px 8px, rgb(var(--st-pink)), transparent),
+          radial-gradient(1px 1px at 204px 84px, #fff, transparent), radial-gradient(1px 1px at 44px 36px, rgba(255,255,255,.8), transparent);
+        background-size: 220px 96px; opacity: .25; animation: st-twinkle 3.1s ease-in-out -1.5s infinite alternate;
+      }
+      @keyframes st-twinkle { to { opacity: .95; } }
+      #activity-tracker.st-rice-stars .st-head > span:first-child, #activity-tracker.st-rice-stars .st-val {
+        text-shadow: 0 0 10px rgba(var(--st-pink),0.55);
+      }
+
+      /* Wind: dusky glass with gusts drifting through and a breeze running along the title line */
+      #activity-tracker.st-rice-wind {
+        background: linear-gradient(165deg, rgba(var(--st-purple),calc(var(--tk-bg,.85) * .4)), rgba(8,11,22,var(--tk-bg,.85)) 70%);
+        border-color: rgba(var(--st-pink),0.3); border-radius: 18px;
+        box-shadow: 0 8px 26px rgba(0,0,0,0.4), inset 0 1px 0 rgba(var(--st-yellow),0.12);
+      }
+      #activity-tracker.st-rice-wind::before {
+        background-image:
+          linear-gradient(100deg, transparent 0 30%, rgba(var(--st-yellow),.07) 40%, transparent 50%),
+          linear-gradient(95deg, transparent 0 62%, rgba(var(--st-pink),.08) 70%, transparent 78%);
+        background-size: 260px 100%, 340px 100%; animation: st-gust 9s linear infinite;
+      }
+      @keyframes st-gust { to { background-position: 260px 0, 340px 0; } }
+      #activity-tracker.st-rice-wind .st-head::after {
+        content: ''; position: absolute; left: 0; bottom: -2px; height: 2px; width: 40%;
+        background: linear-gradient(90deg, transparent, rgba(var(--st-yellow),.9), transparent);
+        animation: st-breeze 3.6s ease-in-out infinite;
+      }
+      #activity-tracker.st-rice-wind.st-collapsed .st-head::after { display: none; }
+      @keyframes st-breeze { from { translate: -100% 0; } to { translate: 250% 0; } }
+
+      /* Underwater: deep blue water, light ripples from above and bubbles rising */
+      #activity-tracker.st-rice-water {
+        background:
+          linear-gradient(180deg, rgba(var(--st-pink),calc(var(--tk-bg,.85) * .22)), transparent 45%),
+          linear-gradient(180deg, rgba(3,12,24,var(--tk-bg,.85)), rgba(var(--st-purple),calc(var(--tk-bg,.85) * .5)));
+        border-color: rgba(var(--st-pink),0.35);
+        box-shadow: 0 6px 24px rgba(0,0,0,0.4), 0 0 16px rgba(var(--st-pink),0.15);
+      }
+      #activity-tracker.st-rice-water::before {
+        background-image:
+          radial-gradient(40px 12px at 30% 8px, rgba(var(--st-yellow),.12), transparent),
+          radial-gradient(54px 14px at 75% 4px, rgba(var(--st-yellow),.1), transparent);
+        background-size: 180px 60px; background-repeat: repeat-x; animation: st-ripple 7s ease-in-out infinite alternate;
+      }
+      @keyframes st-ripple { to { background-position: 60px 4px; } }
+      #activity-tracker.st-rice-water::after {
+        background-image:
+          radial-gradient(circle at 20px 100px, transparent 2px, rgba(var(--st-yellow),.45) 2.5px, transparent 3.5px),
+          radial-gradient(circle at 120px 40px, transparent 1.5px, rgba(var(--st-yellow),.4) 2px, transparent 3px),
+          radial-gradient(circle at 180px 130px, transparent 2.5px, rgba(var(--st-yellow),.35) 3px, transparent 4px),
+          radial-gradient(circle at 70px 10px, rgba(var(--st-yellow),.35) 1px, transparent 1.6px);
+        background-size: 220px 150px; animation: st-bubbles 8s linear infinite;
+      }
+      /* the deep water colour is too dark for text: its gradient runs mid > light */
+      #activity-tracker.st-rice-water.st-acc-gradient .st-sec { background: linear-gradient(90deg, rgb(var(--st-pink)), rgb(var(--st-yellow))); -webkit-background-clip: text; background-clip: text; }
+      #activity-tracker.st-rice-water.st-acc-gradient .st-head { border-image: linear-gradient(90deg, rgb(var(--st-pink)), rgb(var(--st-yellow))) 1; }
+      @keyframes st-bubbles { to { background-position: 0 -150px; } }
+      @media (prefers-reduced-motion: reduce) {
+        #activity-tracker[class*="st-rice-"]::before, #activity-tracker[class*="st-rice-"]::after,
+        #activity-tracker[class*="st-rice-"] .st-head::after { animation: none !important; }
+      }
     `;
     document.head.appendChild(tstyle);
 
@@ -904,6 +993,14 @@
     try { setCollapsed(localStorage.getItem(FOLD_KEY) !== '0'); } catch (e) {}
 
     // ---------- Look ----------
+    // which rice this site wears: every look writes its colours into a <style id="<prefix>-vars">
+    function riceNow() {
+      const r = document.getElementById(CONF.pre + '-vars') ? 'stars' : document.getElementById(CONF.wind + '-vars') ? 'wind'
+        : document.getElementById(WATER + '-vars') ? 'water' : '';
+      ['stars', 'wind', 'water'].forEach((n) => panel.classList.toggle('st-rice-' + n, n === r));
+    }
+    riceNow();
+    setTimeout(riceNow, 3000);   // a look that started after the panel
     function applyLook() {
       const c = T();
       panel.style.setProperty('--tk-scale', String(numIn(c.trackerScale, 0.6, 1.6, 1)));

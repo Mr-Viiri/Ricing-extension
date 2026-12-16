@@ -119,5 +119,11 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   `html.anim-<n>` before paint; `setAnim()`/`animLevel()` in popup.js. All level CSS is in the "Menu animations 1 / 2 / 3"
   block at the end of popup.css (2 = row glide-in, glows, breathing aurora; 3 = swaying aurora, shooting star, hover
   sweeps, spinning sparkles, flowing dashes, Orbit ruler run / node blink). Reduced motion still turns it all off.
+- 1.15.0 (user: "make styles for [the tracker on the sites] following the ricing"): the on-site tracker panel dresses
+  for the site's rice. `riceNow()` in activity-tracker.js looks for the look's `<style id="<prefix>-vars">` (pre /
+  wind / WATER = wind prefix with u) at start and after 3 s, sets `st-rice-stars|wind|water`. CSS block "Dressed for
+  the rice": Space = nebula + twinkling star tiles, Wind = dusky glass + drifting gusts + breeze line under the title,
+  Underwater = light ripples + rising bubbles (water gradient accent uses mid > light). Look off = plain panel.
+  `--st-*` colours now also fall back to the water vars. Honours the tracker's own animations switch and reduced motion.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.
