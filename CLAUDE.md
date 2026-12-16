@@ -87,5 +87,10 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   Profiling showed the looks' JS is light (canvas raster dominates); their drawing was left as it is.
   Settings page = cards with gliding pill choices (Frame rate, Simple/Advanced) + version line. Tracker page adds
   time today/total, avg session, and per site likes / time / sessions / avg (from stats.<site>.total.ms/sessions).
+- 1.8.0 (user picked "fold-out card per part" from 3 mockups): a look's settings page groups every setting into
+  fold-out cards per part (`PARTS` in popup.js: [id, icon, title, line, keys] per look, e.g. Space = Background
+  stars / Galaxy / Like animation / Colours). Unlisted keys, buttons and notes follow the part before them or get a
+  card named after their menu section (My presets, More). Open cards are remembered in localStorage `rice.openParts`.
+  Same for the live menu (renderCog) and the saved copy (renderSnap). New setting? Add its key to PARTS.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

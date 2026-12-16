@@ -18,6 +18,16 @@ const ICONS = {
   reload: 'M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3',
   right: 'M6 3.5L10.5 8 6 12.5',
   bolt: 'M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z',
+  galaxy: 'M8 6.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM2.5 8c0-3 2.5-5 5.5-5M13.5 8c0 3-2.5 5-5.5 5',
+  spark: 'M2.5 13.5L8.5 7.5M9.5 2.5l1 3 3 1-3 1-1 3-1-3-3-1 3-1z',
+  palette: 'M8 2a6 6 0 1 0 0 12c1 0 1-1 .5-1.7-.6-.8 0-1.8 1-1.8H11a3 3 0 0 0 3-3C14 4.5 11.3 2 8 2zM5 7.5v.1M8 5v.1M11 7v.1',
+  cloud: 'M4.5 12.5a3 3 0 0 1-.4-6 4 4 0 0 1 7.7-1A3.3 3.3 0 0 1 11.5 12.5z',
+  wind: 'M2 6h8a2 2 0 1 0-2-2M2 10h10a2 2 0 1 1-2 2',
+  swirl: 'M8 8m-1 0a1 1 0 1 0 2 0a3 3 0 1 0-6 0a5 5 0 1 0 10 0',
+  sun: 'M8 5.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM8 1.5v1.5M3.4 3.4l1 1M12.6 3.4l-1 1M1.5 8H3M13 8h1.5',
+  wave: 'M1.5 6c1.5-1.5 3-1.5 4.3 0s2.8 1.5 4.3 0 3-1.5 4.4 0M1.5 10.5c1.5-1.5 3-1.5 4.3 0s2.8 1.5 4.3 0 3-1.5 4.4 0',
+  dots: 'M4 4v.1M11 3v.1M7.5 7.5v.1M3.5 11v.1M12 10.5v.1M8.5 13v.1',
+  bookmark: 'M4 2.5h8v11l-4-3-4 3z',
   sliders: 'M2.5 4.5h7M12.5 4.5h1M2.5 11.5h1M6.5 11.5h7M11 3v3M5 10v3',
   left: 'M10 3.5L5.5 8 10 12.5',
   tab: 'M2 4.5h12v8H2zM2 7h12',
@@ -249,6 +259,112 @@ async function sitePage(look, site) {
   renderSnap(look, sites, box, items);
 }
 
+// ---------- the parts of each look: every setting goes in a fold-out card that says what it changes ----------
+// [id, icon, title, line, keys]; keys are the look's own setting keys (data-k) or '@Label' for rows without one.
+// A setting no part names (new ones, site-only ones, buttons, notes) stays with the part before it, or gets a
+// card named after its section in the look's own menu.
+const PARTS = {
+  stars: [
+    ['sky', 'star', 'Background stars', 'The twinkling sky behind the page', ['density', 'colorStars', 'shooting', 'glare']],
+    ['galaxy', 'galaxy', 'Galaxy', 'Where your likes collect', ['collectStyle', 'baseStars', 'galaxySize', 'arms', 'twist', 'armWidth',
+      'coreSize', 'looseDust', 'tilt', 'showCount']],
+    ['like', 'spark', 'Like animation', 'The stars that fly in when you like', ['likeEffect', 'dust', 'circles', 'pieceSpeed']],
+    ['colours', 'palette', 'Colours', 'Preset and the glow colours', ['@Preset', '@Outer glow', '@Middle', '@Core']],
+  ],
+  wind: [
+    ['moon', 'moon', 'Moon', 'The moon and its real phase', ['moon', 'moonMode', 'moonPhase', 'moonSize', 'moonGlow']],
+    ['sky', 'cloud', 'Clouds and sky', 'The night sky behind the page', ['clouds', 'cloudSpeed', 'cloudOpacity', 'stars']],
+    ['wind', 'wind', 'Wind', 'Streaks and currents across the sky', ['windAmount', 'windSpeed', 'windDir', 'swirl', 'eddies', 'trail',
+      'leaves', 'gusts', 'currentShape', 'currentTight', 'currentSpin', 'currentAmount']],
+    ['swirl', 'swirl', 'Like swirl', 'Where your likes collect', ['collectStyle', 'inflow', 'windPerLike', 'calmFlow', 'streamLength',
+      'eyeSize', 'swirlSize', 'swirlSpeed', 'flatness', 'flightSpeed', 'tilt', 'showCount']],
+    ['like', 'spark', 'Like animation', 'What happens when you like', ['likeEffect', 'likeReact', 'reactSpeed', 'reactGlow', 'reactTime']],
+    ['colours', 'palette', 'Colours', 'Preset and the main colours', ['@Preset', '@Night sky', '@Wind', '@Moonlight']],
+  ],
+  water: [
+    ['light', 'sun', 'Light and water', 'Rays from the surface and the deep', ['lightX', 'rayCount', 'rayIntensity', 'raySway', 'rayDepth',
+      'rayAngle', 'haze', 'darkness', 'grain', 'sharpness']],
+    ['currents', 'wave', 'Currents', 'Streaks and curls moving through the water', ['currents', 'currentSpeed', 'currentDir', 'swirl',
+      'eddies', 'streakLength', 'curls', 'curlShape', 'curlTight', 'curlSpin', 'curlCount', 'curlSmooth', 'curlFish']],
+    ['fish', 'fish', 'Fish and traces', 'Schools of fish and their trails', ['traceType', 'traceAmount', 'traceSpeed', 'traceSize',
+      'traceTrail', 'vortex', 'vortexX', '@Fish colour']],
+    ['specks', 'dots', 'Floating specks', 'Little bits drifting in the water', ['particles', 'particleSize', 'drift']],
+    ['like', 'spark', 'Like animation', 'Bubbles and fish when you like', ['likeEffect', 'bubbles', 'likeFish', 'likeFishCount',
+      'likeFishSize', 'likeFishSpeed', 'likeFishGlow', 'likeReact', 'reactSpeed', 'reactGlow', 'reactTime']],
+    ['colours', 'palette', 'Colours', 'Preset and the main colours', ['@Preset', '@Water', '@Light rays', '@Highlights']],
+  ],
+};
+const EXTRA = { 'my presets': ['bookmark', 'Save and share looks'], settings: ['gear', 'Reset and more', 'More'] };
+let openParts = new Set();
+try { openParts = new Set(JSON.parse(localStorage.getItem('rice.openParts') || '[]')); } catch (e) { /* ignore */ }
+const keepOpen = () => { try { localStorage.setItem('rice.openParts', JSON.stringify([...openParts])); } catch (e) { /* ignore */ } };
+
+// puts one fold-out card per part into parent; returns item -> the card body it goes in
+function partCards(look, items, parent) {
+  const parts = [];
+  const byId = new Map();
+  const byKey = new Map();
+  for (const [id, ic, title, line, keys] of PARTS[look] || []) {
+    const p = { id, ic, title, line, items: [] };
+    parts.push(p);
+    byId.set(id, p);
+    for (const k of keys) byKey.set(k, p);
+  }
+  let cur = null;
+  let secName = '';
+  for (const it of items) {
+    if (it.type === 'sec') { secName = it.text; cur = null; continue; }
+    let p = it.k && byKey.get(it.k);
+    if (!p) {
+      p = cur;
+      if (!p) {
+        const id = 'sec:' + secName.toLowerCase();
+        p = byId.get(id);
+        if (!p) {
+          const ex = EXTRA[secName.toLowerCase()] || ['gear', ''];
+          p = { id, ic: ex[0], title: ex[2] || secName || 'More', line: ex[1], items: [] };
+          byId.set(id, p);
+          parts.push(p);
+        }
+      }
+    }
+    if (it.k && byKey.get(it.k)) cur = p;
+    p.items.push(it);
+  }
+  const where = new Map();
+  for (const p of parts) {
+    if (!p.items.length) continue;
+    const key = look + ':' + p.id;
+    const open = openParts.has(key);
+    const c = el('section', 'part' + (open ? ' open' : ''));
+    const h = el('button', 'part-h');
+    h.type = 'button';
+    h.setAttribute('aria-expanded', String(open));
+    const chip = el('span', 'chip');
+    chip.appendChild(icon(p.ic));
+    h.appendChild(chip);
+    const t = el('span', 'part-t', p.title);
+    const n = p.items.filter((x) => x.type !== 'note' && x.type !== 'buttons' && x.type !== 'text').length;
+    const sub = [n ? n + (n === 1 ? ' setting' : ' settings') : '', p.line].filter(Boolean).join(' · ');
+    if (sub) t.appendChild(el('small', null, sub));
+    h.appendChild(t);
+    h.appendChild(icon('right', 'chev'));
+    const body = el('div', 'part-b');
+    h.addEventListener('click', () => {
+      const now = !c.classList.contains('open');
+      c.classList.toggle('open', now);
+      h.setAttribute('aria-expanded', String(now));
+      if (now) openParts.add(key); else openParts.delete(key);
+      keepOpen();
+    });
+    c.appendChild(h);
+    c.appendChild(body);
+    parent.appendChild(c);
+    for (const it of p.items) where.set(it, body);
+  }
+  return where;
+}
+
 // a look's settings from the saved copy: each change waits in "cog.pending.<look>.<site>" for settings.js
 function renderSnap(look, sites, box, items) {
   const setKey = async (k, value) => {
@@ -265,8 +381,10 @@ function renderSnap(look, sites, box, items) {
     return !inPresets && (menuMode === 'advanced' || !it.adv) && !UNIVERSAL.includes(it.k);
   });
   const keep = list.filter((it, n) => it.type !== 'sec' || (list[n + 1] && list[n + 1].type !== 'sec'));
-  const body = el('div');
+  const body = el('div', 'parts');
   box.appendChild(body);
+  const where = partCards(look, keep, body);
+  const put = (it, x) => (where.get(it) || body).appendChild(x);
   let timer = null;
   const fmt = (it, v) => {
     const t = it.text || '';
@@ -275,7 +393,7 @@ function renderSnap(look, sites, box, items) {
     return String(+(+v).toFixed(2));
   };
   for (const it of keep) {
-    if (it.type === 'sec') { body.appendChild(el('div', 'title sub', it.text)); continue; }
+    if (it.type === 'sec') continue;
     if (it.type === 'toggle') {
       const r = item({ ic: it.value ? 'check' : null, iconCls: 'check', label: it.label, onClick: () => {
         it.value = !it.value;
@@ -283,7 +401,7 @@ function renderSnap(look, sites, box, items) {
         body.remove();
         renderSnap(look, sites, box, items);
       } });
-      body.appendChild(r);
+      put(it, r);
       continue;
     }
     const row = el('div', 'ctl');
@@ -318,7 +436,7 @@ function renderSnap(look, sites, box, items) {
       });
       row.appendChild(r);
     } else continue;
-    body.appendChild(row);
+    put(it, row);
   }
 }
 
@@ -400,6 +518,10 @@ function renderCog(look, box, items, head) {
   const list = items.filter((it) => (menuMode === 'advanced' || !it.adv) && !UNIVERSAL.includes(it.k));
   // drop sections that ended up empty
   const keep = list.filter((it, n) => it.type !== 'sec' || (list[n + 1] && list[n + 1].type !== 'sec'));
+  const partsBox = el('div', 'parts');
+  box.appendChild(partsBox);
+  const where = partCards(look, keep, partsBox);
+  const put = (it, x) => (where.get(it) || partsBox).appendChild(x);
   const press = (it, j) => browser.tabs.sendMessage(activeTab.id, { type: 'rice-cog-press', i: it.i, j })
     .then((r) => {
       if (!r) return;
@@ -433,9 +555,9 @@ function renderCog(look, box, items, head) {
     .then((r) => { if (rerender && r) renderCog(look, box, r.items, head); return r; })
     .catch(() => null);
   for (const it of keep) {
-    if (it.type === 'sec') { box.appendChild(el('div', 'title sub', it.text)); continue; }
-    if (it.type === 'note') { box.appendChild(el('p', 'note cnote', it.text.replace(/by [\w &]*Presets Sync/, 'by the add-on'))); continue; }
-    if (it.type === 'buttons') { box.appendChild(buttonRow(it)); continue; }
+    if (it.type === 'sec') continue;
+    if (it.type === 'note') { put(it, el('p', 'note cnote', it.text.replace(/by [\w &]*Presets Sync/, 'by the add-on'))); continue; }
+    if (it.type === 'buttons') { put(it, buttonRow(it)); continue; }
     if (it.type === 'text') {
       const row = el('div', 'ctl textrow');
       const t = el('input');
@@ -448,11 +570,11 @@ function renderCog(look, box, items, head) {
       if (it.buttons.length) t.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(it.i, t.value, false).then(() => press(it, 0)); });
       row.appendChild(t);
       if (it.buttons.length) row.appendChild(buttonRow(it, 'btns inline'));
-      box.appendChild(row);
+      put(it, row);
       continue;
     }
     if (it.type === 'toggle') {
-      box.appendChild(item({ ic: it.value ? 'check' : null, iconCls: 'check', label: it.label,
+      put(it, item({ ic: it.value ? 'check' : null, iconCls: 'check', label: it.label,
         onClick: () => send(it.i, !it.value, true) }));
       continue;
     }
@@ -489,7 +611,7 @@ function renderCog(look, box, items, head) {
       });
       row.appendChild(r);
     }
-    box.appendChild(row);
+    put(it, row);
   }
 }
 
