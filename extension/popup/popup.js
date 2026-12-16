@@ -64,9 +64,14 @@ function el(tag, cls, text) {
   return e;
 }
 // one menu row: icon, label (+ small second line), something on the right; onClick makes it a button
+let lastClicked = null;
 function item({ ic, label, sub, end, endIcon, onClick, cls, iconCls }) {
   const r = el(onClick ? 'button' : 'div', 'item' + (cls ? ' ' + cls : '') + (onClick ? '' : ' info'));
-  if (onClick) { r.type = 'button'; r.addEventListener('click', onClick); }
+  if (onClick) {
+    r.type = 'button';
+    r.addEventListener('click', (e) => { lastClicked = label; setTimeout(() => { lastClicked = null; }, 400); onClick(e); });
+  }
+  if (ic === 'check' && label === lastClicked) r.classList.add('pop');   // the tick you just set pops in
   const i = el('span', 'ic');
   if (ic) i.appendChild(icon(ic, iconCls));
   r.appendChild(i);
@@ -99,6 +104,19 @@ async function save(siteChanged) {
   if (siteChanged === true || (siteChanged && siteChanged === siteOfTab())) changedHere = true;
 }
 
+// a page slides in a little from the side it comes from (only when the page changes, not when it redraws)
+let lastPage = null;
+let goingBack = false;
+function nav(key, id) {
+  if (key === lastPage) return;
+  lastPage = key;
+  const e = document.getElementById(id || 'menu');
+  e.classList.remove('in-fwd', 'in-back');
+  void e.offsetWidth;          // restart the animation
+  e.classList.add(goingBack ? 'in-back' : 'in-fwd');
+  goingBack = false;
+}
+
 function show(page) {
   document.getElementById('menu').hidden = page !== 'menu';
   document.getElementById('trackerpage').hidden = page !== 'tracker';
@@ -113,6 +131,7 @@ function looksUsing(look) {
 function mainMenu() {
   const m = document.getElementById('menu');
   m.textContent = '';
+  nav('main');
   m.appendChild(item({
     ic: state.enabled ? 'check' : 'off', iconCls: state.enabled ? 'check' : '', label: state.enabled ? 'Enabled' : 'Disabled',
     sub: state.enabled ? null : 'No looks or tracker on any site',
@@ -157,7 +176,7 @@ function mainMenu() {
 }
 
 function backRow(label, to) {
-  return item({ ic: 'left', label, cls: 'back', onClick: to });
+  return item({ ic: 'left', label, cls: 'back', onClick: () => { goingBack = true; to(); } });
 }
 
 // settings that are the same for every rice and site: they live on the Settings page, not on a look's pages
@@ -182,6 +201,7 @@ function splitRow(main, ic, title, onSide) {
 function riceMenu(look) {
   const m = document.getElementById('menu');
   m.textContent = '';
+  nav('rice:' + look);
   const name = RICE.LOOKS[look].name;
   m.appendChild(splitRow(backRow(name, mainMenu), 'gear', name + ' settings for every site', () => sitePage(look, 'all')));
   m.appendChild(sep());
@@ -217,6 +237,7 @@ function riceMenu(look) {
 async function sitePage(look, site) {
   const m = document.getElementById('menu');
   m.textContent = '';
+  nav('site:' + look + ':' + site);
   const name = RICE.LOOKS[look].name;
   const sites = site === 'all' ? RICE.LOOKS[look].sites : [site];
   const where = site === 'all' ? 'Every site' : RICE.SITES[site].name;
@@ -349,7 +370,9 @@ function partCards(look, items, parent) {
     if (sub) t.appendChild(el('small', null, sub));
     h.appendChild(t);
     h.appendChild(icon('right', 'chev'));
-    const body = el('div', 'part-b');
+    const fold = el('div', 'part-b');
+    const body = el('div', 'part-in');
+    fold.appendChild(body);
     h.addEventListener('click', () => {
       const now = !c.classList.contains('open');
       c.classList.toggle('open', now);
@@ -358,7 +381,7 @@ function partCards(look, items, parent) {
       keepOpen();
     });
     c.appendChild(h);
-    c.appendChild(body);
+    c.appendChild(fold);
     parent.appendChild(c);
     for (const it of p.items) where.set(it, body);
   }
@@ -449,6 +472,7 @@ const MODE_ROWS = [['simple', 'Simple', 'Just the main settings'], ['advanced', 
 async function settingsPage() {
   const m = document.getElementById('menu');
   m.textContent = '';
+  nav('settings');
   m.appendChild(backRow('Settings', mainMenu));
   m.appendChild(sep());
   const o = await browser.storage.local.get('rice.fps');
@@ -581,6 +605,7 @@ function renderCog(look, box, items, head) {
 
 // ---------- tracker: tracker.js draws the numbers; one switch for the panel on every site ----------
 function trackerPage() {
+  nav('tracker', 'trackerpage');
   const head = document.getElementById('trhead');
   head.textContent = '';
   head.appendChild(backRow('Tracker', mainMenu));

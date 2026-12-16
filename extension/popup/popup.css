@@ -104,9 +104,36 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 .part.open .part-h .chev { transform: rotate(90deg); }
 .part.open .part-h { font-weight: 600; }
 .part.open .part-h .part-t small { font-weight: 400; }
-.part-b { display: none; padding: 0 0 6px; }
-.part.open .part-b { display: block; }
+.part-b { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .22s ease; }
+.part.open .part-b { grid-template-rows: 1fr; }
+.part-in { overflow: hidden; min-height: 0; }
+.part-in > :last-child { margin-bottom: 6px; }
+.part-in > * { opacity: 0; transform: translateY(-3px); transition: opacity .2s ease, transform .2s ease; }
+.part.open .part-in > * { opacity: 1; transform: none; }
 
 .item.chosen .tx { font-weight: 600; }
 .foot span { color: #77768a; font-size: 11px; }
 .item.chosen .tx small { font-weight: 400; }
+
+/* ---------- gentle motion ---------- */
+.page.in-fwd { animation: in-fwd .2s cubic-bezier(.2,.8,.3,1); }
+.page.in-back { animation: in-back .2s cubic-bezier(.2,.8,.3,1); }
+@keyframes in-fwd { from { opacity: 0; transform: translateX(14px); } }
+@keyframes in-back { from { opacity: 0; transform: translateX(-14px); } }
+.item, .part-h, .split .side, .btn { transition: background-color .15s ease, color .15s ease; }
+.item .end svg, .part-h .chev { transition: transform .18s ease; }
+.item:hover .end svg { transform: translateX(2px); }
+.part:not(.open) .part-h:hover .chev { transform: translateX(2px); }
+.split .side svg { transition: transform .4s cubic-bezier(.3,.9,.3,1.2); }
+.split .side:hover svg { transform: rotate(60deg); }
+.item.pop .ic svg { animation: tick-in .24s cubic-bezier(.3,1.4,.5,1); }
+@keyframes tick-in { from { transform: scale(.4); opacity: 0; } }
+.bars rect { transform-box: fill-box; transform-origin: bottom; animation: bar-up .45s cubic-bezier(.2,.8,.3,1) both; }
+.bars rect:nth-of-type(n+8) { animation-delay: .06s; }
+.bars rect:last-of-type { animation-delay: .12s; }
+@keyframes bar-up { from { transform: scaleY(0); } }
+.ctl input[type="range"] { transition: filter .15s; }
+.ctl input[type="range"]:hover { filter: brightness(1.12); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

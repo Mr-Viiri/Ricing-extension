@@ -96,5 +96,9 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 - 1.9.0 (user: "take inspiration from the Tampermonkey popup, use it everywhere in the menu"): Settings page and
   look parts are plain menu rows now (no cards/pills/gradients): Settings = ticked rows for Frame rate and
   Simple/Advanced + version in the foot; parts = 16px icon rows with a chevron that fold open; tracker summary flat.
+- 1.10.0 (user: "smooth the interface, some animations, don't go overboard"): `nav(key)` slides a page in from the
+  side it comes from (back rows set `goingBack`; redraws of the same page don't animate); parts fold open with a
+  grid-rows transition (`.part-b` > `.part-in`); the tick you just clicked pops in (`lastClicked` in item()); hover
+  nudges on chevrons/gears; tracker bars grow in. All off under prefers-reduced-motion.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.
