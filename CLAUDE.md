@@ -93,5 +93,8 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   stars / Galaxy / Like animation / Colours). Unlisted keys, buttons and notes follow the part before them or get a
   card named after their menu section (My presets, More). Open cards are remembered in localStorage `rice.openParts`.
   Same for the live menu (renderCog) and the saved copy (renderSnap). New setting? Add its key to PARTS.
+- 1.9.0 (user: "take inspiration from the Tampermonkey popup, use it everywhere in the menu"): Settings page and
+  look parts are plain menu rows now (no cards/pills/gradients): Settings = ticked rows for Frame rate and
+  Simple/Advanced + version in the foot; parts = 16px icon rows with a chevron that fold open; tracker summary flat.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

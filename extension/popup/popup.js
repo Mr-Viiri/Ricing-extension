@@ -340,9 +340,9 @@ function partCards(look, items, parent) {
     const h = el('button', 'part-h');
     h.type = 'button';
     h.setAttribute('aria-expanded', String(open));
-    const chip = el('span', 'chip');
-    chip.appendChild(icon(p.ic));
-    h.appendChild(chip);
+    const ic = el('span', 'ic');
+    ic.appendChild(icon(p.ic));
+    h.appendChild(ic);
     const t = el('span', 'part-t', p.title);
     const n = p.items.filter((x) => x.type !== 'note' && x.type !== 'buttons' && x.type !== 'text').length;
     const sub = [n ? n + (n === 1 ? ' setting' : ' settings') : '', p.line].filter(Boolean).join(' · ');
@@ -441,42 +441,10 @@ function renderSnap(look, sites, box, items) {
 }
 
 // ---------- Settings: the same for every rice and site ----------
-// Small cards with pill choices; the choice glides to the new pill.
-function pills(options, value, onPick) {
-  const w = el('div', 'pills');
-  const glide = el('span', 'glide');
-  w.appendChild(glide);
-  const place = (b) => { glide.style.width = b.offsetWidth + 'px'; glide.style.transform = 'translateX(' + (b.offsetLeft - 3) + 'px)'; };
-  for (const [v, label] of options) {
-    const b = el('button', v === value ? 'on' : '', label);
-    b.type = 'button';
-    b.addEventListener('click', () => {
-      w.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-      place(b);
-      onPick(v);
-    });
-    w.appendChild(b);
-  }
-  requestAnimationFrame(() => {
-    const on = w.querySelector('button.on');
-    if (on) { w.classList.add('still'); place(on); requestAnimationFrame(() => w.classList.remove('still')); }
-  });
-  return w;
-}
-function card(ic, title, hint, control, foot) {
-  const c = el('section', 'card');
-  const h = el('div', 'card-h');
-  const i = el('span', 'chip');
-  i.appendChild(icon(ic));
-  h.appendChild(i);
-  const t = el('div', 'card-t', title);
-  t.appendChild(el('small', null, hint));
-  h.appendChild(t);
-  c.appendChild(h);
-  c.appendChild(control);
-  if (foot) c.appendChild(foot);
-  return c;
-}
+// Plain menu rows like the rest of the menu: a ticked row is the current choice.
+const FPS_ROWS = [['0', 'Auto', 'As smooth as your screen allows'], ['60', '60 fps', null], ['30', '30 fps', 'Default'],
+  ['20', '20 fps', null], ['15', '15 fps', 'Lightest on your computer']];
+const MODE_ROWS = [['simple', 'Simple', 'Just the main settings'], ['advanced', 'Advanced', 'Every slider and colour']];
 
 async function settingsPage() {
   const m = document.getElementById('menu');
@@ -485,30 +453,26 @@ async function settingsPage() {
   m.appendChild(sep());
   const o = await browser.storage.local.get('rice.fps');
   const fps = typeof o['rice.fps'] === 'string' ? o['rice.fps'] : '30';
-  const fpsHint = el('p', 'card-f');
-  const sayFps = (v) => { fpsHint.textContent = v === '0' ? 'As smooth as your screen allows.' : (+v <= 20 ? 'Lightest on your computer.' : v + ' frames a second on every site.'); };
-  sayFps(fps);
-  const wrap = el('div', 'cards');
-  wrap.appendChild(card('bolt', 'Frame rate', 'Every look on every site',
-    pills([['0', 'Auto'], ['60', '60'], ['30', '30'], ['20', '20'], ['15', '15']], fps, (v) => {
-      sayFps(v);
-      browser.storage.local.set({ 'rice.fps': v });
-    }), fpsHint));
-  const modeHint = el('p', 'card-f');
-  const sayMode = (v) => { modeHint.textContent = v === 'advanced' ? 'Every slider and colour, for tinkering.' : 'Just the main settings, nice and short.'; };
-  sayMode(menuMode);
-  wrap.appendChild(card('sliders', 'Look settings', 'What the gears show',
-    pills([['simple', 'Simple'], ['advanced', 'Advanced']], menuMode, (v) => {
-      menuMode = v;
-      sayMode(v);
-      try { localStorage.setItem('rice.menuMode', v); } catch (e) { /* ignore */ }
-      browser.storage.local.set({ 'rice.menuMode': v });
-    }), modeHint));
-  m.appendChild(wrap);
-  m.appendChild(el('p', 'note', 'Each rice keeps its own settings per site: open Space, Wind or Underwater and press the gear next to a site. '
-    + 'The new tabs have their cog on the page.'));
-  const v = el('p', 'ver', 'Ricing ' + browser.runtime.getManifest().version);
-  m.appendChild(v);
+  const choice = (rows, value, pick) => {
+    for (const [v, label, sub] of rows) {
+      const on = v === value;
+      m.appendChild(item({ ic: on ? 'check' : null, iconCls: 'check', label, sub, cls: on ? 'chosen' : '', onClick: () => pick(v) }));
+    }
+  };
+  m.appendChild(el('div', 'title', 'Frame rate · every look'));
+  choice(FPS_ROWS, fps, (v) => browser.storage.local.set({ 'rice.fps': v }).then(settingsPage));
+  m.appendChild(sep());
+  m.appendChild(el('div', 'title', 'Look settings show'));
+  choice(MODE_ROWS, menuMode, (v) => {
+    menuMode = v;
+    try { localStorage.setItem('rice.menuMode', v); } catch (e) { /* ignore */ }
+    browser.storage.local.set({ 'rice.menuMode': v }).then(settingsPage);
+  });
+  m.appendChild(sep());
+  m.appendChild(item({ ic: 'info', label: 'Each look has its own settings per site', sub: 'Space, Wind, Underwater > gear next to a site' }));
+  const f = el('div', 'foot');
+  f.appendChild(el('span', null, 'Ricing ' + browser.runtime.getManifest().version));
+  m.appendChild(f);
   show('menu');
 }
 
