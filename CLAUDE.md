@@ -189,5 +189,14 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   pick): `nav()` now drops in-fwd/in-back on a redraw. (3) "<rice> settings" opens straight on the settings (user: no old
   "Use it on" page): `riceMenu(look, site)` -> `sitePage()` with `siteChips()` (.sc-*) for the site or Every site; the open
   tab's site first. Which sites wear a rice is chosen only with the main-menu chips now; `splitRow` is gone.
+- 1.27.0 (user: "tweak the aurora menu theme a little, add a colour selection in the menu settings" + "good animations for the
+  rice selection, picking a rice made the pill expand and throw the others onto another line"): Aurora colours are vars
+  `--au-p/m/d/b/b2/b3` (rgb triples) in :root; polish = glassy header pill, glowing chosen row, separators fading at the ends,
+  ray streaks. Settings > Menu colour (`MENU_COLORS`, `colorPicker()`, localStorage + storage.local `rice.menuColor`, '' =
+  theme colours): `applyMenuColor(hex)` in theme.js (before paint) sets --acc/--cu/--au-* from one colour, any theme.
+  Rice picker updates in place (no mainMenu redraw): `pick(look, dir)` moves the gliding `.rp-ind` pill, the old card slides
+  out (`out-l|r`) while the new one slides in (`sw-l|r`, chips pop in staggered by --d); chips have a fixed `.rp-ck` slot
+  (plus -> tick) so their width never changes; `hereRows()`/`refreshHere()` redraw only the top rows. Motion per anim level
+  in the "rice picker motion" block at the end of popup.css (3 = icon spin, shine sweep, glowing pill).
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

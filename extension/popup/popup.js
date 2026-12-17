@@ -1,12 +1,13 @@
 // The popup (also the add-on's Options page), built like a small dark menu:
 // Enabled, what runs on this tab, one row per rice (Space >, Wind >, Underwater >, Gem cave >) that opens the sites and new tab
 // using it plus that look's own settings for this tab, and Tracker > (a short summary + panel on/off).
-/* global RICE */
+/* global RICE, applyMenuColor */
 'use strict';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const ICONS = {
   check: 'M3 8.5l3 3 7-7',
+  plus: 'M8 4.5v7M4.5 8h7',
   star: 'M8 1.5l1.7 4.3 4.6.3-3.5 3 1.1 4.5L8 11.2 4.1 13.6l1.1-4.5-3.5-3 4.6-.3z',
   moon: 'M10.5 2.2A6 6 0 1 0 13.8 10 4.8 4.8 0 0 1 10.5 2.2z',
   fish: 'M2 8c2.2-3 6.5-4 9.5-1.2L14 5v6l-2.5-1.8C8.5 12 4.2 11 2 8zM6 7.4v.2',
@@ -92,6 +93,42 @@ function setTheme(t) {
   document.documentElement.classList.toggle('theme-orbit', t === 'orbit');
   try { localStorage.setItem('rice.menuTheme', t); } catch (e) { /* ignore */ }
   browser.storage.local.set({ 'rice.menuTheme': t });
+}
+const MENU_COLORS = [['', 'Theme colours'], ['#48a89a', 'Teal'], ['#ff5aa5', 'Pink'], ['#9b7bff', 'Violet'], ['#5fb4ff', 'Sky'],
+  ['#7fd37a', 'Green'], ['#ffb547', 'Amber'], ['#ff6a5c', 'Coral']];
+function menuColor() { try { return localStorage.getItem('rice.menuColor') || ''; } catch (e) { return ''; } }
+function setMenuColor(hex) {
+  applyMenuColor(hex);
+  try { localStorage.setItem('rice.menuColor', hex); } catch (e) { /* ignore */ }
+  browser.storage.local.set({ 'rice.menuColor': hex });
+}
+function colorPicker(done) {
+  const cur = menuColor().toLowerCase();
+  const g = el('div', 'mc');
+  let known = false;
+  for (const [hex, name] of MENU_COLORS) {
+    const on = hex === cur;
+    if (on) known = true;
+    const b = el('button', 'mc-sw' + (hex ? '' : ' auto') + (on ? ' on' : ''));
+    b.type = 'button';
+    b.title = name;
+    b.setAttribute('aria-label', name);
+    if (hex) b.style.background = hex;
+    b.addEventListener('click', () => { if (!on) { setMenuColor(hex); done(); } });
+    g.appendChild(b);
+  }
+  const cu = el('label', 'mc-custom' + (!known ? ' on' : ''));
+  cu.title = 'Your own colour';
+  const inp = document.createElement('input');
+  inp.type = 'color';
+  inp.value = /^#[0-9a-f]{6}$/.test(cur) ? cur : '#48a89a';
+  inp.addEventListener('input', () => applyMenuColor(inp.value));            // live while dragging
+  inp.addEventListener('change', () => { setMenuColor(inp.value); done(); });
+  cu.appendChild(inp);
+  if (!known) cu.style.background = cur;
+  g.appendChild(cu);
+  g.appendChild(el('span', 'mc-name', known ? MENU_COLORS.find(([h]) => h === cur)[1] : 'Custom'));
+  return g;
 }
 function animLevel() {
   const c = document.documentElement.classList;
@@ -222,76 +259,128 @@ const RICE_SCENE = {
       + 'radial-gradient(1.5px 1.5px at 35% 88%, #ff4d9a, transparent), radial-gradient(1.5px 1.5px at 12% 84%, #6b72e8, transparent), '
       + 'repeating-linear-gradient(45deg, #3a3a42 0 2px, #26262c 2px 4px)' },
 };
+// 1.27.0 (user: "good animations for the rice selection", chips used to widen when picked and push others onto a new
+// line): the picker updates itself in place. A pill glides under the tabs, the scene slides in from the side of the
+// tab you picked, and every chip keeps a fixed icon slot (a plus turns into a tick), so picking never changes its width.
 function ricePicker() {
   const here = siteOfTab();
   let cur = null;
   try { cur = localStorage.getItem('rice.riceTab'); } catch (e) { /* ignore */ }
   if (here && state.sites[here].look !== 'off' && !ricePicker.picked) cur = state.sites[here].look;
   if (!RICE_SCENE[cur]) cur = 'stars';
-  const sc = RICE_SCENE[cur];
+  const looks = Object.keys(RICE_SCENE);
   const g = el('div', 'rp');
-  g.style.setProperty('--ra', sc.acc);
   const tabs = el('div', 'rp-tabs');
-  for (const look of Object.keys(RICE_SCENE)) {
-    const t = el('button', 'rp-tab' + (look === cur ? ' on' : ''));
+  tabs.style.setProperty('--n', looks.length);
+  const ind = el('div', 'rp-ind');
+  tabs.appendChild(ind);
+  const tabEls = {};
+  for (const look of looks) {
+    const t = el('button', 'rp-tab');
     t.type = 'button';
     t.style.setProperty('--ra', RICE_SCENE[look].acc);
     t.appendChild(icon(RICE_ICON[look]));
     t.appendChild(el('span', null, RICE.LOOKS[look].name));
     t.addEventListener('click', () => {
       if (look === cur) return;
+      const dir = looks.indexOf(look) > looks.indexOf(cur) ? 'r' : 'l';
       ricePicker.picked = true;
       try { localStorage.setItem('rice.riceTab', look); } catch (e) { /* ignore */ }
-      lastPage = 'main';
-      mainMenu();
+      pick(look, dir);
     });
+    tabEls[look] = t;
     tabs.appendChild(t);
   }
   g.appendChild(tabs);
-  const card = el('div', 'rp-card');
-  card.style.background = sc.bg;
-  card.appendChild(el('div', 'rp-line', sc.line));
-  const chips = el('div', 'rp-chips');
-  const chip = (label, on, click) => {
-    const c = el('button', 'rp-chip' + (on ? ' on' : ''));
-    c.type = 'button';
-    if (on) c.appendChild(icon('check'));
-    c.appendChild(el('span', null, label));
-    c.addEventListener('click', click);
-    chips.appendChild(c);
-  };
-  for (const [id, site] of Object.entries(RICE.SITES)) {
-    const on = state.sites[id].look === cur;
-    chip(site.name, on, () => { state.sites[id].look = on ? 'off' : cur; save(id); lastPage = 'main'; mainMenu(); });
+  let card = null;
+
+  function pick(look, dir) {
+    cur = look;
+    const sc = RICE_SCENE[look];
+    g.style.setProperty('--ra', sc.acc);
+    ind.style.setProperty('--i', looks.indexOf(look));
+    ind.style.setProperty('--ra', sc.acc);
+    for (const [k, t] of Object.entries(tabEls)) {
+      t.classList.toggle('on', k === look);
+      t.classList.remove('bump');
+      if (k === look && dir) { void t.offsetWidth; t.classList.add('bump'); }
+    }
+    const c = buildCard(look);
+    if (dir) c.classList.add('sw-' + dir);
+    if (card) {
+      const old = card;
+      if (dir) {                                                   // the old scene slides out under the new one
+        old.classList.add('out-' + dir);
+        old.style.top = old.offsetTop + 'px';
+        setTimeout(() => old.remove(), 320);
+      } else old.remove();
+    }
+    g.appendChild(c);
+    card = c;
   }
-  const tab = RICE_TAB[cur];
-  if (tab && RICE.NEWTABS[tab]) {                                 // Gem cave has no new tab
-    chip('New tab', state.newtab === tab, () => {
-      state.newtab = tab;
-      try { localStorage.setItem('rice.newtab', tab); } catch (e) { /* ignore */ }
-      save();
-      lastPage = 'main';
-      mainMenu();
-    });
+
+  function buildCard(look) {
+    const sc = RICE_SCENE[look];
+    const cd = el('div', 'rp-card');
+    cd.style.background = sc.bg;
+    cd.appendChild(el('div', 'rp-line', sc.line));
+    const chips = el('div', 'rp-chips');
+    let n = 0;
+    const chip = (label, on, click) => {
+      const c = el('button', 'rp-chip' + (on ? ' on' : ''));
+      c.type = 'button';
+      c.style.setProperty('--d', (n++ * 0.035).toFixed(3) + 's');
+      const ck = el('span', 'rp-ck');
+      ck.appendChild(icon('plus'));
+      ck.appendChild(icon('check'));
+      c.appendChild(ck);
+      c.appendChild(el('span', null, label));
+      c.addEventListener('click', () => {
+        c.classList.remove('pop');
+        void c.offsetWidth;
+        c.classList.add('pop');
+        click(c);
+      });
+      chips.appendChild(c);
+      return c;
+    };
+    for (const [id, site] of Object.entries(RICE.SITES)) {
+      chip(site.name, state.sites[id].look === look, async (c) => {
+        const on = state.sites[id].look === look;
+        state.sites[id].look = on ? 'off' : look;
+        c.classList.toggle('on', !on);
+        await save(id);
+        if (id === here) refreshHere();                             // the "<rice> on <site>" line and reload row
+      });
+    }
+    const tab = RICE_TAB[look];
+    if (tab && RICE.NEWTABS[tab]) {                                 // Gem cave and Night city have no new tab
+      chip('New tab', state.newtab === tab, (c) => {
+        state.newtab = tab;
+        c.classList.add('on');
+        try { localStorage.setItem('rice.newtab', tab); } catch (e) { /* ignore */ }
+        save();
+      });
+    }
+    cd.appendChild(chips);
+    const more = el('button', 'rp-more');
+    more.type = 'button';
+    more.appendChild(icon('gear'));
+    more.appendChild(el('span', null, RICE.LOOKS[look].name + ' settings'));
+    more.appendChild(icon('right'));
+    more.addEventListener('click', () => riceMenu(look));
+    cd.appendChild(more);
+    return cd;
   }
-  card.appendChild(chips);
-  const more = el('button', 'rp-more');
-  more.type = 'button';
-  more.appendChild(icon('gear'));
-  more.appendChild(el('span', null, RICE.LOOKS[cur].name + ' settings'));
-  more.appendChild(icon('right'));
-  more.addEventListener('click', () => riceMenu(cur));
-  card.appendChild(more);
-  g.appendChild(card);
+
+  pick(cur, null);
   return g;
 }
 
-// ---------- main menu ----------
-function mainMenu() {
-  const m = document.getElementById('menu');
-  m.textContent = '';
-  nav('main');
-  m.appendChild(item({
+// the main menu's top rows (Enabled, "<rice> on <site>", Reload), redrawn without touching the rice picker
+function hereRows() {
+  const box = el('div', 'here-rows');
+  box.appendChild(item({
     ic: state.enabled ? 'check' : 'off', iconCls: state.enabled ? 'check' : '', label: state.enabled ? 'Enabled' : 'Disabled',
     sub: state.enabled ? null : 'No looks or tracker on any site',
     onClick: () => { state.enabled = !state.enabled; save(true); mainMenu(); },
@@ -299,17 +388,35 @@ function mainMenu() {
   const here = siteOfTab();
   if (here) {
     const look = state.sites[here].look;
-    m.appendChild(item({ ic: 'info', label: !state.enabled ? 'Nothing is running here'
+    box.appendChild(item({ ic: 'info', label: !state.enabled ? 'Nothing is running here'
       : (look === 'off' ? 'No look on ' + RICE.SITES[here].name : RICE.LOOKS[look].name + ' on ' + RICE.SITES[here].name) }));
   } else {
-    m.appendChild(item({ ic: 'info', label: 'Not a rice site', sub: 'YouTube, YouTube Music, X, Instagram, Pinterest and the new tab' }));
+    box.appendChild(item({ ic: 'info', label: 'Not a rice site', sub: 'YouTube, YouTube Music, X, Instagram, Pinterest and the new tab' }));
   }
   if (changedHere) {
-    m.appendChild(item({ ic: 'reload', label: 'Reload this tab to see it', cls: 'reload', onClick: async () => {
+    box.appendChild(item({ ic: 'reload', label: 'Reload this tab to see it', cls: 'reload', onClick: async () => {
       if (activeTab) await browser.tabs.reload(activeTab.id);
       window.close();
     } }));
   }
+  return box;
+}
+function refreshHere() {
+  const old = document.querySelector('#menu > .here-rows');
+  if (!old) return;
+  const hadReload = !!old.querySelector('.reload');
+  const box = hereRows();
+  const r = box.querySelector('.reload');
+  if (r && !hadReload) r.classList.add('row-new');
+  old.replaceWith(box);
+}
+
+// ---------- main menu ----------
+function mainMenu() {
+  const m = document.getElementById('menu');
+  m.textContent = '';
+  nav('main');
+  m.appendChild(hereRows());
   m.appendChild(sep());
   m.appendChild(ricePicker());
   m.appendChild(sep());
@@ -695,12 +802,14 @@ async function settingsPage() {
     }
   };
   m.appendChild(el('div', 'title', 'Menu theme'));
-  m.appendChild(themePicker(() => { lastPage = null; settingsPage(); }));
+  m.appendChild(themePicker(() => settingsPage()));
+  m.appendChild(el('div', 'title', 'Menu colour'));
+  m.appendChild(colorPicker(() => settingsPage()));
   m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Menu animations'));
   choice([['1', '1 · Calm', 'Soft fades and slides only'], ['2', '2 · Lively', 'Rows glide in, glows and gentle motion'],
     ['3', '3 · Wild', 'Swaying lights, shooting stars, flowing lines']],
-    animLevel(), (v) => { setAnim(v); lastPage = null; settingsPage(); });
+    animLevel(), (v) => { setAnim(v); settingsPage(); });
   m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Frame rate · every look'));
   choice(FPS_ROWS, fps, (v) => browser.storage.local.set({ 'rice.fps': v }).then(settingsPage));
@@ -712,7 +821,7 @@ async function settingsPage() {
     browser.storage.local.set({ 'rice.menuMode': v }).then(settingsPage);
   });
   m.appendChild(sep());
-  m.appendChild(item({ ic: 'info', label: 'Each look has its own settings per site', sub: 'Space, Wind, Underwater, Gem cave > gear next to a site' }));
+  m.appendChild(item({ ic: 'info', label: 'Each look has its own settings per site', sub: 'Open a rice from the main menu > its settings' }));
   const f = el('div', 'foot');
   f.appendChild(el('span', null, 'Ricing ' + browser.runtime.getManifest().version));
   if (cosmic()) { const mp = moonPhases(); mp.classList.add('foot-phases'); f.appendChild(mp); }
@@ -847,7 +956,11 @@ function trackerPage() {
   try { [activeTab] = await browser.tabs.query({ active: true, currentWindow: true }); } catch (e) { /* ignore */ }
   state = await RICE.load();
   try {
-    const o = await browser.storage.local.get(['rice.menuMode', 'rice.menuTheme', 'rice.menuAnim']);
+    const o = await browser.storage.local.get(['rice.menuMode', 'rice.menuTheme', 'rice.menuAnim', 'rice.menuColor']);
+    if (typeof o['rice.menuColor'] === 'string' && o['rice.menuColor'] !== menuColor()) {
+      applyMenuColor(o['rice.menuColor']);
+      try { localStorage.setItem('rice.menuColor', o['rice.menuColor']); } catch (e) { /* ignore */ }
+    }
     if (o['rice.menuMode'] === 'advanced') menuMode = 'advanced';
     if (o['rice.menuTheme'] && o['rice.menuTheme'] !== theme()) setTheme(o['rice.menuTheme']);
     if (/^[123]$/.test(o['rice.menuAnim'] || '') && o['rice.menuAnim'] !== animLevel()) setAnim(o['rice.menuAnim']);

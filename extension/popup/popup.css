@@ -1,5 +1,6 @@
 /* A compact dark menu: icon + label rows, ">" for sub-menus, thin dividers. */
-:root { color-scheme: dark; --bg: #2b2a33; --hover: #3b3a45; --line: #45444f; --ink: #fbfbfe; --dim: #9e9daa; --acc: #ff5aa5; --a: #b48cff; --c: #ffd27a; }
+:root { --au-p: 203,239,235; --au-m: 72,168,154; --au-d: 0,82,77; --au-b: 5,57,49; --au-b2: 2,26,23; --au-b3: 2,29,26;
+  color-scheme: dark; --bg: #2b2a33; --hover: #3b3a45; --line: #45444f; --ink: #fbfbfe; --dim: #9e9daa; --acc: #ff5aa5; --a: #b48cff; --c: #ffd27a; }
 * { box-sizing: border-box; }
 body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .page { padding: 4px 0; }
@@ -145,8 +146,8 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
    ====================================================================== */
 .phases { display: none; }
 .theme-cosmic {
-  --bg: #000000; --hover: rgba(72,168,154,.12); --line: rgba(72,168,154,.45); --ink: #CBEFEB; --dim: #7fa8a2;
-  --acc: #48A89A; --a: #CBEFEB; --c: #48A89A; --cu: #48A89A;
+  --bg: #000000; --hover: rgba(var(--au-m),.12); --line: rgba(var(--au-m),.45); --ink: rgb(var(--au-p)); --dim: rgba(var(--au-p),.6);
+  --acc: rgb(var(--au-m)); --a: rgb(var(--au-p)); --c: rgb(var(--au-m)); --cu: rgb(var(--au-m));
 }
 .theme-cosmic body {
   min-height: 100vh;
@@ -157,8 +158,8 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
     radial-gradient(1px 1px at 33% 61%, rgba(255,255,255,.3), transparent 60%),
     radial-gradient(1px 1px at 57% 83%, rgba(255,255,255,.35), transparent 60%),
     radial-gradient(1.5px 1.5px at 6% 92%, rgba(255,255,255,.5), transparent 60%),
-    radial-gradient(90% 40% at 70% -6%, rgba(72,168,154,.32), rgba(0,82,77,.18) 45%, transparent 75%),
-    linear-gradient(180deg, #053931 0%, #021a17 38%, #000000 100%);
+    radial-gradient(90% 40% at 70% -6%, rgba(var(--au-m),.32), rgba(var(--au-d),.18) 45%, transparent 75%),
+    linear-gradient(180deg, rgb(var(--au-b)) 0%, rgb(var(--au-b2)) 38%, #000000 100%);
   background-attachment: fixed;
 }
 /* rows become soft pills; hover and the picked row get a dashed teal outline */
@@ -168,18 +169,18 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 .theme-cosmic .split > .item { width: auto; margin-right: 0; }
 .theme-cosmic .item:hover, .theme-cosmic .item:focus-visible, .theme-cosmic .part-h:hover { background: var(--hover); border-color: var(--line); }
 .theme-cosmic .item.info:hover { border-color: transparent; }
-.theme-cosmic .item.chosen { border-color: var(--line); background: rgba(72,168,154,.08); }
-.theme-cosmic .check { color: #CBEFEB !important; filter: drop-shadow(0 0 4px rgba(72,168,154,.9)); }
+.theme-cosmic .item.chosen { border-color: var(--line); background: rgba(var(--au-m),.08); }
+.theme-cosmic .check { color: rgb(var(--au-p)) !important; filter: drop-shadow(0 0 4px rgba(var(--au-m),.9)); }
 /* the header: a pale pill outline with a dashed teal line under it */
 .theme-cosmic .item.back {
-  margin: 6px 8px 4px; border: 1.5px solid rgba(203,239,235,.85); border-radius: 999px; position: relative;
+  margin: 6px 8px 4px; border: 1.5px solid rgba(var(--au-p),.85); border-radius: 999px; position: relative;
 }
 .theme-cosmic .item.back::after {
   content: ""; position: absolute; left: 22px; right: 22px; bottom: 4px; border-bottom: 1px dashed var(--cu); opacity: .7;
 }
 .theme-cosmic .item.back::before {
-  content: "\2726"; position: absolute; right: -2px; top: -9px; font-size: 13px; color: #CBEFEB;
-  text-shadow: 0 0 6px rgba(72,168,154,.9);
+  content: "\2726"; position: absolute; right: -2px; top: -9px; font-size: 13px; color: rgb(var(--au-p));
+  text-shadow: 0 0 6px rgba(var(--au-m),.9);
 }
 .theme-cosmic .split .item.back { margin-right: 0; }
 .theme-cosmic .back .tx { font-family: Georgia, "Times New Roman", serif; font-weight: 400; letter-spacing: .5px; font-size: 14px; }
@@ -188,28 +189,39 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
   color: var(--cu); font-family: Georgia, "Times New Roman", serif; text-transform: none; letter-spacing: .6px;
   font-size: 13px; padding-left: 16px;
 }
-.theme-cosmic .title::before { content: "\2727  "; color: #CBEFEB; font-size: 10px; }
+.theme-cosmic .title::before { content: "\2727  "; color: rgb(var(--au-p)); font-size: 10px; }
 .theme-cosmic .split .side { border-radius: 999px; margin: 2px 8px 2px 2px; width: 34px; }
-.theme-cosmic .split .side:hover { background: var(--hover); color: #CBEFEB; }
+.theme-cosmic .split .side:hover { background: var(--hover); color: rgb(var(--au-p)); }
 .theme-cosmic .part { border-bottom: 0; }
 .theme-cosmic .part.open .part-h { border-color: var(--line); }
 .theme-cosmic .part-in { margin: 2px 14px 6px; border-left: 1px dashed var(--line); }
 .theme-cosmic .ctl input[type="range"] { accent-color: var(--cu); }
 .theme-cosmic .ctl select, .theme-cosmic .btn, .theme-cosmic .textrow input[type="text"] {
-  background: #021d1a; border: 1px dashed var(--line); border-radius: 999px;
+  background: rgb(var(--au-b3)); border: 1px dashed var(--line); border-radius: 999px;
 }
 .theme-cosmic .ctl select { padding: 2px 8px; }
 .theme-cosmic .reload .tx { color: var(--cu); }
 /* tracker: dashed teal frame, teal bars */
 .theme-cosmic .sum { margin: 4px 10px 8px; border: 1px dashed var(--line); border-radius: 16px; }
-.theme-cosmic #barg stop:first-child { stop-color: #00524D; }
-.theme-cosmic #barg stop:last-child { stop-color: #48A89A; }
-.theme-cosmic .bars rect.today { fill: #CBEFEB; }
+.theme-cosmic #barg stop:first-child { stop-color: rgb(var(--au-d)); }
+.theme-cosmic #barg stop:last-child { stop-color: rgb(var(--au-m)); }
+.theme-cosmic .bars rect.today { fill: rgb(var(--au-p)); }
 .theme-cosmic .stat b { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+/* 1.27.0 polish: glassy header pill, the picked row glows from the left, separators fade out at the ends,
+   thin aurora rays falling through the glow, a soft edge on the menu */
+.theme-cosmic .item.back { background: linear-gradient(90deg, rgba(var(--au-m),.16), rgba(var(--au-p),.04)); backdrop-filter: blur(4px);
+  box-shadow: 0 0 18px rgba(var(--au-m),.18), inset 0 1px 0 rgba(var(--au-p),.18); }
+.theme-cosmic .item.chosen { background: linear-gradient(90deg, rgba(var(--au-m),.22), rgba(var(--au-m),.04) 70%); box-shadow: 0 0 12px rgba(var(--au-m),.12); }
+.theme-cosmic .sep { -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+.theme-cosmic .item:hover .ic, .theme-cosmic .part-h:hover .ic { color: rgb(var(--au-p)); }
+.theme-cosmic .title { text-shadow: 0 0 10px rgba(var(--au-m),.45); }
+.theme-cosmic .rp-card, .theme-cosmic .sum { box-shadow: 0 0 22px rgba(var(--au-m),.12), inset 0 0 0 1px rgba(var(--au-p),.08); }
+.theme-cosmic html, .theme-cosmic { scrollbar-color: rgba(var(--au-m),.5) transparent; }
 /* moon phases at the bottom */
 .theme-cosmic .phases { display: block; width: 92px; height: 10px; margin-left: auto; }
-.theme-cosmic .ph-dark { fill: none; stroke: rgba(203,239,235,.45); stroke-width: .8; }
-.theme-cosmic .ph-lit { fill: #CBEFEB; }
+.theme-cosmic .ph-dark { fill: none; stroke: rgba(var(--au-p),.45); stroke-width: .8; }
+.theme-cosmic .ph-lit { fill: rgb(var(--au-p)); }
 .theme-cosmic .foot { padding: 8px 16px 10px; }
 
 /* ======================================================================
@@ -311,9 +323,23 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 .tp-pal span { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
 .tp-radio { width: 14px; height: 14px; flex: none; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--dim); transition: border-width .2s; }
 .tp-radio.on { border: 4px solid var(--acc); }
-.theme-cosmic .tp-pick.on { border-style: dashed; box-shadow: 0 0 14px rgba(72,168,154,.25); }
+.theme-cosmic .tp-pick.on { border-style: dashed; box-shadow: 0 0 14px rgba(var(--au-m),.25); }
 .theme-orbit .tp-pick { border-radius: 0; }
 .theme-orbit .tp-pick.on { border-color: transparent; border-left: 2px solid var(--acc); }
+
+/* ---------- Menu colour (Settings, 1.27.0) ---------- */
+.mc { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 4px 12px 8px; }
+.mc-sw { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); transition: transform .15s, border-color .15s; }
+.mc-sw:hover { transform: scale(1.12); }
+.mc-sw.on { border-color: var(--ink); }
+.mc-sw.auto { background: conic-gradient(#ff5aa5, #48a89a, #8597a5, #ff5aa5); }
+.mc-custom { position: relative; width: 22px; height: 22px; border-radius: 50%; overflow: hidden; border: 2px solid transparent;
+  background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); cursor: pointer; }
+.mc-custom.on { border-color: var(--ink); }
+.mc-custom input { position: absolute; inset: -6px; width: 34px; height: 34px; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.mc-name { margin-left: auto; color: var(--dim); font-size: 11px; }
+.theme-orbit .mc-sw, .theme-orbit .mc-custom { border-radius: 0; }
 
 /* ---------- Site chips on a rice's settings page (1.26.0) ---------- */
 .sc { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 10px 8px; }
@@ -327,20 +353,32 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 
 /* ---------- Rice picker (main menu): tabs, the rice's scene, site chips ---------- */
 .rp { padding: 6px 10px 8px; }
-.rp-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 3px; border-radius: 12px; background: var(--hover); }
-.rp-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; padding: 6px 0 5px;
-  border: 0; border-radius: 9px; background: none; color: var(--dim); font: inherit; font-size: 10px; letter-spacing: -.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: background .2s, color .2s; }
-.rp-tab svg { width: 13px; height: 13px; }
+.rp { position: relative; }
+.rp-tabs { position: relative; display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); gap: 3px; padding: 3px; border-radius: 12px; background: var(--hover); }
+/* the pill under the picked tab glides from tab to tab */
+.rp-ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px - (var(--n) - 1) * 3px) / var(--n));
+  border-radius: 9px; background: var(--bg); box-shadow: 0 1px 4px rgba(0,0,0,.3), inset 0 -2px 0 color-mix(in srgb, var(--ra) 70%, transparent);
+  transform: translateX(calc(var(--i, 0) * (100% + 3px))); transition: transform .32s cubic-bezier(.3,1.25,.5,1), box-shadow .3s; pointer-events: none; }
+.rp-tab { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; padding: 6px 0 5px;
+  border: 0; border-radius: 9px; background: none; color: var(--dim); font: inherit; font-size: 10px; letter-spacing: -.1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: color .25s; }
+.rp-tab svg { width: 13px; height: 13px; transition: transform .2s; }
 .rp-tab:hover { color: var(--ink); }
-.rp-tab.on { background: var(--bg); color: var(--ra); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
-.rp-card { margin-top: 8px; padding: 12px; border-radius: 13px; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); animation: rp-in .35s ease-out; }
-@keyframes rp-in { from { opacity: .3; } }
-.rp-line { margin-bottom: 9px; font-size: 12px; opacity: .85; }
+.rp-tab:hover svg { transform: translateY(-1px); }
+.rp-tab.on { color: var(--ra); }
+.rp-card { position: relative; margin-top: 8px; padding: 12px; border-radius: 13px; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); overflow: hidden; }
+.rp-card[class*="out-"] { position: absolute; left: 10px; right: 10px; margin-top: 0; z-index: 0; pointer-events: none; }
+.rp-line { margin-bottom: 9px; padding-right: 22px; font-size: 12px; opacity: .85; }
 .rp-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.rp-chip { display: flex; align-items: center; gap: 3px; padding: 3px 9px; border: 1px solid rgba(255,255,255,.25); border-radius: 13px;
-  background: rgba(0,0,0,.25); color: rgba(255,255,255,.75); font: inherit; font-size: 11.5px; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+.rp-chip { display: flex; align-items: center; gap: 4px; padding: 3px 9px 3px 7px; border: 1px solid rgba(255,255,255,.25); border-radius: 13px;
+  background: rgba(0,0,0,.25); color: rgba(255,255,255,.75); font: inherit; font-size: 11.5px; cursor: pointer; transition: background .2s, border-color .2s, color .2s, box-shadow .25s; }
 .rp-chip:hover { border-color: rgba(255,255,255,.5); color: #fff; }
-.rp-chip svg { width: 11px; height: 11px; stroke-width: 2.2; }
+/* fixed icon slot: a plus when off, a tick when on, so a chip never changes width */
+.rp-ck { position: relative; flex: none; width: 11px; height: 11px; }
+.rp-ck svg { position: absolute; inset: 0; width: 11px; height: 11px; stroke-width: 2.2; transition: opacity .2s, transform .25s cubic-bezier(.3,1.4,.5,1); }
+.rp-ck svg:first-child { opacity: .55; }
+.rp-ck svg:last-child { opacity: 0; transform: scale(.4) rotate(-30deg); }
+.rp-chip.on .rp-ck svg:first-child { opacity: 0; transform: scale(.4) rotate(90deg); }
+.rp-chip.on .rp-ck svg:last-child { opacity: 1; transform: none; }
 .rp-chip.on { border-color: var(--ra); background: color-mix(in srgb, var(--ra) 30%, rgba(0,0,0,.3)); color: #fff; }
 .rp-more { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 11px; padding: 0; border: 0; background: none;
   color: #fff; opacity: .85; font: inherit; font-size: 12px; cursor: pointer; }
@@ -348,13 +386,13 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 .rp-more svg:last-child { margin-left: auto; opacity: .7; transition: transform .2s; }
 .rp-more:hover { opacity: 1; }
 .rp-more:hover svg:last-child { transform: translateX(2px); }
-.theme-cosmic .rp-tabs { background: rgba(72,168,154,.1); outline: 1px dashed rgba(72,168,154,.4); }
-.theme-cosmic .rp-tab.on { background: #000; }
+.theme-cosmic .rp-tabs { background: rgba(var(--au-m),.1); outline: 1px dashed rgba(var(--au-m),.4); }
+.theme-cosmic .rp-ind { background: #000; box-shadow: 0 0 10px rgba(var(--au-m),.35), inset 0 0 0 1px rgba(var(--au-m),.45); }
 .theme-cosmic .rp-chip { border-style: dashed; }
-.theme-orbit .rp-tabs, .theme-orbit .rp-tab, .theme-orbit .rp-card, .theme-orbit .rp-chip { border-radius: 0; }
+.theme-orbit .rp-tabs, .theme-orbit .rp-tab, .theme-orbit .rp-ind, .theme-orbit .rp-card, .theme-orbit .rp-chip { border-radius: 0; }
 .theme-orbit .rp-tab { font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: .3px; font-size: 9px; }
-.theme-orbit .rp-tab.on { box-shadow: inset 0 -2px 0 var(--acc); }
-@media (prefers-reduced-motion: reduce) { .rp-card { animation: none; } }
+.theme-orbit .rp-ind { background: rgba(0,0,0,.18); box-shadow: inset 0 -2px 0 var(--acc); }
+
 
 /* ---------- Menu animations 1 / 2 / 3 (Settings): html.anim-1 subtle, anim-2 lively, anim-3 everything ----------
    Level 1 is the gentle motion above. Level 2 adds rows floating in, light sweeps and glows. Level 3 adds the big
@@ -391,9 +429,10 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 .theme-cosmic body::before {
   content: ""; position: fixed; inset: -30% -40% 35% -40%; z-index: 0; pointer-events: none; filter: blur(18px);
   background:
-    radial-gradient(38% 60% at 25% 40%, rgba(72,168,154,.45), transparent 70%),
-    radial-gradient(30% 70% at 60% 30%, rgba(203,239,235,.16), transparent 70%),
-    radial-gradient(45% 55% at 85% 45%, rgba(0,82,77,.8), transparent 70%);
+    radial-gradient(38% 60% at 25% 40%, rgba(var(--au-m),.45), transparent 70%),
+    radial-gradient(30% 70% at 60% 30%, rgba(var(--au-p),.16), transparent 70%),
+    radial-gradient(45% 55% at 85% 45%, rgba(var(--au-d),.8), transparent 70%),
+    repeating-linear-gradient(96deg, transparent 0 7px, rgba(var(--au-p),.05) 7px 9px, transparent 9px 19px);
   transform-origin: 50% 0;
 }
 .anim-2.theme-cosmic body::before { animation: aurora-breathe 8s ease-in-out infinite; }
@@ -407,8 +446,8 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 /* level 3: a shooting star now and then */
 .anim-3.theme-cosmic body::after {
   content: ""; position: fixed; z-index: 0; pointer-events: none; top: 8%; left: -30%; width: 90px; height: 1.5px;
-  background: linear-gradient(90deg, transparent, rgba(203,239,235,.9)); border-radius: 2px;
-  transform: rotate(18deg); opacity: 0; animation: shoot 9s ease-in 2s infinite; box-shadow: 0 0 6px rgba(203,239,235,.8);
+  background: linear-gradient(90deg, transparent, rgba(var(--au-p),.9)); border-radius: 2px;
+  transform: rotate(18deg); opacity: 0; animation: shoot 9s ease-in 2s infinite; box-shadow: 0 0 6px rgba(var(--au-p),.8);
 }
 @keyframes shoot {
   0% { left: -30%; top: 6%; opacity: 0; }
@@ -421,25 +460,25 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 :is(.anim-2, .anim-3).theme-cosmic :is(.item, .part-h):not(.back) { overflow: hidden; }
 :is(.anim-2, .anim-3).theme-cosmic :is(.item, .part-h):not(.back)::after {
   content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; pointer-events: none;
-  background: linear-gradient(100deg, transparent, rgba(203,239,235,.16), transparent); transform: skewX(-20deg); opacity: 0;
+  background: linear-gradient(100deg, transparent, rgba(var(--au-p),.16), transparent); transform: skewX(-20deg); opacity: 0;
 }
 :is(.anim-2, .anim-3).theme-cosmic :is(.item, .part-h):not(.back):hover::after { animation: sweep .8s ease; }
 @keyframes sweep { from { left: -60%; opacity: 1; } to { left: 120%; opacity: 1; } }
 :is(.anim-2, .anim-3).theme-cosmic :is(.item:hover, .part-h:hover, .item.chosen) {
-  box-shadow: 0 0 14px rgba(72,168,154,.28), inset 0 0 12px rgba(72,168,154,.12);
+  box-shadow: 0 0 14px rgba(var(--au-m),.28), inset 0 0 12px rgba(var(--au-m),.12);
 }
-:is(.anim-2, .anim-3).theme-cosmic .item:hover .ic svg { filter: drop-shadow(0 0 4px rgba(72,168,154,.9)); }
+:is(.anim-2, .anim-3).theme-cosmic .item:hover .ic svg { filter: drop-shadow(0 0 4px rgba(var(--au-m),.9)); }
 /* sparkle ticks: pulse at level 2, spin and pulse at level 3 */
 .anim-2.theme-cosmic .item .ic svg.check { animation: spark-pulse 2.4s ease-in-out infinite; }
 .anim-3.theme-cosmic .item .ic svg.check { animation: spark-spin 6s linear infinite, spark-pulse 2.4s ease-in-out infinite; }
 @keyframes spark-spin { to { transform: rotate(360deg); } }
-@keyframes spark-pulse { 50% { filter: drop-shadow(0 0 8px rgba(203,239,235,1)); } }
+@keyframes spark-pulse { 50% { filter: drop-shadow(0 0 8px rgba(var(--au-p),1)); } }
 :is(.anim-2, .anim-3).theme-cosmic .item.pop .ic svg.check { animation: tick-in .35s cubic-bezier(.3,1.6,.5,1), spark-pulse 2.4s ease-in-out .35s infinite; }
 /* level 2+: dashed separators shimmer; level 3: header sparkle twinkles, its dashes flow, titles and moons glow */
 :is(.anim-2, .anim-3).theme-cosmic .sep { position: relative; }
 :is(.anim-2, .anim-3).theme-cosmic .sep::after {
   content: ""; position: absolute; top: -1px; left: 0; width: 30%; height: 1px;
-  background: linear-gradient(90deg, transparent, #CBEFEB, transparent); animation: sep-run 5s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, rgb(var(--au-p)), transparent); animation: sep-run 5s ease-in-out infinite;
 }
 @keyframes sep-run { 0% { left: -30%; } 60%, 100% { left: 100%; } }
 .anim-3.theme-cosmic .item.back::before { animation: star-twinkle 2.8s ease-in-out infinite; }
@@ -450,7 +489,7 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 }
 @keyframes dash-flow { to { background-position: 18px 0; } }
 .anim-3.theme-cosmic .title { animation: title-glow 4s ease-in-out infinite; }
-@keyframes title-glow { 50% { text-shadow: 0 0 8px rgba(72,168,154,.8); } }
+@keyframes title-glow { 50% { text-shadow: 0 0 8px rgba(var(--au-m),.8); } }
 .anim-3.theme-cosmic .phases .ph-lit { animation: moon-glow 3.6s ease-in-out infinite; }
 .anim-3.theme-cosmic .phases .ph-lit:nth-of-type(2) { animation-delay: .2s; }
 .anim-3.theme-cosmic .phases .ph-lit:nth-of-type(3) { animation-delay: .4s; }
@@ -458,10 +497,10 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 .anim-3.theme-cosmic .phases .ph-lit:nth-of-type(5) { animation-delay: .8s; }
 .anim-3.theme-cosmic .phases .ph-lit:nth-of-type(6) { animation-delay: 1s; }
 .anim-3.theme-cosmic .phases .ph-lit:nth-of-type(7) { animation-delay: 1.2s; }
-@keyframes moon-glow { 0%, 100% { opacity: .55; } 30% { opacity: 1; filter: drop-shadow(0 0 3px #CBEFEB); } }
+@keyframes moon-glow { 0%, 100% { opacity: .55; } 30% { opacity: 1; filter: drop-shadow(0 0 3px rgb(var(--au-p))); } }
 .anim-3.theme-cosmic .bars rect.today { animation: bar-up .6s cubic-bezier(.2,.8,.3,1) both, today-glow 2.2s ease-in-out .6s infinite; }
-@keyframes today-glow { 50% { filter: drop-shadow(0 0 5px #CBEFEB); } }
-.anim-3.theme-cosmic .ctl input[type="range"]::-moz-range-thumb { box-shadow: 0 0 10px rgba(72,168,154,.9); }
+@keyframes today-glow { 50% { filter: drop-shadow(0 0 5px rgb(var(--au-p))); } }
+.anim-3.theme-cosmic .ctl input[type="range"]::-moz-range-thumb { box-shadow: 0 0 10px rgba(var(--au-m),.9); }
 
 /* ----- Orbit at level 2+: the orbit drawing turns very slowly, the ruler ticks scroll, nodes blink ----- */
 .anim-3.theme-orbit body::after { animation: ruler-run 6s linear infinite; }
@@ -475,3 +514,41 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 /* Classic at level 3: ticks and the gear glow a little on hover */
 .anim-3:not(.theme-cosmic):not(.theme-orbit) .item:hover .ic svg { filter: drop-shadow(0 0 4px rgba(255,90,165,.6)); }
 .anim-3:not(.theme-cosmic):not(.theme-orbit) .split .side:hover svg { transform: rotate(120deg); }
+
+/* ---------- rice picker motion (1.27.0): anim-1 = glide only, anim-2 = scene slide + chip pops, anim-3 = more sparkle ---------- */
+.anim-1 .rp-ind { transition-duration: .2s; transition-timing-function: ease; }
+.anim-1 .rp-card.sw-l, .anim-1 .rp-card.sw-r { animation: rp-fade .2s ease-out; }
+.anim-1 .rp-card[class*="out-"] { animation: rp-fade-out .2s ease-in forwards; }
+@keyframes rp-fade { from { opacity: .4; } }
+@keyframes rp-fade-out { to { opacity: 0; } }
+:is(.anim-2, .anim-3) .rp-card.sw-r { animation: rp-in-r .38s cubic-bezier(.2,.9,.3,1) both; }
+:is(.anim-2, .anim-3) .rp-card.sw-l { animation: rp-in-l .38s cubic-bezier(.2,.9,.3,1) both; }
+:is(.anim-2, .anim-3) .rp-card.out-r { animation: rp-out-r .3s ease-in forwards; }
+:is(.anim-2, .anim-3) .rp-card.out-l { animation: rp-out-l .3s ease-in forwards; }
+@keyframes rp-in-r { from { opacity: 0; transform: translateX(28px) scale(.97); } }
+@keyframes rp-in-l { from { opacity: 0; transform: translateX(-28px) scale(.97); } }
+@keyframes rp-out-r { to { opacity: 0; transform: translateX(-22px) scale(.97); } }
+@keyframes rp-out-l { to { opacity: 0; transform: translateX(22px) scale(.97); } }
+:is(.anim-2, .anim-3) .rp-card[class*="sw-"] .rp-line { animation: rp-up .4s .06s ease-out both; }
+:is(.anim-2, .anim-3) .rp-card[class*="sw-"] .rp-chip { animation: chip-in .36s calc(.1s + var(--d)) cubic-bezier(.3,1.5,.5,1) both; }
+:is(.anim-2, .anim-3) .rp-card[class*="sw-"] .rp-more { animation: rp-up .4s .22s ease-out both; }
+@keyframes rp-up { from { opacity: 0; transform: translateY(5px); } }
+@keyframes chip-in { from { opacity: 0; transform: scale(.7); } }
+:is(.anim-2, .anim-3) .rp-chip.pop { animation: chip-pop .32s cubic-bezier(.3,1.5,.5,1); }
+@keyframes chip-pop { 40% { transform: scale(.9); } }
+:is(.anim-2, .anim-3) .rp-chip.on.pop { box-shadow: 0 0 0 0 var(--ra); animation: chip-pop .32s cubic-bezier(.3,1.5,.5,1), chip-ring .55s ease-out; }
+@keyframes chip-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ra) 70%, transparent); } to { box-shadow: 0 0 0 7px transparent; } }
+:is(.anim-2, .anim-3) .rp-tab.bump svg { animation: tab-bump .42s cubic-bezier(.3,1.6,.5,1); }
+@keyframes tab-bump { 35% { transform: translateY(-3px) scale(1.18); } }
+:is(.anim-2, .anim-3) .row-new { animation: row-in .45s cubic-bezier(.2,.9,.3,1.1) both; }
+/* anim-3: the picked tab's icon spins in, a shine sweeps across a new scene, the pill glows in the rice colour */
+.anim-3 .rp-tab.bump svg { animation: tab-spin .55s cubic-bezier(.3,1.4,.5,1); }
+@keyframes tab-spin { from { transform: rotate(-160deg) scale(.6); } 60% { transform: rotate(12deg) scale(1.2); } }
+.anim-3 .rp-ind { box-shadow: 0 1px 4px rgba(0,0,0,.3), 0 0 12px color-mix(in srgb, var(--ra) 45%, transparent), inset 0 -2px 0 var(--ra); }
+.anim-3 .rp-card[class*="sw-"]::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.16) 50%, transparent 65%); animation: rp-shine .8s .12s ease-out both; }
+@keyframes rp-shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .rp-ind, .rp-ck svg, .rp-tab svg { transition: none !important; }
+  .rp-card, .rp-card *, .rp-chip, .rp-tab svg, .rp-card::after, .row-new { animation: none !important; }
+}
