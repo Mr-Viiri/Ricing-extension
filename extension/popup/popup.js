@@ -1,5 +1,5 @@
 // The popup (also the add-on's Options page), built like a small dark menu:
-// Enabled, what runs on this tab, one row per rice (Space >, Wind >, Underwater >) that opens the sites and new tab
+// Enabled, what runs on this tab, one row per rice (Space >, Wind >, Underwater >, Gem cave >) that opens the sites and new tab
 // using it plus that look's own settings for this tab, and Tracker > (a short summary + panel on/off).
 /* global RICE */
 'use strict';
@@ -10,6 +10,9 @@ const ICONS = {
   star: 'M8 1.5l1.7 4.3 4.6.3-3.5 3 1.1 4.5L8 11.2 4.1 13.6l1.1-4.5-3.5-3 4.6-.3z',
   moon: 'M10.5 2.2A6 6 0 1 0 13.8 10 4.8 4.8 0 0 1 10.5 2.2z',
   fish: 'M2 8c2.2-3 6.5-4 9.5-1.2L14 5v6l-2.5-1.8C8.5 12 4.2 11 2 8zM6 7.4v.2',
+  gem: 'M4.5 2.5h7L14.5 6 8 14 1.5 6zM1.5 6h13M6 2.5L5 6l3 8 3-8-1-3.5',
+  cave: 'M1.5 13.5L4 6.5 6.5 3l3 1.5L12 7l2.5 6.5zM5.5 13.5c0-2 1.1-3.5 2.5-3.5s2.5 1.5 2.5 3.5',
+  drop: 'M8 2c2.3 3 4 5.2 4 7.3a4 4 0 0 1-8 0C4 7.2 5.7 5 8 2z',
   chart: 'M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5',
   gear: 'M8 5.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4',
   info: 'M8 7v4.5M8 4.6v.2M8 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13z',
@@ -36,8 +39,8 @@ const ICONS = {
   panel: 'M2.5 3.5h11v9h-11zM2.5 6.5h11',
   github: 'M8 1.5a6.5 6.5 0 0 0-2 12.7c.3 0 .4-.1.4-.3v-1.2c-1.8.4-2.2-.8-2.2-.8-.3-.7-.7-.9-.7-.9-.6-.4 0-.4 0-.4.6 0 1 .7 1 .7.6 1 1.5.7 1.9.5 0-.4.2-.7.4-.9-1.4-.2-3-.7-3-3.2 0-.7.3-1.3.7-1.7-.1-.2-.3-.8 0-1.7 0 0 .6-.2 1.8.7a6 6 0 0 1 3.2 0c1.2-.9 1.8-.7 1.8-.7.3.9.1 1.5 0 1.7.4.4.7 1 .7 1.7 0 2.5-1.5 3-3 3.2.3.2.5.6.5 1.2v1.8c0 .2.1.3.4.3A6.5 6.5 0 0 0 8 1.5z',
 };
-const RICE_ICON = { stars: 'star', wind: 'moon', water: 'fish' };
-const RICE_TAB = { stars: 'star', wind: 'wind', water: 'water' };   // look id -> new tab id
+const RICE_ICON = { stars: 'star', wind: 'moon', water: 'fish', gem: 'gem' };
+const RICE_TAB = { stars: 'star', wind: 'wind', water: 'water' };   // look id -> new tab id (Gem cave has none)
 
 let state = null;
 let activeTab = null;
@@ -186,7 +189,7 @@ function looksUsing(look) {
 }
 
 // ---------- rice picker (1.17.0, user picked "tabs + site chips") ----------
-// Tabs for the three rices; under them the chosen rice's little scene with a chip per site (tap = on / off,
+// Tabs for the four rices; under them the chosen rice's little scene with a chip per site (tap = on / off,
 // the same as ticking it on the rice's page) and a row into that rice's page (per-site gears and settings).
 const RICE_SCENE = {
   stars: { acc: '#b48cff', line: 'Stars and your own galaxy',
@@ -201,6 +204,12 @@ const RICE_SCENE = {
     bg: 'radial-gradient(2px 2px at 25% 70%, transparent 50%, #bff3ff99 60%, transparent 75%), '
       + 'radial-gradient(1.5px 1.5px at 80% 40%, transparent 40%, #bff3ff88 55%, transparent 75%), '
       + 'repeating-linear-gradient(105deg, transparent 0 14px, #7fe3ff14 14px 20px), linear-gradient(#0f5a86, #03111f)' },
+  gem: { acc: '#5fd4ff', line: 'A dark cave lake and glowing gems',
+    bg: [['#ff5c8a', 12, 24], ['#7dffb0', 84, 16], ['#ffd166', 66, 34], ['#b388ff', 34, 52], ['#5fd4ff', 92, 50], ['#ff9a5c', 50, 14]]
+      .map(([c, x, y]) => 'radial-gradient(3px 3px at ' + x + '% ' + y + '%, #fff, ' + c + ' 60%, transparent 100%), '
+        + 'radial-gradient(9% 12% at ' + x + '% ' + y + '%, ' + c + '55, transparent 70%), ').join('')
+      + 'linear-gradient(transparent 68%, #5fd4ff26 69%, #0e3c6a55 75%, #06182e99), '
+      + 'radial-gradient(90% 70% at 50% 30%, #173a6a, #070f24 70%, #03060f)' },
 };
 function ricePicker() {
   const here = siteOfTab();
@@ -212,7 +221,7 @@ function ricePicker() {
   const g = el('div', 'rp');
   g.style.setProperty('--ra', sc.acc);
   const tabs = el('div', 'rp-tabs');
-  for (const look of ['stars', 'wind', 'water']) {
+  for (const look of Object.keys(RICE_SCENE)) {
     const t = el('button', 'rp-tab' + (look === cur ? ' on' : ''));
     t.type = 'button';
     t.style.setProperty('--ra', RICE_SCENE[look].acc);
@@ -245,13 +254,15 @@ function ricePicker() {
     chip(site.name, on, () => { state.sites[id].look = on ? 'off' : cur; save(id); lastPage = 'main'; mainMenu(); });
   }
   const tab = RICE_TAB[cur];
-  chip('New tab', state.newtab === tab, () => {
-    state.newtab = tab;
-    try { localStorage.setItem('rice.newtab', tab); } catch (e) { /* ignore */ }
-    save();
-    lastPage = 'main';
-    mainMenu();
-  });
+  if (tab && RICE.NEWTABS[tab]) {                                 // Gem cave has no new tab
+    chip('New tab', state.newtab === tab, () => {
+      state.newtab = tab;
+      try { localStorage.setItem('rice.newtab', tab); } catch (e) { /* ignore */ }
+      save();
+      lastPage = 'main';
+      mainMenu();
+    });
+  }
   card.appendChild(chips);
   const more = el('button', 'rp-more');
   more.type = 'button';
@@ -348,8 +359,9 @@ function riceMenu(look) {
     });
     m.appendChild(splitRow(row, 'gear', name + ' settings on ' + site.name, () => sitePage(look, id)));
   }
-  m.appendChild(sep());
   const tab = RICE_TAB[look];
+  if (!tab || !RICE.NEWTABS[tab]) { show('menu'); return; }     // Gem cave has no new tab
+  m.appendChild(sep());
   const ntOn = state.newtab === tab;
   m.appendChild(item({
     ic: ntOn ? 'check' : 'tab', iconCls: ntOn ? 'check' : '', label: 'New tab',
@@ -443,6 +455,19 @@ const PARTS = {
     ['specks', 'dots', 'Floating specks', 'Little bits drifting in the water', ['particles', 'particleSize', 'drift']],
     ['like', 'spark', 'Like animation', 'Bubbles and fish when you like', ['likeEffect', 'bubbles', 'likeFish', 'likeFishCount',
       'likeFishSize', 'likeFishSpeed', 'likeFishGlow', 'likeReact', 'reactSpeed', 'reactGlow', 'reactTime']],
+    ['colours', 'palette', 'Colours', 'Preset and the main colours', ['@Preset', '@Water', '@Light rays', '@Highlights']],
+  ],
+  gem: [
+    ['cave', 'cave', 'Cave', 'The rock, the lake and dripping water', ['caveLight', 'waterLevel', 'reflection', 'drips', 'overlayCave']],
+    ['gems', 'gem', 'Gems', 'The gems glowing in the rock', ['gemSet', 'gemCut', 'gems', 'gemSize', 'gemGlow', 'gemSparkle']],
+    ['light', 'sun', 'Light', 'Rays from above and the dark below', ['lightX', 'rayCount', 'rayIntensity', 'raySway', 'rayDepth',
+      'rayAngle', 'haze', 'darkness', 'grain', 'sharpness']],
+    ['drift', 'wave', 'Drifting', 'Currents, fish and specks in the lake', ['currents', 'currentSpeed', 'currentDir', 'swirl',
+      'eddies', 'streakLength', 'curls', 'curlShape', 'curlTight', 'curlSpin', 'curlCount', 'curlSmooth', 'curlFish',
+      'traceType', 'traceAmount', 'traceSpeed', 'traceSize', 'traceTrail', 'vortex', 'vortexX', '@Fish colour',
+      'particles', 'particleSize', 'drift']],
+    ['like', 'spark', 'Like effect', 'A gem falls, bubbles and fish', ['likeGem', 'gemsPerLike', 'likeEffect', 'bubbles', 'likeFish',
+      'likeFishCount', 'likeFishSize', 'likeFishSpeed', 'likeFishGlow', 'likeReact', 'reactSpeed', 'reactGlow', 'reactTime']],
     ['colours', 'palette', 'Colours', 'Preset and the main colours', ['@Preset', '@Water', '@Light rays', '@Highlights']],
   ],
 };
@@ -688,7 +713,7 @@ async function settingsPage() {
     browser.storage.local.set({ 'rice.menuMode': v }).then(settingsPage);
   });
   m.appendChild(sep());
-  m.appendChild(item({ ic: 'info', label: 'Each look has its own settings per site', sub: 'Space, Wind, Underwater > gear next to a site' }));
+  m.appendChild(item({ ic: 'info', label: 'Each look has its own settings per site', sub: 'Space, Wind, Underwater, Gem cave > gear next to a site' }));
   const f = el('div', 'foot');
   f.appendChild(el('span', null, 'Ricing ' + browser.runtime.getManifest().version));
   if (cosmic()) { const mp = moonPhases(); mp.classList.add('foot-phases'); f.appendChild(mp); }

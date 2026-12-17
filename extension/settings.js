@@ -8,9 +8,9 @@
   if (window.top !== window || window.__riceSettings) return;
   window.__riceSettings = true;
 
-  const MENUS = ['ys', 'xs', 'igs', 'pns', 'yw', 'xw', 'iw', 'pw', 'yu', 'xu', 'iu', 'pu'].map((p) => '#' + p + '-menu').join(',');
+  const MENUS = ['ys', 'xs', 'igs', 'pns', 'yw', 'xw', 'iw', 'pw', 'yu', 'xu', 'iu', 'pu', 'yc', 'xc', 'ic', 'pc'].map((p) => '#' + p + '-menu').join(',');
   const LOOK_OF = { ys: 'stars', xs: 'stars', igs: 'stars', pns: 'stars', yw: 'wind', xw: 'wind', iw: 'wind', pw: 'wind',
-    yu: 'water', xu: 'water', iu: 'water', pu: 'water' };
+    yu: 'water', xu: 'water', iu: 'water', pu: 'water', yc: 'gem', xc: 'gem', ic: 'gem', pc: 'gem' };
 
   function findMenu() {
     const m = document.querySelector(MENUS);

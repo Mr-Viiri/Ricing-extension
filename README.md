@@ -6,21 +6,22 @@ a gust in the wind, a burst of bubbles in the water.
 
 <p align="center"><img src="docs/screenshots/x-stars.jpg" width="49%" alt="X with the Space look"> <img src="docs/screenshots/x-night-wind.jpg" width="49%" alt="X with the Wind look"></p>
 
-## Three looks
+## Four looks
 
 | | |
 | --- | --- |
 | **Space** ✦ A black sky full of twinkling stars. Each like sends a star flying into your own galaxy, which grows as you go. Prefer something different? Make it a black hole or a little solar system. | <img src="docs/screenshots/instagram-stars.jpg" alt="Instagram with Space"> |
 | **Wind** 🌙 A night sky with soft clouds, swirling wind and a moon that follows the real moon phase. Every like stirs up a gust that swirls into the wind. | <img src="docs/screenshots/youtube-night-wind.jpg" alt="YouTube with Wind"> |
 | **Underwater** 🐟 Deep blue water with light falling from above, gentle currents and schools of fish swimming with the flow. Likes send up bubbles. | <img src="docs/screenshots/x-underwater.jpg" alt="X with Underwater"> |
+| **Gem cave** 💎 A dark cave around a still lake, with gems of every colour glowing in the rock and light falling from above. Each like knocks a gem loose and it drops into the lake. | |
 
 Use one look everywhere, or a different one on each site.
 
 ## A new tab to match
 
 A full-screen new tab with a clock, a greeting, a search box (press space or /) and your
-favourite sites as little lights circling in the middle. Pick Space, Wind or Underwater, and choose from several clock
-styles, from stardust digits to wind-blown particles. A 3D view gives the galaxy or the swirl real depth.
+favourite sites as little lights circling in the middle. Pick Space, Wind or Underwater (Gem cave has no new tab
+yet), and choose from several clock styles, from stardust digits to wind-blown particles. A 3D view gives the galaxy or the swirl real depth.
 
 <p align="center"><img src="docs/screenshots/newtab-stars.jpg" width="32%" alt="Space new tab"> <img src="docs/screenshots/newtab-night-wind.jpg" width="32%" alt="Wind new tab"> <img src="docs/screenshots/newtab-underwater.jpg" width="32%" alt="Underwater new tab"></p>
 
@@ -28,7 +29,7 @@ styles, from stardust digits to wind-blown particles. A 3D view gives the galaxy
 
 Click the ✦ icon in your toolbar:
 
-- **Space, Wind, Underwater:** tick the sites (and the new tab) that should use each look. The **gear** next to a
+- **Space, Wind, Underwater, Gem cave:** tick the sites (and the new tab) that should use each look. The **gear** next to a
   site opens that look's settings just for that site: colours, how many stars or fish, speed, size, glow, how the
   like effect looks and much more. The gear next to the look's name changes all sites at once.
 - **Tracker:** your likes, the time you spend on each site, your sessions and the average session, with a
@@ -48,8 +49,8 @@ A small panel on each site counts your likes and your time online, for this visi
 and faded until you hover over it, and you can drag it anywhere. Don't want to see it? Hide it from the menu's
 Tracker page. It keeps counting quietly.
 
-The panel dresses up for the look on that site: twinkling stars for Space, drifting gusts for Wind and rising
-bubbles for Underwater.
+The panel dresses up for the look on that site: twinkling stars for Space, drifting gusts for Wind, rising
+bubbles for Underwater and glinting gems for Gem cave.
 
 <p align="center"><img src="docs/screenshots/tracker-panels.jpg" width="100%" alt="The tracker panel with Space, Wind, Underwater and no look"></p>
 

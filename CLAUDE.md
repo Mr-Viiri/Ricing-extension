@@ -25,7 +25,7 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   it makes a separate add-on). Earlier IDs `ricing@...` and `ricing-looks@mr-viiri.github.io` (1.3.1-1.5.0) can't be
   reused. Don't change it again without the user asking: storage.local is tied to it.
 
-- `common.js` (`RICE`): sites, looks (`stars`, `wind`, `water`, `off`; all on all four sites), new tabs (`star`,
+- `common.js` (`RICE`): sites, looks (`stars`, `wind`, `water`, `gem`, `off`; all on all five sites), new tabs (`star`,
   `wind`, `water`), defaults (Night Wind everywhere, panel on, new tab wind; a guess). Settings key `rice.settings`
   in `browser.storage.local`; `tracker` = panel shown.
 - The tracker ALWAYS runs: since Dec 2026 it is the only like detector (all looks listen to `ww-like`). Popup
@@ -132,5 +132,16 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   Space / Wind / Underwater tabs (starts on the open site's rice, else localStorage `rice.riceTab`), the rice's CSS
   scene (`RICE_SCENE`) with a chip per site + New tab (tap = on/off, same as the rice page) and "<rice> settings per
   site >" into `riceMenu()`. CSS "Rice picker" block (.rp-*), with Aurora/Orbit tweaks.
+- 1.18.0: fourth rice "Gem cave" (look id `gem`, all 5 sites, `looks/gem-<site>.js`): a dark cave with a lake, gems
+  glowing in the rock, light rays; a like knocks a gem into the lake. Made from the Underwater files by a throwaway
+  generator (once); edit the gem files directly now. Cog/colour prefixes yc (YouTube + YouTube Music), xc, ic, pc
+  (`<style id="<p>-vars">` with --<p>-deep/mid/light/bg like Underwater); extra keys caveLight, waterLevel,
+  reflection, drips, overlayCave (IG/PN), gems, gemSize, gemGlow, gemSparkle, gemSet, gemCut, likeGem, gemsPerLike
+  on top of the Underwater keys. Wired in loader.js COGS, settings.js MENUS/LOOK_OF, bridge.js presets.gem. NO gem
+  new tab: `RICE_TAB` has no gem, so popup.js skips the New tab chip (ricePicker) and row (riceMenu) for it. Popup:
+  `gem` icon, `RICE_SCENE.gem` (CSS cave + gem glints), PARTS gem = Cave / Gems / Light / Drifting / Like effect /
+  Colours; rice tabs are 4 columns with the icon above the name (fits 320px, Orbit uses 9px mono). Tracker: riceNow()
+  finds `#<GEM>-vars` (GEM = CONF.wind w -> c) -> `st-rice-gem` (cave gradient, twinkling coloured facet glints),
+  --st-* also fall back to the gem vars.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

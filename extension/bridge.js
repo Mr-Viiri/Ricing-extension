@@ -3,13 +3,13 @@
 // to the looks with the same page events (JSON strings):
 //   <ns>-presets-op   (from a look)  {op: 'hello' | 'save' | 'delete', preset?, name?}
 //   <ns>-presets-sync (to the looks) the whole list
-// Each theme keeps its own list: star (Stars), ww (Night Wind), water (Underwater).
+// Each theme keeps its own list: star (Stars), ww (Night Wind), water (Underwater), gem (Gem cave).
 (function () {
   'use strict';
   if (window.top !== window || window.__riceBridge) return;
   window.__riceBridge = true;
 
-  const NS = { star: 'presets.star', ww: 'presets.ww', water: 'presets.water' };
+  const NS = { star: 'presets.star', ww: 'presets.ww', water: 'presets.water', gem: 'presets.gem' };
 
   function cleanList(a) {
     return Array.isArray(a) ? a.filter((p) => p && typeof p.name === 'string' && p.s && typeof p.s === 'object') : [];

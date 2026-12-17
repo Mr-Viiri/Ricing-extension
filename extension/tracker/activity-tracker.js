@@ -576,6 +576,7 @@
 
     // ---------- Styles ----------
     const WATER = CONF.wind.replace(/w$/, 'u');   // the underwater look's colour prefix (yu, xu, iu, pu)
+    const GEM = CONF.wind.replace(/w$/, 'c');     // the gem cave look's colour prefix (yc, xc, ic, pc)
     const grad = 'linear-gradient(90deg, rgb(var(--st-purple)), rgb(var(--st-pink)), rgb(var(--st-yellow)))';
     const ease = 'cubic-bezier(.2,.8,.2,1)';
     const tstyle = document.createElement('style');
@@ -584,9 +585,9 @@
       html.pns-dark #activity-tracker img, html.pw-dark #activity-tracker img { filter: none !important; }
       #activity-tracker {
         position: fixed; ${CONF.bottom ? 'bottom: 16px; left: 16px;' : 'top: ' + CONF.top + 'px; left: 12px;'} z-index: ${CONF.z};
-        --st-purple: var(--${CONF.pre}-purple, var(--${CONF.wind}-deep, var(--${WATER}-deep, ${CONF.pal[0]})));
-        --st-pink: var(--${CONF.pre}-pink, var(--${CONF.wind}-mid, var(--${WATER}-mid, ${CONF.pal[1]})));
-        --st-yellow: var(--${CONF.pre}-yellow, var(--${CONF.wind}-light, var(--${WATER}-light, ${CONF.pal[2]})));
+        --st-purple: var(--${CONF.pre}-purple, var(--${CONF.wind}-deep, var(--${WATER}-deep, var(--${GEM}-deep, ${CONF.pal[0]}))));
+        --st-pink: var(--${CONF.pre}-pink, var(--${CONF.wind}-mid, var(--${WATER}-mid, var(--${GEM}-mid, ${CONF.pal[1]}))));
+        --st-yellow: var(--${CONF.pre}-yellow, var(--${CONF.wind}-light, var(--${WATER}-light, var(--${GEM}-light, ${CONF.pal[2]}))));
         width: ${PANEL_WIDTH}px; box-sizing: border-box; --tk-a: var(--st-pink);
         background: rgba(10,10,10,var(--tk-bg, 0.85)); border: 1px solid #2a2a2a; border-radius: 14px;
         font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -705,7 +706,7 @@
       #activity-tracker .st-sw.st-on { background: rgb(var(--tk-a)); }
       #activity-tracker .st-sw.st-on::after { transform: translateX(13px); }
       #activity-tracker .st-note { font-size: 11px; color: #777; padding: 4px 0 2px; line-height: 1.35; }
-      /* ---------- Dressed for the rice on this site (st-rice-stars / -wind / -water, from the look's colour style) ---------- */
+      /* ---------- Dressed for the rice on this site (st-rice-stars / -wind / -water / -gem, from the look's colour style) ---------- */
       #activity-tracker[class*="st-rice-"] { overflow: hidden; }
       #activity-tracker[class*="st-rice-"] .st-head, #activity-tracker[class*="st-rice-"] .st-wrap { position: relative; z-index: 1; }
       #activity-tracker[class*="st-rice-"]::before, #activity-tracker[class*="st-rice-"]::after {
@@ -789,6 +790,41 @@
       #activity-tracker.st-rice-water.st-acc-gradient .st-sec { background: linear-gradient(90deg, rgb(var(--st-pink)), rgb(var(--st-yellow))); -webkit-background-clip: text; background-clip: text; }
       #activity-tracker.st-rice-water.st-acc-gradient .st-head { border-image: linear-gradient(90deg, rgb(var(--st-pink)), rgb(var(--st-yellow))) 1; }
       @keyframes st-bubbles { to { background-position: 0 -150px; } }
+
+      /* Gem cave: a deep cave fading into a dark lake, facet glints twinkling in the rock, a gem-cut accent line */
+      #activity-tracker.st-rice-gem {
+        background:
+          radial-gradient(90% 60% at 50% 0%, rgba(var(--st-purple),calc(var(--tk-bg,.85) * .45)), transparent 70%),
+          linear-gradient(180deg, rgba(4,7,18,var(--tk-bg,.85)) 55%, rgba(var(--st-pink),calc(var(--tk-bg,.85) * .22)));
+        border-color: rgba(var(--st-pink),0.35);
+        box-shadow: 0 6px 24px rgba(0,0,0,0.45), 0 0 16px rgba(var(--st-pink),0.18), inset 0 -1px 0 rgba(var(--st-yellow),0.15);
+      }
+      #activity-tracker.st-rice-gem::before {
+        background-image:
+          radial-gradient(2px 2px at 22px 16px, #fff, transparent 70%), radial-gradient(9px 1px at 22px 16px, rgba(255,255,255,.7), transparent 70%),
+          radial-gradient(1px 9px at 22px 16px, rgba(255,255,255,.7), transparent 70%),
+          radial-gradient(2.5px 2.5px at 150px 54px, #fff, rgb(var(--st-yellow)) 50%, transparent 80%), radial-gradient(8px 1px at 150px 54px, rgba(var(--st-yellow),.7), transparent 70%),
+          radial-gradient(1px 8px at 150px 54px, rgba(var(--st-yellow),.7), transparent 70%),
+          radial-gradient(3px 3px at 96px 88px, #ff7ab0, transparent 80%), radial-gradient(12px 12px at 96px 88px, rgba(255,122,176,.25), transparent 70%),
+          radial-gradient(3px 3px at 200px 20px, rgb(var(--st-pink)), transparent 80%), radial-gradient(12px 12px at 200px 20px, rgba(var(--st-pink),.25), transparent 70%);
+        background-size: 230px 110px; opacity: .3; animation: st-glint 3.4s ease-in-out infinite alternate;
+      }
+      #activity-tracker.st-rice-gem::after {
+        background-image:
+          radial-gradient(2.5px 2.5px at 64px 40px, #fff, #8dffc0 50%, transparent 80%), radial-gradient(8px 1px at 64px 40px, rgba(141,255,192,.6), transparent 70%),
+          radial-gradient(1px 8px at 64px 40px, rgba(141,255,192,.6), transparent 70%), radial-gradient(12px 12px at 64px 40px, rgba(141,255,192,.2), transparent 70%),
+          radial-gradient(3px 3px at 182px 96px, #c69bff, transparent 80%), radial-gradient(12px 12px at 182px 96px, rgba(198,155,255,.25), transparent 70%),
+          radial-gradient(1.5px 1.5px at 120px 12px, #fff, transparent 70%),
+          radial-gradient(3px 3px at 30px 100px, #ffd36a, transparent 80%), radial-gradient(12px 12px at 30px 100px, rgba(255,211,106,.22), transparent 70%);
+        background-size: 230px 110px; opacity: .15; animation: st-glint 2.6s ease-in-out -1.3s infinite alternate;
+      }
+      @keyframes st-glint { to { opacity: .95; } }
+      #activity-tracker.st-rice-gem .st-head > span:first-child, #activity-tracker.st-rice-gem .st-val {
+        text-shadow: 0 0 9px rgba(var(--st-pink),0.5);
+      }
+      /* the gem cave's deep colour is too dark for text too: its gradient runs mid > light */
+      #activity-tracker.st-rice-gem.st-acc-gradient .st-sec { background: linear-gradient(90deg, rgb(var(--st-pink)), rgb(var(--st-yellow))); -webkit-background-clip: text; background-clip: text; }
+      #activity-tracker.st-rice-gem.st-acc-gradient .st-head { border-image: linear-gradient(90deg, rgb(var(--st-pink)), rgb(var(--st-yellow))) 1; }
       @media (prefers-reduced-motion: reduce) {
         #activity-tracker[class*="st-rice-"]::before, #activity-tracker[class*="st-rice-"]::after,
         #activity-tracker[class*="st-rice-"] .st-head::after { animation: none !important; }
@@ -996,8 +1032,8 @@
     // which rice this site wears: every look writes its colours into a <style id="<prefix>-vars">
     function riceNow() {
       const r = document.getElementById(CONF.pre + '-vars') ? 'stars' : document.getElementById(CONF.wind + '-vars') ? 'wind'
-        : document.getElementById(WATER + '-vars') ? 'water' : '';
-      ['stars', 'wind', 'water'].forEach((n) => panel.classList.toggle('st-rice-' + n, n === r));
+        : document.getElementById(WATER + '-vars') ? 'water' : document.getElementById(GEM + '-vars') ? 'gem' : '';
+      ['stars', 'wind', 'water', 'gem'].forEach((n) => panel.classList.toggle('st-rice-' + n, n === r));
     }
     riceNow();
     setTimeout(riceNow, 3000);   // a look that started after the panel
