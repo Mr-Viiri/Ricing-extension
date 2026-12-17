@@ -439,7 +439,8 @@ const PARTS = {
   wind: [
     ['moon', 'moon', 'Moon', 'The moon and its real phase', ['moon', 'moonMode', 'moonPhase', 'moonSize', 'moonGlow']],
     ['sky', 'aurora', 'Northern lights', 'The lights and stars behind the page', ['aurora', 'auroraStyle', 'auroraColors', 'auroraTop',
-      'auroraBody', 'auroraHem', 'auroraBright', 'auroraY', 'auroraHeight', 'auroraBands', 'auroraSpeed', 'auroraRays', 'auroraSoft', 'auroraFringe',
+      'auroraBody', 'auroraHem', 'auroraBright', 'auroraY', 'auroraHeight', 'auroraBands', 'auroraSpeed', 'auroraRays', 'auroraSoft', 'auroraFlicker', 'auroraWidth', 'auroraX', 'auroraTilt', 'auroraFolds',
+      'auroraWave', 'auroraShift', 'auroraFringe',
       'auroraGlow', 'auroraPulse', 'auroraStorms', 'auroraFlare', 'stars']],
     ['wind', 'wind', 'Wind', 'Streaks and currents across the sky', ['windAmount', 'windSpeed', 'windDir', 'swirl', 'eddies', 'trail',
       'leaves', 'gusts', 'currentShape', 'currentTight', 'currentSpin', 'currentAmount']],

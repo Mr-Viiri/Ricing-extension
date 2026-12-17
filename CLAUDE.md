@@ -153,6 +153,8 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   Popup PARTS wind 'sky' = Northern lights (icon `aurora`).
   1.19.1 (user: "they look sharp, smooth them out, and better"): `auroraSoft` (Softness, default 0.7) blurs the small
   canvas (ctx.filter, shifted copies as fallback) and widens rays; 3 tinted sprites (`aurTints`) picked in slow patches
-  for colour shifts; fold overlap capped so folds stop burning white. Sketches that led here: project files screenshots/wind-aurora/.
+  for colour shifts; fold overlap capped so folds stop burning white.
+  1.20.0 (user: "add customizability to the lights"): auroraFlicker, auroraWidth, auroraX (side to side), auroraTilt
+  (slope), auroraFolds, auroraWave, auroraShift (colour shifts, 0 = one colour); corona uses width/X/tilt/shift too. Sketches that led here: project files screenshots/wind-aurora/.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

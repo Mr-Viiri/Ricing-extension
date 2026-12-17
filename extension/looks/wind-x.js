@@ -50,6 +50,13 @@
     auroraStorms: true,     // now and then a burst
     auroraFlare: 1,         // how much a like makes them flare
     auroraSoft: 0.7,        // softness: 0 = crisp rays, more = smoother, hazier lights
+    auroraWidth: 1,         // how much of the sky they cover
+    auroraX: 0,             // side to side: -0.5 = left, 0.5 = right
+    auroraTilt: 0,          // the band slopes: -1 = rises to the left, 1 = rises to the right
+    auroraFolds: 1,         // how deeply the curtains fold
+    auroraWave: 1,          // how much the band waves up and down
+    auroraShift: 1,         // colour shifts along the lights, 0 = one colour
+    auroraFlicker: 0.5,     // rays flickering on and off
     // wind
     windAmount: 1,          // how many wind streaks
     windSpeed: 1,           // wind strength
@@ -413,12 +420,14 @@
   function auroraBand(g, aw, ah, t, k, bands, boost, st) {
     const veil = st === 'veil', wind = st === 'windblown';
     const far = bands > 1 ? k / (bands - 1) : 0;   // 0 = front band
-    const x0 = aw * (veil ? -0.05 : -0.06 + 0.22 * ((k * 0.618) % 1));
-    const span = aw * (veil ? 1.1 : 0.78 + 0.3 * ((k * 0.41 + 0.3) % 1));
+    const x00 = aw * (veil ? -0.05 : -0.06 + 0.22 * ((k * 0.618) % 1));
+    const span0 = aw * (veil ? 1.1 : 0.78 + 0.3 * ((k * 0.41 + 0.3) % 1));
+    const span = span0 * cfg.auroraWidth;   // Width: how much of the sky they cover; Side to side moves them
+    const x0 = x00 + (span0 - span) / 2 + aw * cfg.auroraX;
     const n = Math.ceil(span * 1.4);
     const baseY = ah * (cfg.auroraY + k * 0.065);
     const H0 = ah * (veil ? 0.3 : 0.26) * cfg.auroraHeight * (1 - far * 0.25);
-    const fA = span * (veil ? 0.012 : wind ? 0.045 : 0.07);   // how deep the curtain folds
+    const fA = span * (veil ? 0.012 : wind ? 0.045 : 0.07) * cfg.auroraFolds;   // how deep the curtain folds
     const dirX = windVec().dx >= 0 ? 1 : -1;
     const drift = wind ? t * 0.9 * (cfg.windSpeed || 1) * -dirX : t * 0.12;
     const rays = cfg.auroraRays * (veil ? 0.35 : 1);
@@ -438,18 +447,19 @@
       const env = Math.pow(Math.sin(Math.PI * s), 1.5);
       const ry = aNoise(s * R + drift + k * 31), ray = ry * ry;
       const fine = aNoise(s * R * 2.2 - drift * 1.6 + k * 7);
-      const rf = 1 - 0.8 * rays + rays * (1.5 * ray + 0.15 * fine);
+      const fl = cfg.auroraFlicker > 0 ? 1 + cfg.auroraFlicker * 0.7 * (aNoise(Math.floor(s * R + drift) * 3.1 + t * 2.4) - 0.5) : 1;   // rays flicker on and off
+      const rf = (1 - 0.8 * rays + rays * (1.5 * ray + 0.15 * fine)) * fl;
       const patch = cfg.auroraPulse ? 0.55 + 0.75 * aNoise(s * 5 - t * 0.35 + k * 13) : 1;
       const surge = aurSurgeAt(s);
       const I = env * (veil ? 0.75 : 0.9) * turn * rf * patch * (boost + surge);
       if (I < 0.015) continue;
       const sx = bx * AUR_Q;
-      let y = baseY + ah * 0.045 * Math.sin(sx * 0.004 + t * 0.1 + k * 2) + ah * 0.02 * Math.sin(sx * 0.011 - t * 0.23 + k);
+      let y = baseY + cfg.auroraWave * (ah * 0.045 * Math.sin(sx * 0.004 + t * 0.1 + k * 2) + ah * 0.02 * Math.sin(sx * 0.011 - t * 0.23 + k)) + cfg.auroraTilt * ah * 0.3 * (bx / aw - 0.5);
       if (veil) y += ah * 0.12 * Math.pow((s - 0.5) * 2, 2);
       const H = H0 * (0.65 + 0.4 * aNoise(s * 3 - t * 0.05 + k * 7) + 0.55 * rays * ray) * (1 + 0.25 * Math.min(1.5, surge + aurFlare * 0.4));
       const wd = Math.max(1, Math.abs(dX) + 0.7);
       g.globalAlpha = Math.min(1, alpha0 * I);
-      const tn = aNoise(s * 2.5 + t * 0.04 + k * 5) * 1.5 + far * 0.8;   // back bands lean to the top colour
+      const tn = 0.8 + ((aNoise(s * 2.5 + t * 0.04 + k * 5) * 1.5 - 0.75) + far * 0.8) * cfg.auroraShift;   // Colour shifts; back bands lean to the top colour
       g.drawImage(aurTints[tn > 1.25 ? 1 : tn < 0.35 ? 2 : 0], X, y - H * 0.84, wd, H);
       const fa = alpha0 * I * Math.min(1, fringe + surge * 0.5) * 0.8;
       if (fa > 0.02) { g.globalAlpha = Math.min(1, fa); g.drawImage(aurFringe, X, y - H * 0.08, wd, H * 0.16); }
@@ -458,14 +468,14 @@
   }
   function auroraCorona(g, aw, ah, t, boost) {
     // rays fanning out from a point high overhead, as if the lights were right above you
-    const cx = aw * (0.5 + 0.05 * Math.sin(t * 0.03)), cy = ah * (cfg.auroraY - 0.34);
+    const cx = aw * (0.5 + cfg.auroraX + 0.05 * Math.sin(t * 0.03)), cy = ah * (cfg.auroraY - 0.34);
     const N = Math.round(70 + 50 * cfg.auroraRays);
     const L0 = ah * 0.55 * cfg.auroraHeight, alpha0 = 0.42 * cfg.auroraBright;
     const fringe = Math.min(1, cfg.auroraFringe + aurFlare * 0.35 + aurStorm * 0.5);
     for (let i = 0; i < N; i++) {
       const u = (i + 0.5) / N;
-      const a = -1.3 + 2.6 * u + 0.03 * Math.sin(i * 12.9 + t * 0.05);
-      const n1 = aNoise(i * 0.37 + t * 0.4), n2 = aNoise(i * 1.31 - t * 0.9 + 50);
+      const a = (-1.3 + 2.6 * u) * Math.min(1.3, cfg.auroraWidth) + cfg.auroraTilt * 0.4 + 0.03 * Math.sin(i * 12.9 + t * 0.05);
+      const n1 = aNoise(i * 0.37 + t * 0.4), n2 = aNoise(i * 1.31 - t * (0.5 + cfg.auroraFlicker) + 50);
       const patch = cfg.auroraPulse ? 0.55 + 0.75 * aNoise(u * 5 - t * 0.35) : 1;
       const surge = aurSurgeAt(u);
       const I = (0.25 + 0.75 * n1 * n1 + 0.4 * n2) * patch * (boost + surge) * Math.pow(Math.cos(a * 0.9), 0.7);
@@ -475,7 +485,8 @@
       g.save();
       g.translate(cx, cy); g.rotate(a);
       g.globalAlpha = Math.min(1, alpha0 * I);
-      g.drawImage(aurSprite, -wd / 2, r0, wd, L);
+      const tn = 0.8 + (aNoise(u * 4 + t * 0.04) * 1.5 - 0.75) * cfg.auroraShift;
+      g.drawImage(aurTints[tn > 1.25 ? 1 : tn < 0.35 ? 2 : 0], -wd / 2, r0, wd, L);
       const fa = alpha0 * I * Math.min(1, fringe + surge * 0.5) * 0.8;
       if (fa > 0.02) { g.globalAlpha = Math.min(1, fa); g.drawImage(aurFringe, -wd / 2, r0 + L * 0.84, wd, L * 0.2); }
       g.restore();
@@ -2036,6 +2047,13 @@
     addSlider('Speed', 'auroraSpeed', 0, 3, 0.05, x2, () => {});
     addSlider('Rays', 'auroraRays', 0, 2, 0.05, x2, () => {});
     addSlider('Softness', 'auroraSoft', 0, 1.5, 0.05, pct, () => {});
+    addSlider('Flicker', 'auroraFlicker', 0, 2, 0.05, x2, () => {});
+    addSlider('Width', 'auroraWidth', 0.3, 1.3, 0.05, pct, () => {});
+    addSlider('Side to side', 'auroraX', -0.5, 0.5, 0.01, (v) => (Math.abs(v) < 0.01 ? 'Middle' : Math.round(Math.abs(v) * 100) + '% ' + (v < 0 ? 'left' : 'right')), () => {});
+    addSlider('Slope', 'auroraTilt', -1, 1, 0.05, (v) => (Math.abs(v) < 0.03 ? 'Level' : (v > 0 ? 'Down to the right ' : 'Down to the left ') + Math.round(Math.abs(v) * 100) + '%'), () => {});
+    addSlider('Folds', 'auroraFolds', 0, 2.5, 0.05, x2, () => {});
+    addSlider('Waves', 'auroraWave', 0, 2.5, 0.05, x2, () => {});
+    addSlider('Colour shifts', 'auroraShift', 0, 1.5, 0.05, pct, () => {});
     addSlider('Pink lower edge', 'auroraFringe', 0, 1, 0.05, pct, () => {});
     addSlider('Sky glow', 'auroraGlow', 0, 2, 0.05, x2, () => {});
     addToggle('Shifting bright patches', 'auroraPulse', () => {});
@@ -2178,7 +2196,7 @@
     {
       const LOCAL_KEY = 'ww.presets.v1';
       // settings that make up a look; site-only things like positions stay out
-      const SHARE = ['preset', 'colors', 'moon', 'moonMode', 'moonSize', 'moonPhase', 'moonGlow', 'aurora', 'auroraStyle', 'auroraColors', 'auroraTop', 'auroraBody', 'auroraHem', 'auroraBright', 'auroraY', 'auroraHeight', 'auroraBands', 'auroraSpeed', 'auroraRays', 'auroraSoft', 'auroraFringe', 'auroraGlow', 'auroraPulse', 'auroraStorms', 'auroraFlare',
+      const SHARE = ['preset', 'colors', 'moon', 'moonMode', 'moonSize', 'moonPhase', 'moonGlow', 'aurora', 'auroraStyle', 'auroraColors', 'auroraTop', 'auroraBody', 'auroraHem', 'auroraBright', 'auroraY', 'auroraHeight', 'auroraBands', 'auroraSpeed', 'auroraRays', 'auroraSoft', 'auroraFlicker', 'auroraWidth', 'auroraX', 'auroraTilt', 'auroraFolds', 'auroraWave', 'auroraShift', 'auroraFringe', 'auroraGlow', 'auroraPulse', 'auroraStorms', 'auroraFlare',
         'windAmount', 'windSpeed', 'windDir', 'swirl', 'eddies', 'trail', 'leaves', 'gusts', 'currentShape', 'currentTight', 'currentSpin', 'currentAmount', 'stars', 'menuAnim',
         'likeEffect', 'collectStyle', 'likeReact', 'reactSpeed', 'reactGlow', 'reactTime', 'arms', 'twist', 'armWidth', 'coreSize', 'looseDust', 'dust', 'galaxyBase', 'bhSize', 'bhDisc',
         'bhGlow', 'bhGrains', 'bhJets', 'solarPlanets', 'solarMoons', 'sunSize', 'solarOrbits', 'solarBelt', 'swirlSize', 'swirlSpeed', 'inflow', 'windPerLike', 'streamLength', 'calmFlow', 'flatness',
