@@ -143,5 +143,13 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   Colours; rice tabs are 4 columns with the icon above the name (fits 320px, Orbit uses 9px mono). Tracker: riceNow()
   finds `#<GEM>-vars` (GEM = CONF.wind w -> c) -> `st-rice-gem` (cave gradient, twinkling coloured facet glints),
   --st-* also fall back to the gem vars.
+- 1.19.0 (user: "make the northern lights customizable by replacing the clouds, make them cooler"): the Wind clouds are
+  gone (all 5 looks + newtab/wind.js); `drawAurora()` draws northern lights at 1/3 size into `aurCv` (columns of a
+  gradient sprite, folds brighten where the curtain turns edge-on, rays from value noise, pink lower edge) plus a blurred
+  copy for glow. Styles `auroraStyle` curtains / veil / windblown (leans with windDir) / corona (rays from overhead).
+  Keys aurora, auroraColors (classic/icy/pink/fire/rice/custom + auroraTop/Body/Hem), auroraBright, auroraY,
+  auroraHeight, auroraBands, auroraSpeed, auroraRays, auroraFringe, auroraGlow, auroraPulse, auroraStorms (a burst every
+  45-135 s; "Preview a burst" button), auroraFlare. A `ww-like` flares them and sends a bright wave along (aurSurges).
+  Popup PARTS wind 'sky' = Northern lights (icon `aurora`). Sketches that led here: project files screenshots/wind-aurora/.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

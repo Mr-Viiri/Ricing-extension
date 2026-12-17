@@ -25,6 +25,7 @@ const ICONS = {
   spark: 'M2.5 13.5L8.5 7.5M9.5 2.5l1 3 3 1-3 1-1 3-1-3-3-1 3-1z',
   palette: 'M8 2a6 6 0 1 0 0 12c1 0 1-1 .5-1.7-.6-.8 0-1.8 1-1.8H11a3 3 0 0 0 3-3C14 4.5 11.3 2 8 2zM5 7.5v.1M8 5v.1M11 7v.1',
   cloud: 'M4.5 12.5a3 3 0 0 1-.4-6 4 4 0 0 1 7.7-1A3.3 3.3 0 0 1 11.5 12.5z',
+  aurora: 'M1.5 9c2-4 4.5-5.5 6.5-3s4.5 1 6.5-3M3.5 13.5V9.6M6 13.5V7.2M8.5 13.5V7.8M11 13.5V6.4M13.5 13.5V4.6',
   wind: 'M2 6h8a2 2 0 1 0-2-2M2 10h10a2 2 0 1 1-2 2',
   swirl: 'M8 8m-1 0a1 1 0 1 0 2 0a3 3 0 1 0-6 0a5 5 0 1 0 10 0',
   sun: 'M8 5.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM8 1.5v1.5M3.4 3.4l1 1M12.6 3.4l-1 1M1.5 8H3M13 8h1.5',
@@ -197,8 +198,8 @@ const RICE_SCENE = {
       + 'radial-gradient(1.5px 1.5px at 85% 70%, #ffd27a, transparent), radial-gradient(1px 1px at 35% 80%, #fff, transparent), '
       + 'radial-gradient(1px 1px at 55% 55%, #fff, transparent), radial-gradient(40% 30% at 60% 50%, #ff5aa566, transparent 70%), '
       + 'radial-gradient(70% 50% at 60% 50%, #b48cff55, transparent 70%), #05040f' },
-  wind: { acc: '#9db8ff', line: 'Night sky, clouds and the moon',
-    bg: 'radial-gradient(9px 9px at 88% 16%, #f3ecd2 60%, transparent 70%), radial-gradient(60% 18% at 30% 62%, #c6d4ff33, transparent 70%), '
+  wind: { acc: '#9db8ff', line: 'Night sky, northern lights and the moon',
+    bg: 'radial-gradient(9px 9px at 88% 16%, #f3ecd2 60%, transparent 70%), radial-gradient(55% 22% at 40% 30%, #28e49640, transparent 70%), radial-gradient(35% 14% at 30% 22%, #9646d730, transparent 70%), radial-gradient(60% 18% at 30% 62%, #c6d4ff33, transparent 70%), '
       + 'radial-gradient(50% 14% at 70% 82%, #c6d4ff26, transparent 70%), linear-gradient(#26305e, #0a0d1c)' },
   water: { acc: '#4fd1e0', line: 'Deep water, light and fish',
     bg: 'radial-gradient(2px 2px at 25% 70%, transparent 50%, #bff3ff99 60%, transparent 75%), '
@@ -437,7 +438,9 @@ const PARTS = {
   ],
   wind: [
     ['moon', 'moon', 'Moon', 'The moon and its real phase', ['moon', 'moonMode', 'moonPhase', 'moonSize', 'moonGlow']],
-    ['sky', 'cloud', 'Clouds and sky', 'The night sky behind the page', ['clouds', 'cloudSpeed', 'cloudOpacity', 'stars']],
+    ['sky', 'aurora', 'Northern lights', 'The lights and stars behind the page', ['aurora', 'auroraStyle', 'auroraColors', 'auroraTop',
+      'auroraBody', 'auroraHem', 'auroraBright', 'auroraY', 'auroraHeight', 'auroraBands', 'auroraSpeed', 'auroraRays', 'auroraFringe',
+      'auroraGlow', 'auroraPulse', 'auroraStorms', 'auroraFlare', 'stars']],
     ['wind', 'wind', 'Wind', 'Streaks and currents across the sky', ['windAmount', 'windSpeed', 'windDir', 'swirl', 'eddies', 'trail',
       'leaves', 'gusts', 'currentShape', 'currentTight', 'currentSpin', 'currentAmount']],
     ['swirl', 'swirl', 'Like swirl', 'Where your likes collect', ['collectStyle', 'inflow', 'windPerLike', 'calmFlow', 'streamLength',

@@ -31,10 +31,24 @@
     moonSize: 1,
     moonPhase: 0.8,         // manual phase: 0 = new moon, 0.5 = full moon, 1 = new again (0.25 waxing half, 0.75 waning half)
     moonGlow: 0.6,          // halo around the moon
-    // clouds
-    clouds: 0.6,            // amount, 0 = clear sky
-    cloudSpeed: 1,
-    cloudOpacity: 0.55,
+    // northern lights (replaced the clouds in 1.19.0)
+    aurora: true,
+    auroraStyle: 'curtains', // 'curtains', 'veil' (moonlit veil), 'windblown' or 'corona' (rays from overhead)
+    auroraColors: 'classic', // 'classic', 'icy', 'pink', 'fire', 'rice' (the look's colours) or 'custom'
+    auroraTop: '#9646d7',    // custom colours: top, middle and lower edge
+    auroraBody: '#28e496',
+    auroraHem: '#c3ffd7',
+    auroraBright: 1,
+    auroraY: 0.24,          // where the lower edge hangs: share of the window height from the top
+    auroraHeight: 1,        // curtain length
+    auroraBands: 2,
+    auroraSpeed: 1,
+    auroraRays: 1,          // shimmering rays
+    auroraFringe: 0.25,      // pink lower edge (grows when they flare)
+    auroraGlow: 1,          // glow on the sky around them
+    auroraPulse: true,      // bright patches that drift along
+    auroraStorms: true,     // now and then a burst
+    auroraFlare: 1,         // how much a like makes them flare
     // wind
     windAmount: 1,          // how many wind streaks
     windSpeed: 1,           // wind strength
@@ -98,7 +112,7 @@
   const SETTINGS_KEY = 'iw.settings.v1';
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const num01 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const ENUMS = { menuAnim: ['cascade', 'smooth', 'off'], moonMode: ['live', 'manual'], collectStyle: ['swirl', 'blackhole', 'solar', 'galaxy'], currentShape: ['spiral', 'whirl', 'waves', 'eddies', 'figure8', 'straight'], currentSpin: ['random', 'cw', 'ccw'] };
+  const ENUMS = { auroraStyle: ['curtains', 'veil', 'windblown', 'corona'], auroraColors: ['classic', 'icy', 'pink', 'fire', 'rice', 'custom'], menuAnim: ['cascade', 'smooth', 'off'], moonMode: ['live', 'manual'], collectStyle: ['swirl', 'blackhole', 'solar', 'galaxy'], currentShape: ['spiral', 'whirl', 'waves', 'eddies', 'figure8', 'straight'], currentSpin: ['random', 'cw', 'ccw'] };
   function loadCfg() {
     const out = clone(DEFAULTS);
     try {
@@ -226,7 +240,7 @@
   // </site:styles>
 
   // ======================================================================
-  // Night sky: faint stars, the moon, drifting clouds and swirling wind (one canvas behind the page)
+  // Night sky: faint stars, the moon, northern lights and swirling wind (one canvas behind the page)
   // ======================================================================
   const canvas = document.createElement('canvas');
   canvas.id = 'iw-sky';
@@ -350,86 +364,186 @@
     return { x: p.x * w, y: p.y * h };
   }
 
-  // ---------- Clouds (a few soft cloud pictures, reused many times) ----------
-  let cloudSprites = [];
-  let clouds = [];
-  function makeCloudSprite(seed) {
-    const rnd = rng(seed);
-    const W = 420, H = 170;
-    const c = document.createElement('canvas');
-    c.width = W; c.height = H;
-    const q = c.getContext('2d');
-    // a row of soft puffs, taller in the middle
-    const n = 16 + Math.floor(rnd() * 10);
-    for (let i = 0; i < n; i++) {
-      const t = rnd();
-      const x = W * (0.12 + t * 0.76);
-      const bulge = Math.sin(t * Math.PI);
-      const y = H * (0.66 - bulge * 0.22 * (0.6 + rnd() * 0.6));
-      const r = H * (0.14 + bulge * 0.2 * rnd() + 0.05);
-      const g = q.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, 'rgba(255,255,255,0.55)');
-      g.addColorStop(0.6, 'rgba(255,255,255,0.25)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      q.fillStyle = g;
-      q.beginPath(); q.arc(x, y, r, 0, TAU); q.fill();
+  // ---------- Northern lights (they replaced the clouds in 1.19.0; a like makes them flare) ----------
+  // Drawn at a third of the size into their own canvas (columns of a soft gradient), then scaled up twice:
+  // once blurred for the glow and once sharp. Styles: curtains / veil / windblown / corona.
+  const AUR_SETS = {
+    classic: [[150, 70, 215], [40, 228, 150], [140, 255, 190], [255, 70, 165]],   // top, body, hem, lower edge
+    icy: [[120, 90, 255], [70, 175, 255], [215, 245, 255], [175, 110, 255]],
+    pink: [[255, 80, 160], [190, 90, 255], [255, 215, 240], [255, 140, 90]],
+    fire: [[255, 55, 70], [255, 140, 60], [255, 228, 180], [255, 60, 150]],
+  };
+  const AUR_Q = 3;
+  const aurCv = document.createElement('canvas'), aurX = aurCv.getContext('2d');
+  const aurGlowCv = document.createElement('canvas'), aurGX = aurGlowCv.getContext('2d');
+  let aurSprite = null, aurFringe = null, aurCols = null;
+  let aurFlare = 0, aurStorm = 0, aurStormT = 0, aurStormNext = 40 + Math.random() * 60;
+  const aurSurges = [];
+  const aHash = (k) => { let q = Math.imul(k | 0, 374761393) ^ 0x5bd1e995; q = Math.imul(q ^ (q >>> 13), 1274126177); return ((q ^ (q >>> 16)) >>> 0) / 4294967296; };
+  const aNoise = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f), a = aHash(i); return a + (aHash(i + 1) - a) * u; };
+  const rgbaA = (a, al) => 'rgba(' + a.join(',') + ',' + al + ')';
+  function auroraCols() {
+    const s = cfg.auroraColors;
+    if (AUR_SETS[s]) return AUR_SETS[s];
+    if (s === 'rice') {
+      return [mixArr(DEEP_A, [170, 90, 255], 0.45), mixArr(MID_A, LIGHT_A, 0.15), mixArr(LIGHT_A, [255, 255, 255], 0.3), mixArr(MID_A, [255, 80, 170], 0.6)];
     }
-    // colour it: moonlit on top, sky-coloured and darker below
-    q.globalCompositeOperation = 'source-atop';
-    const tint = q.createLinearGradient(0, H * 0.25, 0, H * 0.85);
-    tint.addColorStop(0, `rgb(${mixArr(LIGHT_A, MID_A, 0.25).join(',')})`);
-    tint.addColorStop(0.45, `rgb(${mixArr(MID_A, DEEP_A, 0.55).join(',')})`);
-    tint.addColorStop(1, `rgb(${mixArr(DEEP_A, [8, 10, 20], 0.55).join(',')})`);
-    q.fillStyle = tint;
-    q.fillRect(0, 0, W, H);
-    return c;
+    const ok = (v, d) => (/^#[0-9a-f]{6}$/i.test(v) ? hexArr(v) : d);
+    const top = ok(cfg.auroraTop, AUR_SETS.classic[0]);
+    return [top, ok(cfg.auroraBody, AUR_SETS.classic[1]), ok(cfg.auroraHem, AUR_SETS.classic[2]), mixArr(top, [255, 80, 170], 0.5)];
   }
-  function makeCloudSprites() {
-    cloudSprites = [11, 23, 37, 51, 68, 79].map(makeCloudSprite);
-  }
-  function newCloud(anywhere, layer) {
-    const { dx } = windVec();
-    const near = layer === 1;
-    const scale = near ? 0.9 + Math.random() * 0.9 : 0.4 + Math.random() * 0.45;
-    const cw = 420 * scale;
-    return {
-      sp: Math.floor(Math.random() * cloudSprites.length), layer, scale,
-      x: anywhere ? Math.random() * (w + cw) - cw : (dx >= 0 ? -cw - Math.random() * 200 : w + Math.random() * 200),
-      y: (near ? 0.05 + Math.random() * 0.75 : Math.random() * 0.55) * h - 60 * scale,
-      v: (near ? 14 : 6) * (0.7 + Math.random() * 0.6),
-      a: near ? 0.85 + Math.random() * 0.15 : 0.45 + Math.random() * 0.3,
-      flip: Math.random() < 0.5,
+  function makeAuroraSprites() {
+    aurCols = auroraCols();
+    const [top, body, hem, fr] = aurCols;
+    const mk = (H, stops) => {
+      const c = document.createElement('canvas');
+      c.width = 2; c.height = H;
+      const q = c.getContext('2d'), gr = q.createLinearGradient(0, 0, 0, H);
+      stops.forEach(([o, col, al]) => gr.addColorStop(o, rgbaA(col, al)));
+      q.fillStyle = gr; q.fillRect(0, 0, 2, H);
+      return c;
     };
+    aurSprite = mk(256, [[0, top, 0], [0.3, top, 0.1], [0.5, mixArr(top, body, 0.6), 0.32], [0.72, body, 0.75], [0.83, mixArr(body, hem, 0.6), 0.95], [0.87, body, 0.3], [0.93, body, 0.06], [1, body, 0]]);
+    aurFringe = mk(64, [[0, fr, 0], [0.4, fr, 0.7], [0.7, fr, 0.15], [1, fr, 0]]);
   }
-  function makeClouds() {
-    const n = Math.round(Math.min(18, w / 140) * cfg.clouds);
-    clouds = [];
-    for (let i = 0; i < n; i++) clouds.push(newCloud(true, i % 3 === 0 ? 1 : 0));
+  document.addEventListener('ww-like', () => {
+    if (!cfg.aurora || !(cfg.auroraFlare > 0)) return;
+    aurFlare = Math.min(2.5, aurFlare + cfg.auroraFlare);
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    aurSurges.push({ s: dir > 0 ? -0.1 : 1.1, dir, age: 0 });   // a bright wave runs along the lights
+    if (aurSurges.length > 4) aurSurges.shift();
+  });
+  function aurSurgeAt(s) {
+    let v = 0;
+    for (const sg of aurSurges) { const d = (s - sg.s) / 0.07; v += Math.exp(-d * d) * (1 - sg.age / 3) * 1.8; }
+    return v;
   }
-  function drawClouds(layer, dt) {
-    if (!cloudSprites.length) return;
-    const { dx } = windVec();
-    const dirX = dx >= 0 ? 1 : -1;
-    const mp = moonPos();
-    for (let i = 0; i < clouds.length; i++) {
-      const c = clouds[i];
-      if (c.layer !== layer) continue;
-      const cw = 420 * c.scale, ch = 170 * c.scale;
-      c.x += dirX * c.v * cfg.cloudSpeed * Math.max(0.3, Math.abs(dx) + 0.3) * dt * (reduceMotion ? 0.2 : 1);
-      if ((dirX > 0 && c.x > w + 40) || (dirX < 0 && c.x + cw < -40)) { clouds[i] = newCloud(false, c.layer); continue; }
-      // clouds near the moon catch more of its light
-      const dist = Math.hypot(c.x + cw / 2 - mp.x, c.y + ch / 2 - mp.y);
-      const lit = cfg.moon ? Math.max(0, 1 - dist / (moonR * 9)) * moonLitShare() : 0;
-      ctx.globalAlpha = Math.min(1, cfg.cloudOpacity * c.a * (1 + lit * 0.6));
-      if (c.flip) {
-        ctx.save(); ctx.translate(c.x + cw, c.y); ctx.scale(-1, 1);
-        ctx.drawImage(cloudSprites[c.sp], 0, 0, cw, ch);
-        ctx.restore();
-      } else {
-        ctx.drawImage(cloudSprites[c.sp], c.x, c.y, cw, ch);
-      }
+  function auroraBand(g, aw, ah, t, k, bands, boost, st) {
+    const veil = st === 'veil', wind = st === 'windblown';
+    const far = bands > 1 ? k / (bands - 1) : 0;   // 0 = front band
+    const x0 = aw * (veil ? -0.05 : -0.06 + 0.22 * ((k * 0.618) % 1));
+    const span = aw * (veil ? 1.1 : 0.78 + 0.3 * ((k * 0.41 + 0.3) % 1));
+    const n = Math.ceil(span * 1.4);
+    const baseY = ah * (cfg.auroraY + k * 0.065);
+    const H0 = ah * (veil ? 0.3 : 0.21) * cfg.auroraHeight * (1 - far * 0.25);
+    const fA = span * (veil ? 0.012 : wind ? 0.045 : 0.07);   // how deep the curtain folds
+    const dirX = windVec().dx >= 0 ? 1 : -1;
+    const drift = wind ? t * 0.9 * (cfg.windSpeed || 1) * -dirX : t * 0.12;
+    const rays = cfg.auroraRays * (veil ? 0.35 : 1);
+    const R = span / 5;
+    const alpha0 = 0.32 * cfg.auroraBright * (1 - far * 0.4);
+    const fringe = Math.min(1, cfg.auroraFringe + aurFlare * 0.35 + aurStorm * 0.5);
+    if (wind) { const lean = 0.4 * dirX; g.save(); g.transform(1, 0, -lean, 1, lean * baseY, 0); }
+    let px = null;
+    for (let i = 0; i <= n; i++) {
+      const s = i / n, bx = x0 + s * span;
+      const X = bx + fA * Math.sin(s * 7 + t * 0.21 + k * 2.1) + fA * 0.6 * Math.sin(s * 13.3 - t * 0.33 + k * 4.7);
+      const dX = px === null ? span / n : X - px;
+      px = X;
+      // brighter where the curtain folds and we look along it, dimmer where it faces us
+      const turn = 1 / (0.6 + Math.min(3, Math.abs(dX) / (span / n)));
+      const env = Math.pow(Math.sin(Math.PI * s), veil ? 1.4 : 1);
+      const ry = aNoise(s * R + drift + k * 31), ray = ry * ry;
+      const fine = aNoise(s * R * 3.7 - drift * 1.6 + k * 7);
+      const rf = 1 - 0.85 * rays + rays * (1.5 * ray + 0.3 * fine);
+      const patch = cfg.auroraPulse ? 0.55 + 0.75 * aNoise(s * 5 - t * 0.35 + k * 13) : 1;
+      const surge = aurSurgeAt(s);
+      const I = env * (veil ? 0.75 : 0.35 + 0.55 * turn) * rf * patch * (boost + surge);
+      if (I < 0.015) continue;
+      const sx = bx * AUR_Q;
+      let y = baseY + ah * 0.045 * Math.sin(sx * 0.004 + t * 0.1 + k * 2) + ah * 0.02 * Math.sin(sx * 0.011 - t * 0.23 + k);
+      if (veil) y += ah * 0.12 * Math.pow((s - 0.5) * 2, 2);
+      const H = H0 * (0.65 + 0.4 * aNoise(s * 3 - t * 0.05 + k * 7) + 0.55 * rays * ray) * (1 + 0.25 * Math.min(1.5, surge + aurFlare * 0.4));
+      const wd = Math.max(1, Math.abs(dX) + 0.7);
+      g.globalAlpha = Math.min(1, alpha0 * I);
+      g.drawImage(aurSprite, X, y - H * 0.84, wd, H);
+      const fa = alpha0 * I * Math.min(1, fringe + surge * 0.5) * 0.8;
+      if (fa > 0.02) { g.globalAlpha = Math.min(1, fa); g.drawImage(aurFringe, X, y - H * 0.08, wd, H * 0.16); }
     }
+    if (wind) g.restore();
+  }
+  function auroraCorona(g, aw, ah, t, boost) {
+    // rays fanning out from a point high overhead, as if the lights were right above you
+    const cx = aw * (0.5 + 0.05 * Math.sin(t * 0.03)), cy = ah * (cfg.auroraY - 0.34);
+    const N = Math.round(70 + 50 * cfg.auroraRays);
+    const L0 = ah * 0.55 * cfg.auroraHeight, alpha0 = 0.42 * cfg.auroraBright;
+    const fringe = Math.min(1, cfg.auroraFringe + aurFlare * 0.35 + aurStorm * 0.5);
+    for (let i = 0; i < N; i++) {
+      const u = (i + 0.5) / N;
+      const a = -1.3 + 2.6 * u + 0.03 * Math.sin(i * 12.9 + t * 0.05);
+      const n1 = aNoise(i * 0.37 + t * 0.4), n2 = aNoise(i * 1.31 - t * 0.9 + 50);
+      const patch = cfg.auroraPulse ? 0.55 + 0.75 * aNoise(u * 5 - t * 0.35) : 1;
+      const surge = aurSurgeAt(u);
+      const I = (0.25 + 0.75 * n1 * n1 + 0.4 * n2) * patch * (boost + surge) * Math.pow(Math.cos(a * 0.9), 0.7);
+      if (I < 0.02) continue;
+      const r0 = ah * (0.1 + 0.12 * aNoise(i * 0.7 + 9)), L = L0 * (0.55 + 0.6 * n1) * (1 + 0.2 * surge);
+      const wd = 1.2 + 2.2 * aNoise(i * 2.1 + 3);
+      g.save();
+      g.translate(cx, cy); g.rotate(a);
+      g.globalAlpha = Math.min(1, alpha0 * I);
+      g.drawImage(aurSprite, -wd / 2, r0, wd, L);
+      const fa = alpha0 * I * Math.min(1, fringe + surge * 0.5) * 0.8;
+      if (fa > 0.02) { g.globalAlpha = Math.min(1, fa); g.drawImage(aurFringe, -wd / 2, r0 + L * 0.84, wd, L * 0.2); }
+      g.restore();
+    }
+  }
+  function drawAurora(t, dt) {
+    if (!cfg.aurora) return;
+    if (!aurSprite) makeAuroraSprites();
+    const sp = cfg.auroraSpeed * (reduceMotion ? 0.3 : 1);
+    aurFlare = Math.max(0, aurFlare - dt * 0.45);
+    for (let i = aurSurges.length - 1; i >= 0; i--) {
+      const sg = aurSurges[i];
+      sg.age += dt; sg.s += sg.dir * dt * 0.42;
+      if (sg.age > 3) aurSurges.splice(i, 1);
+    }
+    // now and then a burst: the lights brighten for a while and the rays race
+    if (cfg.auroraStorms && !reduceMotion) {
+      aurStormNext -= dt;
+      if (aurStormNext <= 0) { aurStormT = 14; aurStormNext = 45 + Math.random() * 90; }
+    }
+    if (aurStormT > 0) { aurStormT -= dt; aurStorm = Math.min(1, (14 - aurStormT) / 2.5) * Math.min(1, Math.max(0, aurStormT) / 9); } else aurStorm = 0;
+    const boost = 1 + aurFlare * 0.7 + aurStorm * 0.8;
+    const at = t * sp * (1 + aurStorm * 0.8);
+    const aw = Math.ceil(w / AUR_Q), ah = Math.ceil(h / AUR_Q);
+    if (aurCv.width !== aw || aurCv.height !== ah) {
+      aurCv.width = aw; aurCv.height = ah;
+      aurGlowCv.width = Math.ceil(aw / 4); aurGlowCv.height = Math.ceil(ah / 4);
+    }
+    const g = aurX;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = 1;
+    g.clearRect(0, 0, aw, ah);
+    g.globalCompositeOperation = 'lighter';
+    if (cfg.auroraStyle === 'corona') auroraCorona(g, aw, ah, at, boost);
+    else {
+      const bands = Math.max(1, Math.min(4, Math.round(cfg.auroraBands)));
+      for (let k = bands - 1; k >= 0; k--) auroraBand(g, aw, ah, at, k, bands, boost, cfg.auroraStyle);
+    }
+    g.globalAlpha = 1;
+    aurGX.globalCompositeOperation = 'source-over';
+    aurGX.clearRect(0, 0, aurGlowCv.width, aurGlowCv.height);
+    aurGX.drawImage(aurCv, 0, 0, aurGlowCv.width, aurGlowCv.height);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    // a faint glow over the sky under the lights
+    const gl = cfg.auroraGlow * 0.06 * boost * Math.min(1.5, cfg.auroraBright);
+    if (gl > 0) {
+      const yc = Math.max(0.05, cfg.auroraY) * h, body = aurCols[1];
+      const gg = ctx.createLinearGradient(0, yc - h * 0.35, 0, yc + h * 0.15);
+      gg.addColorStop(0, rgbaA(body, 0));
+      gg.addColorStop(0.65, rgbaA(body, gl));
+      gg.addColorStop(1, rgbaA(body, 0));
+      ctx.fillStyle = gg;
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.globalAlpha = Math.min(1, 0.3 * cfg.auroraGlow);
+    if (ctx.globalAlpha > 0) ctx.drawImage(aurGlowCv, 0, 0, w, h);
     ctx.globalAlpha = 1;
+    ctx.drawImage(aurCv, 0, 0, w, h);
+    ctx.restore();
   }
 
   // ---------- Wind: streaks that follow the wind and curl around slowly wandering eddies ----------
@@ -726,13 +840,11 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     makeStars();
     renderMoon();
-    if (!cloudSprites.length) makeCloudSprites();
-    makeClouds();
     makeEddies();
     makeWind();
   }
   // called by the cog menu
-  function repaintSky() { renderMoon(); makeCloudSprites(); }
+  function repaintSky() { renderMoon(); aurSprite = null; }
 
   let lastT = 0, skyTime = 0;
   function draw(t) {
@@ -778,11 +890,10 @@
       ctx.drawImage(moonCv, mp.x - S / 2, mp.y - S / 2, S, S);
     }
 
-    drawClouds(0, dt);
+    drawAurora(skyTime, dt);
     moveEddies(skyTime);
     drawWind(dt);
     drawCurrents(dt);
-    drawClouds(1, dt);
     ctx.restore();
   }
 
@@ -1702,7 +1813,7 @@
     const MODE_KEY = 'rice.menuMode';
     let menuMode = 'simple';
     try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
-    const SIMPLE = new Set(['moon', 'clouds', 'windAmount', 'gusts', 'currentShape', 'panels', 'darkMode', 'likeEffect', 'collectStyle', 'likeReact', 'showCount']);
+    const SIMPLE = new Set(['moon', 'aurora', 'auroraStyle', 'auroraColors', 'auroraBright', 'windAmount', 'gusts', 'currentShape', 'panels', 'darkMode', 'likeEffect', 'collectStyle', 'likeReact', 'showCount']);
     const modeBar = h('div', 'igm-modebar');
     const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
       const b = h('button', 'igm-mode', t);
@@ -1831,7 +1942,6 @@
     const x2 = (v) => v.toFixed(2).replace(/0$/, '') + '×';
     const deg = (v) => Math.round(v) + '°';
     const remoon = () => renderMoon();
-    const reclouds = () => makeClouds();
     const rewind = () => makeWind();
     const phaseName = (v) => {
       const p = ((v % 1) + 1) % 1;
@@ -1854,18 +1964,42 @@
       ['Reset moon position', () => { cfg.pos.moon = clone(DEFAULTS.pos.moon); saveCfg(); }],
     ]);
 
-    // ----- Clouds and sky -----
-    section('Clouds and sky');
-    addSlider('Cloud amount', 'clouds', 0, 1.5, 0.05, pct, reclouds);
-    addSlider('Cloud speed', 'cloudSpeed', 0, 4, 0.1, x2, () => {});
-    addSlider('Cloud opacity', 'cloudOpacity', 0.1, 1, 0.05, pct, () => {});
+    // ----- Northern lights and sky -----
+    section('Northern lights and sky');
+    const reaurora = () => { aurSprite = null; };
+    addToggle('Northern lights', 'aurora', () => {});
+    addSelect('Style', 'auroraStyle', [['curtains', 'Curtains'], ['veil', 'Moonlit veil'], ['windblown', 'Windblown'], ['corona', 'Corona (overhead)']], () => {});
+    addSelect('Colours', 'auroraColors', [['classic', 'Classic green'], ['icy', 'Icy blue'], ['pink', 'Pink storm'], ['fire', 'Red sky'], ['rice', 'Match the look'], ['custom', 'Custom']], reaurora);
+    [['auroraTop', 'Top colour'], ['auroraBody', 'Middle colour'], ['auroraHem', 'Lower edge colour']].forEach(([key, label]) => {
+      const r = h('div', 'igm-row');
+      r.appendChild(h('span', 'igm-lab', label));
+      const ci = document.createElement('input');
+      ci.type = 'color';
+      ci.addEventListener('input', () => { cfg[key] = ci.value; cfg.auroraColors = 'custom'; reaurora(); saveCfg(); syncAll(); });
+      syncers.push(() => { ci.value = cfg[key]; });
+      r.appendChild(ci);
+      r.dataset.k = key;
+      menu.appendChild(r);
+    });
+    addSlider('Brightness', 'auroraBright', 0.2, 2, 0.05, pct, () => {});
+    addSlider('Height in the sky', 'auroraY', 0.08, 0.6, 0.01, (v) => Math.round((1 - v) * 100) + '%', () => {});
+    addSlider('Curtain length', 'auroraHeight', 0.4, 2, 0.05, x2, () => {});
+    addSlider('Bands', 'auroraBands', 1, 4, 1, (v) => String(Math.round(v)), () => {});
+    addSlider('Speed', 'auroraSpeed', 0, 3, 0.05, x2, () => {});
+    addSlider('Rays', 'auroraRays', 0, 2, 0.05, x2, () => {});
+    addSlider('Pink lower edge', 'auroraFringe', 0, 1, 0.05, pct, () => {});
+    addSlider('Sky glow', 'auroraGlow', 0, 2, 0.05, x2, () => {});
+    addToggle('Shifting bright patches', 'auroraPulse', () => {});
+    addToggle('Bursts now and then', 'auroraStorms', () => {});
+    addSlider('Flare on like', 'auroraFlare', 0, 2, 0.05, x2, () => {});
+    addButtons([['Preview a burst', () => { aurStormT = 14; }]]);
     addSlider('Faint stars', 'stars', 0, 1.5, 0.05, pct, () => makeStars());
 
     // ----- Wind -----
     section('Wind');
     addSlider('Wind streaks', 'windAmount', 0, 2.5, 0.1, x2, rewind);
     addSlider('Wind strength', 'windSpeed', 0.1, 3, 0.05, x2, () => {});
-    addSlider('Wind direction', 'windDir', 0, 359, 1, deg, () => { reclouds(); });
+    addSlider('Wind direction', 'windDir', 0, 359, 1, deg, () => {});
     addSlider('Swirl', 'swirl', 0, 2.5, 0.05, x2, () => {});
     addSlider('Eddies', 'eddies', 0, 8, 1, (v) => String(Math.round(v)), () => makeEddies());
     addSlider('Streak length', 'trail', 0.2, 2.5, 0.05, x2, () => {});
@@ -1981,7 +2115,7 @@
           cfg.colors[key] = ci.value;
           cfg.preset = 'custom';
           setPalette(); fxApi.refreshPalette(); saveCfg(); sel.value = 'custom';
-          clearTimeout(tm); tm = setTimeout(repaintSky, 120);   // moon and cloud pictures
+          clearTimeout(tm); tm = setTimeout(repaintSky, 120);   // moon and northern lights colours
         });
         colorInputs[key] = ci;
         syncers.push(() => { ci.value = cfg.colors[key]; });
@@ -1994,7 +2128,7 @@
     {
       const LOCAL_KEY = 'ww.presets.v1';
       // settings that make up a look; site-only things like positions stay out
-      const SHARE = ['preset', 'colors', 'moon', 'moonMode', 'moonSize', 'moonPhase', 'moonGlow', 'clouds', 'cloudSpeed', 'cloudOpacity',
+      const SHARE = ['preset', 'colors', 'moon', 'moonMode', 'moonSize', 'moonPhase', 'moonGlow', 'aurora', 'auroraStyle', 'auroraColors', 'auroraTop', 'auroraBody', 'auroraHem', 'auroraBright', 'auroraY', 'auroraHeight', 'auroraBands', 'auroraSpeed', 'auroraRays', 'auroraFringe', 'auroraGlow', 'auroraPulse', 'auroraStorms', 'auroraFlare',
         'windAmount', 'windSpeed', 'windDir', 'swirl', 'eddies', 'trail', 'leaves', 'gusts', 'currentShape', 'currentTight', 'currentSpin', 'currentAmount', 'stars', 'menuAnim',
         'likeEffect', 'collectStyle', 'likeReact', 'reactSpeed', 'reactGlow', 'reactTime', 'arms', 'twist', 'armWidth', 'coreSize', 'looseDust', 'dust', 'galaxyBase', 'bhSize', 'bhDisc',
         'bhGlow', 'bhGrains', 'bhJets', 'solarPlanets', 'solarMoons', 'sunSize', 'solarOrbits', 'solarBelt', 'swirlSize', 'swirlSpeed', 'inflow', 'windPerLike', 'streamLength', 'calmFlow', 'flatness',
@@ -2052,7 +2186,7 @@
             cfg[k] = v;
           }
         });
-        setPalette(); fxApi.refreshPalette(); repaintSky(); makeStars(); makeClouds(); makeEddies(); makeWind();
+        setPalette(); fxApi.refreshPalette(); repaintSky(); makeStars(); makeEddies(); makeWind();
         saveCfg(); applyCfg(); syncAll(); fxApi.reshape();
       }
       function currentLook() {
@@ -2190,7 +2324,7 @@
       b.textContent = 'Reset all settings';
       const fresh = clone(DEFAULTS);
       Object.keys(fresh).forEach((k) => { cfg[k] = fresh[k]; });
-      setPalette(); fxApi.refreshPalette(); repaintSky(); makeStars(); makeClouds(); makeEddies(); makeWind();
+      setPalette(); fxApi.refreshPalette(); repaintSky(); makeStars(); makeEddies(); makeWind();
       saveCfg(); applyCfg(); syncAll();
     }, true]]);
     menu.appendChild(h('div', 'igm-note', 'Saved in this browser for instagram.com.'));
