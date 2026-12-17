@@ -463,6 +463,8 @@ const PARTS = {
   ],
   gem: [
     ['cave', 'cave', 'Cave', 'The rock, the lake and dripping water', ['caveLight', 'ceilShape', 'waterLevel', 'reflection', 'drips', 'overlayCave']],
+    ['shimmer', 'wave', 'Lake shimmer', 'Water light moving on the walls', ['shimmer', 'shimmerStrength', 'shimmerSpeed', 'shimmerSize',
+      'shimmerWidth', 'shimmerReach', 'shimmerColor', 'shimmerCol', 'shimmerLike']],
     ['gems', 'gem', 'Gems', 'The gems glowing in the rock', ['gemSet', 'gemColA', 'gemColB', 'gemColC', 'gemCut', 'gems', 'gemSize',
       'gemGlow', 'gemSparkle', 'gemPulse', 'gemShine', 'gemVary', 'gemCluster']],
     ['light', 'sun', 'Light', 'Rays from above and the dark below', ['lightX', 'rayCount', 'rayIntensity', 'raySway', 'rayDepth',

@@ -13,7 +13,7 @@ a gust in the wind, a burst of bubbles in the water.
 | **Space** ✦ A black sky full of twinkling stars. Each like sends a star flying into your own galaxy, which grows as you go. Prefer something different? Make it a black hole or a little solar system. | <img src="docs/screenshots/instagram-stars.jpg" alt="Instagram with Space"> |
 | **Wind** 🌙 A night sky with northern lights you can restyle (curtains, veil, windblown or corona) or soft clouds if you prefer, swirling wind and a moon that follows the real moon phase. Every like stirs up a gust that swirls into the wind. | <img src="docs/screenshots/youtube-night-wind.jpg" alt="YouTube with Wind"> |
 | **Underwater** 🐟 Deep blue water with light falling from above, gentle currents and schools of fish swimming with the flow. Likes send up bubbles. | <img src="docs/screenshots/x-underwater.jpg" alt="X with Underwater"> |
-| **Gem cave** 💎 A dark cave around a still lake, with gems of every colour glowing in the rock and light falling from above. Each like knocks a gem loose and it drops into the lake. | |
+| **Gem cave** 💎 A dark cave around a still lake, with gems of every colour glowing in the rock and light falling from above, while water light shimmers on the walls. Each like knocks a gem loose and it drops into the lake. | |
 
 Use one look everywhere, or a different one on each site.
 

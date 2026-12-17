@@ -167,5 +167,10 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   REJECTED, no ceiling texture): `ceilEdge(u)` gives the ceiling outline, dropping toward the walls (`side`) with lumps;
   `cfg.ceilShape` domes (user's pick, default) / vault / rugged / ledges (`LEDGES`), menu "Ceiling shape" in Cave
   (Simple too). The field cache is keyed on it (F.CS). Stalactite tips use ceilAt(). Sketches: screenshots/gem-ceiling/.
+- 1.24.0 (user: water light like an underwater photo on the cave walls, "limit only for the cave walls"): Lake shimmer =
+  `drawShine()` in the gem looks, canvas `#<p>-shine` after the cave (screen blend; on IG/PN drawn into the specks with
+  the rock). Worley-style moving net at 1/3 size, 20 updates/s, masked by `shineMask()` to solid rock (rockLum alpha 255,
+  softened) and fading up from the lake. Keys shimmer, shimmerStrength/Speed/Size/Width/Reach, shimmerColor
+  theme|white|gems|custom + shimmerCol, shimmerLike. Popup part "Lake shimmer". Sketches: screenshots/gem-caustics/.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

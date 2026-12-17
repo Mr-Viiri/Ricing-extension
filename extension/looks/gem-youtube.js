@@ -107,6 +107,15 @@
     gemPulse: 0.5,          // the gems in the wall slowly breathe their glow
     gemFallSpeed: 1,        // how fast a liked gem falls
     gemCut: 'mixed',        // 'mixed' or one cut
+    shimmer: true,          // water light thrown up from the lake onto the rock walls (1.24.0)
+    shimmerStrength: 0.6,
+    shimmerSpeed: 1,
+    shimmerSize: 1,         // size of the light net
+    shimmerWidth: 1,        // thickness of its lines
+    shimmerReach: 0.6,      // how far up the walls it climbs (share of the cave height)
+    shimmerColor: 'theme',  // 'theme', 'white', 'gems' or 'custom'
+    shimmerCol: '#9fe8ff',
+    shimmerLike: true,      // a like stirs the lake: the light brightens and quickens for a moment
     ceilShape: 'domes',     // the ceiling's outline: 'domes' (user's pick, 1.23.0), 'vault', 'rugged' or 'ledges'
     likeGem: true,          // a like knocks a gem out of the wall into the lake
     gemsPerLike: 1,
@@ -126,6 +135,7 @@
     curlShape: ['spiral', 'whirl', 'waves', 'eddies', 'eight', 'straight'], curlSpin: ['mixed', 'cw', 'ccw'],
     gemSet: ['jewels', 'theme', 'sapphire', 'amethyst', 'emerald', 'ruby', 'topaz', 'diamond', 'custom'],
     ceilShape: ['vault', 'rugged', 'ledges', 'domes'],
+    shimmerColor: ['theme', 'white', 'gems', 'custom'],
     gemCut: ['mixed', 'round', 'oval', 'emerald', 'princess', 'cushion', 'pear', 'marquise', 'heart', 'trillion', 'hexagon', 'brilliant', 'raw'], ...SITE_ENUMS };
   function loadCfg() {
     const out = clone(DEFAULTS);
@@ -216,6 +226,8 @@
       z-index: ${Z_SKY}; pointer-events: none;
     }
     #yc-water { background: transparent; mix-blend-mode: screen; }
+    #yc-shine { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: ${Z_SKY}; pointer-events: none; mix-blend-mode: screen; filter: blur(1.2px); }
+    html.yc-off #yc-shine { display: none !important; }
     #yc-cave { background: var(--yc-bg); opacity: 0; transition: opacity .8s ease; }
     #yc-cave.yc-ready { opacity: 1; }
     ${OVERLAY ? '#yc-cave, #yc-water { display: none !important; } #yc-specks { mix-blend-mode: screen; }' : ''}
@@ -383,7 +395,7 @@
     if (OVERLAY) {
       // over the page: the water picture goes into this canvas too, and photos and videos are kept clear
       applyMask(sctx, 0, 0, w, h);
-      if (caveReady) { sctx.globalAlpha = num01(+cfg.overlayCave, 0, 1); sctx.drawImage(caveCv, 0, 0, w, h); sctx.globalAlpha = 1; }
+      if (caveReady) { sctx.globalAlpha = num01(+cfg.overlayCave, 0, 1); sctx.drawImage(caveCv, 0, 0, w, h); if (cfg.shimmer && shMask) { sctx.globalCompositeOperation = 'lighter'; sctx.drawImage(shineCv, 0, 0, w, h); sctx.globalCompositeOperation = 'source-over'; } sctx.globalAlpha = 1; }
       sctx.globalCompositeOperation = 'lighter';
       sctx.drawImage(canvas, 0, 0, w, h);
       sctx.globalCompositeOperation = 'source-over';
@@ -1633,6 +1645,7 @@
     }
     rx.putImageData(img, 0, 0);
     rockLum = Dt; rockSW = SW; rockSH = SH;
+    shineMask();
     p.imageSmoothingQuality = 'high';
     p.drawImage(rc, 0, 0, W, H);
     // drops of light on the stalactite tips
@@ -1917,6 +1930,102 @@
     }
   }
 
+  // ---------- Lake shimmer (1.24.0): moving water light on the rock walls ----------
+  // Drawn at 1/3 size, only where the cave is solid rock (rockLum alpha 255), fading up from the lake.
+  const shineCv = document.createElement('canvas');
+  shineCv.id = 'yc-shine';
+  caveCv.after(shineCv);
+  const shctx = shineCv.getContext('2d');
+  const SHQ = 3;
+  let shMask = null, shW = 0, shH = 0, shImg = null, shWater = 0, shT = 0, shKick = 0, shAcc = 0, shDirty = false;
+  const shHash = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+  function shineMask() {
+    shMask = null;
+    if (!rockLum) return;
+    shW = Math.max(1, Math.ceil(w / SHQ)); shH = Math.max(1, Math.ceil(h / SHQ));
+    shineCv.width = shW; shineCv.height = shH;
+    shImg = shctx.createImageData(shW, shH);
+    let a = new Float32Array(shW * shH), b = new Float32Array(shW * shH);
+    for (let y = 0; y < shH; y++) for (let x = 0; x < shW; x++) {
+      const q = (Math.min(rockSH - 1, Math.floor(y / shH * rockSH)) * rockSW + Math.min(rockSW - 1, Math.floor(x / shW * rockSW))) * 4;
+      a[y * shW + x] = rockLum[q + 3] === 255 ? Math.min(1, 0.35 + (rockLum[q] * 0.3 + rockLum[q + 1] * 0.59 + rockLum[q + 2] * 0.11) / 70) : 0;
+    }
+    const r = 3;
+    for (let pass = 0; pass < 2; pass++) {                 // soften twice (box blur across, then down) so the edges fade in
+      for (let y = 0; y < shH; y++) { let s = 0; const o = y * shW;
+        for (let x = -r; x < shW + r; x++) { if (x + r < shW) s += a[o + x + r]; if (x - r - 1 >= 0) s -= a[o + x - r - 1]; if (x >= 0 && x < shW) b[o + x] = s / (2 * r + 1); } }
+      for (let x = 0; x < shW; x++) { let s = 0;
+        for (let y = -r; y < shH + r; y++) { if (y + r < shH) s += b[(y + r) * shW + x]; if (y - r - 1 >= 0) s -= b[(y - r - 1) * shW + x]; if (y >= 0 && y < shH) a[y * shW + x] = s / (2 * r + 1); } }
+    }
+    for (let i = 0; i < a.length; i++) a[i] = Math.min(1, Math.max(0, (a[i] - 0.35) / 0.5));
+    shMask = a;
+    shWater = Math.round(WATER / SHQ);
+    shDirty = true;
+  }
+  function shineColor() {
+    const c = cfg.shimmerColor;
+    if (c === 'white') return [235, 245, 255];
+    if (c === 'custom') return hexOr(cfg.shimmerCol, [159, 232, 255]);
+    if (c === 'gems') { const g = gemCols()[0]; return g.map((v) => Math.round(v * 0.7 + 255 * 0.3)); }
+    return LIGHT_A.map((v) => Math.round(v * 0.8 + 255 * 0.2));
+  }
+  let shPts = null, shI0 = 0, shJ0 = 0, shRows = 0;
+  function shineCells(i0, i1, j0, j1, t, k) {             // the moving points of one net layer for this frame
+    shI0 = i0; shJ0 = j0; shRows = j1 - j0 + 1;
+    const n = (i1 - i0 + 1) * shRows * 2;
+    if (!shPts || shPts.length < n) shPts = new Float32Array(n * 2);
+    let o = 0;
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      shPts[o++] = i + 0.5 + 0.38 * Math.sin(t * (0.6 + shHash(i, j, 1 + k)) + 6.28 * shHash(i, j, 2 + k));
+      shPts[o++] = j + 0.5 + 0.38 * Math.cos(t * (0.5 + shHash(i, j, 3 + k)) + 6.28 * shHash(i, j, 4 + k));
+    }
+  }
+  function shineEdge(u, v) {                              // distance between the nearest two points = bright where it is small
+    const i = Math.floor(u), j = Math.floor(v); let f1 = 9, f2 = 9;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      const o = ((i + a - shI0) * shRows + (j + b - shJ0)) * 2;
+      const dx = shPts[o] - u, dy = shPts[o + 1] - v, dd = dx * dx + dy * dy;
+      if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd;
+    }
+    return Math.sqrt(f2) - Math.sqrt(f1);
+  }
+  function drawShine(dt) {
+    const on = cfg.shimmer && shMask && caveReady && !off;
+    shineCv.style.display = on && !OVERLAY ? '' : 'none';
+    if (!on) return;
+    shKick = Math.max(0, shKick - dt / 2.5);
+    shT += dt * 0.5 * Math.max(0, +cfg.shimmerSpeed || 0) * (1 + shKick * 2) * (reduceMotion ? 0.2 : 1);
+    shAcc += dt;
+    if (shAcc < 1 / 20 && !shDirty) return;              // 20 updates a second is plenty for slow water light
+    shAcc = 0; shDirty = false;
+    const S = 34 * Math.max(0.3, +cfg.shimmerSize || 1), SX = 1.6, wd = 0.24 * Math.max(0.3, +cfg.shimmerWidth || 1);
+    const reach = Math.max(4, num01(+cfg.shimmerReach, 0.1, 1) * shWater), str = 0.5 * Math.max(0, +cfg.shimmerStrength) * (1 + shKick * 1.6);
+    const col = shineColor(), D = shImg.data, top = Math.max(0, Math.floor(shWater - reach)), t = shT;
+    D.fill(0);
+    const maxU = shW / (S * 0.6 * SX) * 1.9 + 9, maxV = shWater / (S * 0.6) * 1.9 + 5;
+    for (let layer = 0; layer < 2; layer++) {
+      const sc = layer ? 1.9 : 1, lt = layer ? t * 1.3 : t, lw = layer ? wd * 1.2 : wd, gain = layer ? 0.35 : 0.75;
+      shineCells(-3, Math.ceil(maxU) + 2, -3, Math.ceil(maxV) + 2, lt, layer * 5);
+      for (let y = top; y < shWater; y++) {
+        const near = 1 - (shWater - y) / reach, fade = Math.pow(Math.max(0, near), 1.4), sy = S * (0.6 + 0.4 * (1 - near));
+        if (fade <= 0.01) continue;
+        for (let x = 0; x < shW; x++) {
+          const k = y * shW + x, m = shMask[k] * fade;
+          if (m < 0.02) continue;
+          let u = x / (sy * SX), v = y / sy;
+          u += 0.2 * Math.sin(v * 1.7 + t * 0.6); v += 0.2 * Math.sin(u * 1.3 - t * 0.5);
+          if (layer) { u = u * sc + 7; v = v * sc + 3; }
+          const l = Math.max(0, 1 - shineEdge(u, v) / lw), I = l * l * gain;
+          if (I <= 0) continue;
+          const o = k * 4, al = Math.min(255, D[o + 3] + I * m * str * 255 * (layer && D[o + 3] ? 1.6 : 1));
+          D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = al;
+        }
+      }
+    }
+    shctx.putImageData(shImg, 0, 0);
+  }
+  document.addEventListener('ww-like', () => { if (cfg.shimmerLike) shKick = 1; });
+
   // ---------- Size and drawing ----------
   let scale = 0.5;
   function resize() {
@@ -1954,6 +2063,7 @@
     const slow = reduceMotion ? 0.15 : 1;
     time += dt * slow;
     rayT += dt * slow * cfg.raySway;
+    drawShine(dt);
     if (gl) {
       const f3 = (a) => a.map((v) => v / 255);
       gl.uniform2f(U.uRes, canvas.width, canvas.height);
@@ -2154,7 +2264,7 @@
     const MODE_KEY = 'rice.menuMode';
     let menuMode = 'simple';
     try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
-    const SIMPLE = new Set(['caveLight', 'ceilShape', 'gemSet', 'gemCut', 'gems', 'gemSize', 'gemGlow', 'gemPulse', 'gemCluster', 'rayIntensity', 'traceType', 'postDim', 'panels', 'darkMode', 'likeGem', 'likeReact', 'overlayCave']);
+    const SIMPLE = new Set(['caveLight', 'ceilShape', 'shimmer', 'shimmerStrength', 'shimmerSpeed', 'gemSet', 'gemCut', 'gems', 'gemSize', 'gemGlow', 'gemPulse', 'gemCluster', 'rayIntensity', 'traceType', 'postDim', 'panels', 'darkMode', 'likeGem', 'likeReact', 'overlayCave']);
     const modeBar = h('div', 'igm-modebar');
     const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
       const b = h('button', 'igm-mode', t);
@@ -2295,6 +2405,26 @@
     addSlider('Lake level', 'waterLevel', 0.55, 0.95, 0.01, pct, recave);
     addSlider('Reflection in the lake', 'reflection', 0, 1, 0.05, pct, recave);
     addSlider('Dripping water', 'drips', 0, 3, 0.1, x2, () => {});
+    // ----- Lake shimmer -----
+    addToggle('Lake shimmer on the walls', 'shimmer', () => { shDirty = true; });
+    addSlider('Shimmer strength', 'shimmerStrength', 0, 1.5, 0.05, pct, () => { shDirty = true; });
+    addSlider('Shimmer speed', 'shimmerSpeed', 0, 3, 0.05, x2, () => {});
+    addSlider('Shimmer size', 'shimmerSize', 0.4, 2.5, 0.05, x2, () => { shDirty = true; });
+    addSlider('Shimmer lines', 'shimmerWidth', 0.4, 2, 0.05, x2, () => { shDirty = true; });
+    addSlider('How far up the walls', 'shimmerReach', 0.1, 1, 0.05, pct, () => { shDirty = true; });
+    addSelect('Shimmer colour', 'shimmerColor', [['theme', 'Theme light'], ['white', 'White'], ['gems', 'Gem colour'], ['custom', 'Custom']], () => { shDirty = true; });
+    {
+      const r = h('div', 'igm-row');
+      r.appendChild(h('span', 'igm-lab', 'Custom shimmer colour'));
+      const ci = document.createElement('input');
+      ci.type = 'color';
+      ci.addEventListener('input', () => { cfg.shimmerCol = ci.value; cfg.shimmerColor = 'custom'; saveCfg(); syncAll(); shDirty = true; });
+      syncers.push(() => { ci.value = cfg.shimmerCol; });
+      r.appendChild(ci);
+      r.dataset.k = 'shimmerCol';
+      menu.appendChild(r);
+    }
+    addToggle('A like stirs the shimmer', 'shimmerLike', () => {});
     if (OVERLAY) addSlider('Rock over the page', 'overlayCave', 0, 1, 0.05, pct, () => {});
 
     // ----- Gems -----
@@ -2463,7 +2593,7 @@
     {
       const LOCAL_KEY = 'gem.presets.v1';
       // settings that make up a look; site-only things like positions stay out
-      const SHARE = ['preset', 'colors', 'caveLight', 'ceilShape', 'waterLevel', 'reflection', 'drips', 'gems', 'gemSize', 'gemGlow', 'gemSparkle', 'gemSet', 'gemCut', 'gemColA', 'gemColB', 'gemColC', 'gemVary', 'gemCluster', 'gemShine', 'gemPulse', 'gemFallSpeed', 'likeGem', 'gemsPerLike', 'surfaceHeight', 'lightX',
+      const SHARE = ['preset', 'colors', 'caveLight', 'ceilShape', 'shimmer', 'shimmerStrength', 'shimmerSpeed', 'shimmerSize', 'shimmerWidth', 'shimmerReach', 'shimmerColor', 'shimmerCol', 'shimmerLike', 'waterLevel', 'reflection', 'drips', 'gems', 'gemSize', 'gemGlow', 'gemSparkle', 'gemSet', 'gemCut', 'gemColA', 'gemColB', 'gemColC', 'gemVary', 'gemCluster', 'gemShine', 'gemPulse', 'gemFallSpeed', 'likeGem', 'gemsPerLike', 'surfaceHeight', 'lightX',
         'currents', 'currentSpeed', 'currentDir', 'swirl', 'eddies', 'streakLength', 'curls', 'curlShape', 'curlTight', 'curlSpin', 'curlCount', 'curlSmooth', 'curlFish', 'rayCount', 'rayIntensity', 'raySway', 'rayDepth', 'rayAngle', 'haze', 'darkness', 'grain',
         'traceType', 'traceAmount', 'traceSpeed', 'traceSize', 'traceTrail', 'fishColor', 'vortex', 'vortexX', 'particles', 'particleSize',
         'drift', 'likeEffect', 'bubbles', 'likeFish', 'likeFishCount', 'likeFishSize', 'likeFishSpeed', 'likeFishGlow', 'likeReact', 'reactSpeed', 'reactGlow', 'reactTime', 'postDim', 'menuAnim'];
