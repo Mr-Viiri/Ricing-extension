@@ -62,7 +62,7 @@ and share it with a friend.
 
 ## Install
 
-1. Download [`ricing-extension-1.15.0.zip`](dist/ricing-extension-1.15.0.zip) (use the **Download raw file** button
+1. Download [`ricing-extension-1.25.0.zip`](dist/ricing-extension-1.25.0.zip) (use the **Download raw file** button
    at the top right).
 2. In Firefox, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on...** and pick the zip.
 3. Click the ✦ icon in the toolbar (pin it from the puzzle-piece menu if you like) and choose your looks.
