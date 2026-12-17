@@ -529,6 +529,62 @@ const FPS_ROWS = [['0', 'Auto', 'As smooth as your screen allows'], ['60', '60 f
   ['20', '20 fps', null], ['15', '15 fps', 'Lightest on your computer']];
 const MODE_ROWS = [['simple', 'Simple', 'Just the main settings'], ['advanced', 'Advanced', 'Every slider and colour']];
 
+// Menu theme picker (1.16.0, user picked "rows with preview + colours"): a small drawn preview of each theme,
+// its line and its palette, a radio on the right.
+const THEMES = [
+  { id: 'classic', name: 'Classic', line: 'Simple dark rows', bg: '#2b2a33', row: '#3b3a45', ink: '#fbfbfe', acc: '#ff5aa5',
+    pal: ['#2b2a33', '#3b3a45', '#ff5aa5', '#b48cff', '#ffd27a'] },
+  { id: 'cosmic', name: 'Aurora', line: 'Northern lights, sparkles, moons', dash: true, ink: '#CBEFEB', acc: '#48A89A',
+    bg: 'radial-gradient(120% 70% at 50% 0%, #48A89A88, transparent 60%), linear-gradient(#053931, #000)',
+    pal: ['#CBEFEB', '#48A89A', '#00524D', '#053931', '#000000'] },
+  { id: 'orbit', name: 'Orbit', line: 'Storm grey star map', orbit: true, bg: '#39464F', row: '#48555E', ink: '#8A98A1', acc: '#8597A5',
+    pal: ['#8597A5', '#8A98A1', '#7E8B93', '#70808F', '#48555E'] },
+];
+function themePreview(t) {
+  const d = el('div', 'tp-mini');
+  d.style.background = t.bg;
+  if (t.orbit) { const c = el('div', 'tp-orb'); c.style.borderColor = t.acc; d.appendChild(c); }
+  for (let i = 0; i < 2; i++) {
+    const r = el('div', 'tp-row');
+    if (i === 1) {
+      if (t.dash) r.style.outline = '1px dashed ' + t.acc;
+      else r.style.background = t.row;
+      if (t.orbit) r.style.borderLeft = '2px solid ' + t.acc;
+    }
+    const dot = el('span', 'tp-dot' + (t.dash && i === 1 ? ' tp-dia' : ''));
+    dot.style.background = i === 1 ? t.acc : t.ink;
+    dot.style.opacity = i === 1 ? 1 : 0.5;
+    const bar = el('span', 'tp-bar');
+    bar.style.background = t.ink;
+    bar.style.opacity = i === 1 ? 0.9 : 0.45;
+    bar.style.width = i === 1 ? '70%' : '40%';
+    r.append(dot, bar);
+    d.appendChild(r);
+  }
+  return d;
+}
+function themePicker(done) {
+  const cur = theme();
+  const g = el('div', 'tp');
+  for (const t of THEMES) {
+    const on = t.id === cur;
+    const b = el('button', 'tp-pick' + (on ? ' on' : ''));
+    b.type = 'button';
+    b.appendChild(themePreview(t));
+    const tx = el('div', 'tp-tx');
+    tx.appendChild(el('div', 'tp-name', t.name));
+    tx.appendChild(el('div', 'tp-line', t.line));
+    const pal = el('div', 'tp-pal');
+    for (const c of t.pal) { const sw = el('span'); sw.style.background = c; pal.appendChild(sw); }
+    tx.appendChild(pal);
+    b.appendChild(tx);
+    b.appendChild(el('span', 'tp-radio' + (on ? ' on' : '')));
+    b.addEventListener('click', () => { if (!on) { setTheme(t.id); done(); } });
+    g.appendChild(b);
+  }
+  return g;
+}
+
 async function settingsPage() {
   const m = document.getElementById('menu');
   m.textContent = '';
@@ -544,9 +600,7 @@ async function settingsPage() {
     }
   };
   m.appendChild(el('div', 'title', 'Menu theme'));
-  choice([['classic', 'Classic', 'Simple dark rows'], ['cosmic', 'Aurora', 'Moving northern lights, sparkles and moons'],
-    ['orbit', 'Orbit', 'Storm grey star map, thin lines and markers']],
-    theme(), (v) => { setTheme(v); lastPage = null; settingsPage(); });
+  m.appendChild(themePicker(() => { lastPage = null; settingsPage(); }));
   m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Menu animations'));
   choice([['1', '1 · Calm', 'Soft fades and slides only'], ['2', '2 · Lively', 'Rows glide in, glows and gentle motion'],

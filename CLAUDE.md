@@ -125,5 +125,8 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   the rice": Space = nebula + twinkling star tiles, Wind = dusky glass + drifting gusts + breeze line under the title,
   Underwater = light ripples + rising bubbles (water gradient accent uses mid > light). Look off = plain panel.
   `--st-*` colours now also fall back to the water vars. Honours the tracker's own animations switch and reduced motion.
+- 1.16.0 (user picked "B · rows with preview + colours" from 3 mockups): Settings > Menu theme is `themePicker()` in
+  popup.js: one row per entry of `THEMES` with a drawn `themePreview()` (64x42), line, palette dots and a radio; CSS
+  "Menu theme picker" block (.tp-*) before the animation block. New menu theme? Add it to THEMES too.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.
