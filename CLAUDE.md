@@ -150,6 +150,9 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   Keys aurora, auroraColors (classic/icy/pink/fire/rice/custom + auroraTop/Body/Hem), auroraBright, auroraY,
   auroraHeight, auroraBands, auroraSpeed, auroraRays, auroraFringe, auroraGlow, auroraPulse, auroraStorms (a burst every
   45-135 s; "Preview a burst" button), auroraFlare. A `ww-like` flares them and sends a bright wave along (aurSurges).
-  Popup PARTS wind 'sky' = Northern lights (icon `aurora`). Sketches that led here: project files screenshots/wind-aurora/.
+  Popup PARTS wind 'sky' = Northern lights (icon `aurora`).
+  1.19.1 (user: "they look sharp, smooth them out, and better"): `auroraSoft` (Softness, default 0.7) blurs the small
+  canvas (ctx.filter, shifted copies as fallback) and widens rays; 3 tinted sprites (`aurTints`) picked in slow patches
+  for colour shifts; fold overlap capped so folds stop burning white. Sketches that led here: project files screenshots/wind-aurora/.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

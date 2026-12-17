@@ -49,6 +49,7 @@
     auroraPulse: true,      // bright patches that drift along
     auroraStorms: true,     // now and then a burst
     auroraFlare: 1,         // how much a like makes them flare
+    auroraSoft: 0.7,        // softness: 0 = crisp rays, more = smoother, hazier lights
     // wind
     windAmount: 1,          // how many wind streaks
     windSpeed: 1,           // wind strength
@@ -377,7 +378,8 @@
   const AUR_Q = 3;
   const aurCv = document.createElement('canvas'), aurX = aurCv.getContext('2d');
   const aurGlowCv = document.createElement('canvas'), aurGX = aurGlowCv.getContext('2d');
-  let aurSprite = null, aurFringe = null, aurCols = null;
+  const aurSoftCv = document.createElement('canvas'), aurSX = aurSoftCv.getContext('2d');   // the soft (blurred) copy
+  let aurSprite = null, aurFringe = null, aurCols = null, aurTints = [];
   let aurFlare = 0, aurStorm = 0, aurStormT = 0, aurStormNext = 40 + Math.random() * 60;
   const aurSurges = [];
   const aHash = (k) => { let q = Math.imul(k | 0, 374761393) ^ 0x5bd1e995; q = Math.imul(q ^ (q >>> 13), 1274126177); return ((q ^ (q >>> 16)) >>> 0) / 4294967296; };
@@ -404,7 +406,13 @@
       q.fillStyle = gr; q.fillRect(0, 0, 2, H);
       return c;
     };
-    aurSprite = mk(256, [[0, top, 0], [0.3, top, 0.1], [0.5, mixArr(top, body, 0.6), 0.32], [0.72, body, 0.75], [0.83, mixArr(body, hem, 0.6), 0.95], [0.87, body, 0.3], [0.93, body, 0.06], [1, body, 0]]);
+    // three tints of the same curtain: plain, a little towards the top colour, and paler; the bands pick
+    // between them in slow patches, so the colour shifts along the lights like it does in real ones
+    aurTints = [0, 0.3, -0.25].map((k) => {
+      const b = k >= 0 ? mixArr(body, top, k) : mixArr(body, hem, -k);
+      return mk(256, [[0, top, 0], [0.28, top, 0.1 + Math.max(0, k) * 0.1], [0.5, mixArr(top, b, 0.6), 0.3], [0.7, b, 0.65], [0.8, mixArr(b, hem, 0.5), 0.8], [0.86, b, 0.35], [0.94, b, 0.06], [1, b, 0]]);
+    });
+    aurSprite = aurTints[0];
     aurFringe = mk(64, [[0, fr, 0], [0.4, fr, 0.7], [0.7, fr, 0.15], [1, fr, 0]]);
   }
   document.addEventListener('ww-like', () => {
@@ -426,30 +434,31 @@
     const span = aw * (veil ? 1.1 : 0.78 + 0.3 * ((k * 0.41 + 0.3) % 1));
     const n = Math.ceil(span * 1.4);
     const baseY = ah * (cfg.auroraY + k * 0.065);
-    const H0 = ah * (veil ? 0.3 : 0.21) * cfg.auroraHeight * (1 - far * 0.25);
+    const H0 = ah * (veil ? 0.3 : 0.26) * cfg.auroraHeight * (1 - far * 0.25);
     const fA = span * (veil ? 0.012 : wind ? 0.045 : 0.07);   // how deep the curtain folds
     const dirX = windVec().dx >= 0 ? 1 : -1;
     const drift = wind ? t * 0.9 * (cfg.windSpeed || 1) * -dirX : t * 0.12;
     const rays = cfg.auroraRays * (veil ? 0.35 : 1);
-    const R = span / 5;
-    const alpha0 = 0.32 * cfg.auroraBright * (1 - far * 0.4);
+    const R = span / 5 / (1 + cfg.auroraSoft);   // wider rays when softer
+    const alpha0 = 0.42 * cfg.auroraBright * (1 - far * 0.4);
     const fringe = Math.min(1, cfg.auroraFringe + aurFlare * 0.35 + aurStorm * 0.5);
     if (wind) { const lean = 0.4 * dirX; g.save(); g.transform(1, 0, -lean, 1, lean * baseY, 0); }
     let px = null;
     for (let i = 0; i <= n; i++) {
       const s = i / n, bx = x0 + s * span;
-      const X = bx + fA * Math.sin(s * 7 + t * 0.21 + k * 2.1) + fA * 0.6 * Math.sin(s * 13.3 - t * 0.33 + k * 4.7);
+      const X = bx + Math.sqrt(Math.sin(Math.PI * s)) * (fA * Math.sin(s * 7 + t * 0.21 + k * 2.1) + fA * 0.6 * Math.sin(s * 13.3 - t * 0.33 + k * 4.7));
       const dX = px === null ? span / n : X - px;
       px = X;
       // brighter where the curtain folds and we look along it, dimmer where it faces us
-      const turn = 1 / (0.6 + Math.min(3, Math.abs(dX) / (span / n)));
-      const env = Math.pow(Math.sin(Math.PI * s), veil ? 1.4 : 1);
+      // folds turned edge-on stack many columns, so they come out brighter by themselves; keep them from burning white
+      const turn = Math.min(1, 0.3 + Math.abs(dX) / (span / n));
+      const env = Math.pow(Math.sin(Math.PI * s), 1.5);
       const ry = aNoise(s * R + drift + k * 31), ray = ry * ry;
-      const fine = aNoise(s * R * 3.7 - drift * 1.6 + k * 7);
-      const rf = 1 - 0.85 * rays + rays * (1.5 * ray + 0.3 * fine);
+      const fine = aNoise(s * R * 2.2 - drift * 1.6 + k * 7);
+      const rf = 1 - 0.8 * rays + rays * (1.5 * ray + 0.15 * fine);
       const patch = cfg.auroraPulse ? 0.55 + 0.75 * aNoise(s * 5 - t * 0.35 + k * 13) : 1;
       const surge = aurSurgeAt(s);
-      const I = env * (veil ? 0.75 : 0.35 + 0.55 * turn) * rf * patch * (boost + surge);
+      const I = env * (veil ? 0.75 : 0.9) * turn * rf * patch * (boost + surge);
       if (I < 0.015) continue;
       const sx = bx * AUR_Q;
       let y = baseY + ah * 0.045 * Math.sin(sx * 0.004 + t * 0.1 + k * 2) + ah * 0.02 * Math.sin(sx * 0.011 - t * 0.23 + k);
@@ -457,7 +466,8 @@
       const H = H0 * (0.65 + 0.4 * aNoise(s * 3 - t * 0.05 + k * 7) + 0.55 * rays * ray) * (1 + 0.25 * Math.min(1.5, surge + aurFlare * 0.4));
       const wd = Math.max(1, Math.abs(dX) + 0.7);
       g.globalAlpha = Math.min(1, alpha0 * I);
-      g.drawImage(aurSprite, X, y - H * 0.84, wd, H);
+      const tn = aNoise(s * 2.5 + t * 0.04 + k * 5) * 1.5 + far * 0.8;   // back bands lean to the top colour
+      g.drawImage(aurTints[tn > 1.25 ? 1 : tn < 0.35 ? 2 : 0], X, y - H * 0.84, wd, H);
       const fa = alpha0 * I * Math.min(1, fringe + surge * 0.5) * 0.8;
       if (fa > 0.02) { g.globalAlpha = Math.min(1, fa); g.drawImage(aurFringe, X, y - H * 0.08, wd, H * 0.16); }
     }
@@ -509,6 +519,7 @@
     const aw = Math.ceil(w / AUR_Q), ah = Math.ceil(h / AUR_Q);
     if (aurCv.width !== aw || aurCv.height !== ah) {
       aurCv.width = aw; aurCv.height = ah;
+      aurSoftCv.width = aw; aurSoftCv.height = ah;
       aurGlowCv.width = Math.ceil(aw / 4); aurGlowCv.height = Math.ceil(ah / 4);
     }
     const g = aurX;
@@ -543,7 +554,25 @@
     ctx.globalAlpha = Math.min(1, 0.3 * cfg.auroraGlow);
     if (ctx.globalAlpha > 0) ctx.drawImage(aurGlowCv, 0, 0, w, h);
     ctx.globalAlpha = 1;
-    ctx.drawImage(aurCv, 0, 0, w, h);
+    // Softness: blur the small picture before it is scaled up (Firefox and Chrome know canvas filters;
+    // elsewhere a few shifted copies do the same job)
+    const bl = cfg.auroraSoft * 1.6;
+    let pic = aurCv;
+    if (bl > 0.05) {
+      aurSX.globalCompositeOperation = 'source-over';
+      aurSX.clearRect(0, 0, aw, ah);
+      if ('filter' in aurSX) {
+        aurSX.filter = 'blur(' + bl.toFixed(2) + 'px)';
+        aurSX.drawImage(aurCv, 0, 0);
+        aurSX.filter = 'none';
+      } else {
+        aurSX.globalCompositeOperation = 'lighter';
+        for (const [ox, oy] of [[-bl, 0], [bl, 0], [0, -bl], [0, bl]]) { aurSX.globalAlpha = 0.25; aurSX.drawImage(aurCv, ox, oy); }
+        aurSX.globalAlpha = 1;
+      }
+      pic = aurSoftCv;
+    }
+    ctx.drawImage(pic, 0, 0, w, h);
     ctx.restore();
   }
 
@@ -2022,6 +2051,7 @@
     addSlider('Bands', 'auroraBands', 1, 4, 1, (v) => String(Math.round(v)), () => {});
     addSlider('Speed', 'auroraSpeed', 0, 3, 0.05, x2, () => {});
     addSlider('Rays', 'auroraRays', 0, 2, 0.05, x2, () => {});
+    addSlider('Softness', 'auroraSoft', 0, 1.5, 0.05, pct, () => {});
     addSlider('Pink lower edge', 'auroraFringe', 0, 1, 0.05, pct, () => {});
     addSlider('Sky glow', 'auroraGlow', 0, 2, 0.05, x2, () => {});
     addToggle('Shifting bright patches', 'auroraPulse', () => {});
@@ -2164,7 +2194,7 @@
     {
       const LOCAL_KEY = 'ww.presets.v1';
       // settings that make up a look; site-only things like positions stay out
-      const SHARE = ['preset', 'colors', 'moon', 'moonMode', 'moonSize', 'moonPhase', 'moonGlow', 'aurora', 'auroraStyle', 'auroraColors', 'auroraTop', 'auroraBody', 'auroraHem', 'auroraBright', 'auroraY', 'auroraHeight', 'auroraBands', 'auroraSpeed', 'auroraRays', 'auroraFringe', 'auroraGlow', 'auroraPulse', 'auroraStorms', 'auroraFlare',
+      const SHARE = ['preset', 'colors', 'moon', 'moonMode', 'moonSize', 'moonPhase', 'moonGlow', 'aurora', 'auroraStyle', 'auroraColors', 'auroraTop', 'auroraBody', 'auroraHem', 'auroraBright', 'auroraY', 'auroraHeight', 'auroraBands', 'auroraSpeed', 'auroraRays', 'auroraSoft', 'auroraFringe', 'auroraGlow', 'auroraPulse', 'auroraStorms', 'auroraFlare',
         'windAmount', 'windSpeed', 'windDir', 'swirl', 'eddies', 'trail', 'leaves', 'gusts', 'currentShape', 'currentTight', 'currentSpin', 'currentAmount', 'stars', 'menuAnim',
         'likeEffect', 'collectStyle', 'likeReact', 'reactSpeed', 'reactGlow', 'reactTime', 'arms', 'twist', 'armWidth', 'coreSize', 'looseDust', 'dust', 'galaxyBase', 'bhSize', 'bhDisc',
         'bhGlow', 'bhGrains', 'bhJets', 'solarPlanets', 'solarMoons', 'sunSize', 'solarOrbits', 'solarBelt', 'swirlSize', 'swirlSpeed', 'inflow', 'windPerLike', 'streamLength', 'calmFlow', 'flatness',
