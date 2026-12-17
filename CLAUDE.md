@@ -163,5 +163,9 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   'custom' + gemColA/B/C (colour rows), gemVary (size variety), gemCluster (gems grow next to others, often same colour),
   gemShine (facet brightness, in cutGem), gemPulse (wall gems breathe glow each frame via cached `pulseSprite()` per
   colour, in drawGems), gemFallSpeed (liked gems fall slower/faster). Simple adds gemSize, gemPulse, gemCluster.
+- 1.23.0 (user: the cave ceiling was "a straight line", wants it to look like a cave ceiling; textures were tried and
+  REJECTED, no ceiling texture): `ceilEdge(u)` gives the ceiling outline, dropping toward the walls (`side`) with lumps;
+  `cfg.ceilShape` domes (user's pick, default) / vault / rugged / ledges (`LEDGES`), menu "Ceiling shape" in Cave
+  (Simple too). The field cache is keyed on it (F.CS). Stalactite tips use ceilAt(). Sketches: screenshots/gem-ceiling/.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

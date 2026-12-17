@@ -462,7 +462,7 @@ const PARTS = {
     ['colours', 'palette', 'Colours', 'Preset and the main colours', ['@Preset', '@Water', '@Light rays', '@Highlights']],
   ],
   gem: [
-    ['cave', 'cave', 'Cave', 'The rock, the lake and dripping water', ['caveLight', 'waterLevel', 'reflection', 'drips', 'overlayCave']],
+    ['cave', 'cave', 'Cave', 'The rock, the lake and dripping water', ['caveLight', 'ceilShape', 'waterLevel', 'reflection', 'drips', 'overlayCave']],
     ['gems', 'gem', 'Gems', 'The gems glowing in the rock', ['gemSet', 'gemColA', 'gemColB', 'gemColC', 'gemCut', 'gems', 'gemSize',
       'gemGlow', 'gemSparkle', 'gemPulse', 'gemShine', 'gemVary', 'gemCluster']],
     ['light', 'sun', 'Light', 'Rays from above and the dark below', ['lightX', 'rayCount', 'rayIntensity', 'raySway', 'rayDepth',

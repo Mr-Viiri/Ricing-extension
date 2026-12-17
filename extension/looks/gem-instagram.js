@@ -148,6 +148,7 @@
     gemPulse: 0.5,          // the gems in the wall slowly breathe their glow
     gemFallSpeed: 1,        // how fast a liked gem falls
     gemCut: 'mixed',        // 'mixed' or one cut
+    ceilShape: 'domes',     // the ceiling's outline: 'domes' (user's pick, 1.23.0), 'vault', 'rugged' or 'ledges'
     likeGem: true,          // a like knocks a gem out of the wall into the lake
     gemsPerLike: 1,
     postDim: 0.3,           // dark veil behind the posts so text stays readable over the light
@@ -165,6 +166,7 @@
   const ENUMS = { menuAnim: ['cascade', 'smooth', 'off'], traceType: ['flow', 'fish', 'school', 'bigfish', 'bubbles', 'plankton', 'jellyfish', 'off'],
     curlShape: ['spiral', 'whirl', 'waves', 'eddies', 'eight', 'straight'], curlSpin: ['mixed', 'cw', 'ccw'],
     gemSet: ['jewels', 'theme', 'sapphire', 'amethyst', 'emerald', 'ruby', 'topaz', 'diamond', 'custom'],
+    ceilShape: ['vault', 'rugged', 'ledges', 'domes'],
     gemCut: ['mixed', 'round', 'oval', 'emerald', 'princess', 'cushion', 'pear', 'marquise', 'heart', 'trillion', 'hexagon', 'brilliant', 'raw'], ...SITE_ENUMS };
   function loadCfg() {
     const out = clone(DEFAULTS);
@@ -1462,7 +1464,24 @@
   const ridged = (px, py) => { let v = 0, amp = 0.55, f = 1; for (let k = 0; k < 5; k++) { const n = 1 - Math.abs(vn(px * f + 31 * k, py * f + 7 * k) * 2 - 1); v += amp * n * n; f *= 2.1; amp *= 0.48; } return v; };
   const STAL = Array.from({ length: 26 }, (_, k) => ({ u: hsh(k, 3), wd: 0.006 + hsh(k, 4) * 0.02, len: 0.06 + hsh(k, 5) * 0.22, drip: hsh(k, 6) < 0.6 }));
   const stal = (u) => { let m = 0; for (const s of STAL) { const t2 = 1 - Math.abs(u - s.u) / s.wd; if (t2 > 0) m = Math.max(m, s.len * Math.pow(t2, 1.6)); } return m; };
-  const ceilAt = (u) => 0.07 + 0.05 * fbm(u * 4, 1.3, 3) + stal(u);
+  // The ceiling's lower edge (share of the height), uneven like real rock; the stalactites hang from it.
+  // It drops down at both sides to meet the walls, so the cavern reads as a vault, not a flat lid.
+  const LEDGES = Array.from({ length: 7 }, (_, k) => ({ u: 0.08 + 0.84 * (k + 0.2 + 0.6 * hsh(k, 51)) / 7, wd: 0.04 + hsh(k, 52) * 0.07, d: 0.07 + hsh(k, 53) * 0.11 }));
+  const ceilEdge = (u) => {
+    const kind = cfg.ceilShape, side = Math.pow(Math.abs(u - 0.5) * 2, 2.2);   // 0 in the middle, 1 at the walls
+    const lumps = 0.035 * fbm(u * 7, 1.3, 3) + 0.014 * fbm(u * 24, 4.1, 3) + 0.005 * vn(u * 80, 2.2);
+    if (kind === 'vault') return 0.03 + 0.22 * side + 0.035 * Math.sin(u * 11 + 1) * (1 - side) + lumps * 1.3;   // a high arch with lumps
+    if (kind === 'rugged') return 0.06 + 0.14 * side + 0.16 * Math.max(0, fbm(u * 5, 3.3, 4) - 0.3) + 0.05 * Math.abs(vn(u * 16, 6.6) - 0.5) * 2 + lumps * 1.4;
+    if (kind === 'ledges') {                           // heavy masses of rock hanging lower here and there
+      let m = 0;
+      for (const l of LEDGES) { const x = (u - l.u) / l.wd; if (Math.abs(x) < 1) m = Math.max(m, l.d * Math.pow(1 - x * x, 0.45)); }
+      return 0.05 + 0.12 * side + m + lumps;
+    }
+    // domes (default): a row of bell-shaped pockets between rock ribs
+    const p = u * 9 + 0.8 * fbm(u * 3, 5.5, 2), q = p - Math.floor(p);
+    return 0.06 + 0.13 * side + 0.12 * Math.pow(Math.abs(q - 0.5) * 2, 2.5) * (0.6 + 0.8 * hsh(Math.floor(p), 61)) + lumps * 0.8;
+  };
+  const ceilAt = (u) => ceilEdge(u) + stal(u);
   const wallEdge = (u, v) => { const ex = (u - 0.5) / 0.37, ey = (v - 0.47) / 0.5; return ex * ex + ey * ey - (1 + 0.5 * (fbm(u * 3.2, v * 3.2, 4) - 0.5)); };
   const hgt = (u, v) => ridged(u * 7, v * 5) * 0.75 + fbm(u * 22, v * 22, 3) * 0.25;
 
@@ -1497,7 +1516,7 @@
   let field = null, caveJob = 0, caveTimer = 0, caveReady = false;
   let WATER = 0, tips = [], wallGems = [], restGems = [], fallGems = [], ripples = [], chips = [], drops = [], twinkles = [];
   function buildField(SW, SH, LX, job, done) {
-    const n = SW * SH, F = { SW, SH, LX, A: new Float32Array(n), S: new Float32Array(n), RD: new Float32Array(n),
+    const n = SW * SH, F = { SW, SH, LX, CS: cfg.ceilShape, A: new Float32Array(n), S: new Float32Array(n), RD: new Float32Array(n),
       SP: new Float32Array(n), PU: new Float32Array(n), CR: new Float32Array(n), DK: new Float32Array(n),
       FS: new Float32Array(n), N: new Float32Array(n) };
     let j = 0;
@@ -1640,7 +1659,7 @@
     tips = [];
     p.globalCompositeOperation = 'lighter';
     for (const s of STAL) {
-      const tx = s.u * W, ty = (0.07 + 0.05 * fbm(s.u * 4, 1.3, 3) + s.len) * H;
+      const tx = s.u * W, ty = ceilAt(s.u) * H;
       if (!s.drip || ty > H * 0.5) continue;
       tips.push({ x: tx, y: ty - 4 });
       const g2 = p.createRadialGradient(tx, ty - 6, 0, tx, ty - 6, 10);
@@ -1747,7 +1766,7 @@
       bakeGems();
       caveCv.classList.add('ic-ready');
     };
-    if (field && field.SW === SW && field.SH === SH && field.LX === LX) finish(field);
+    if (field && field.SW === SW && field.SH === SH && field.LX === LX && field.CS === cfg.ceilShape) finish(field);
     else buildField(SW, SH, LX, job, finish);
   }
   function queueCave(regem) {
@@ -2184,7 +2203,7 @@
     const MODE_KEY = 'rice.menuMode';
     let menuMode = 'simple';
     try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
-    const SIMPLE = new Set(['caveLight', 'gemSet', 'gemCut', 'gems', 'gemSize', 'gemGlow', 'gemPulse', 'gemCluster', 'rayIntensity', 'traceType', 'postDim', 'panels', 'darkMode', 'likeGem', 'likeReact', 'overlayCave']);
+    const SIMPLE = new Set(['caveLight', 'ceilShape', 'gemSet', 'gemCut', 'gems', 'gemSize', 'gemGlow', 'gemPulse', 'gemCluster', 'rayIntensity', 'traceType', 'postDim', 'panels', 'darkMode', 'likeGem', 'likeReact', 'overlayCave']);
     const modeBar = h('div', 'igm-modebar');
     const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
       const b = h('button', 'igm-mode', t);
@@ -2321,6 +2340,7 @@
     const regem = () => queueCave(true);
     section('Cave');
     addSlider('Cavern light', 'caveLight', 0, 2, 0.05, pct, recave);
+    addSelect('Ceiling shape', 'ceilShape', [['domes', 'Domed pockets'], ['vault', 'High vault'], ['rugged', 'Rugged rock'], ['ledges', 'Hanging ledges']], regem);
     addSlider('Lake level', 'waterLevel', 0.55, 0.95, 0.01, pct, recave);
     addSlider('Reflection in the lake', 'reflection', 0, 1, 0.05, pct, recave);
     addSlider('Dripping water', 'drips', 0, 3, 0.1, x2, () => {});
@@ -2492,7 +2512,7 @@
     {
       const LOCAL_KEY = 'gem.presets.v1';
       // settings that make up a look; site-only things like positions stay out
-      const SHARE = ['preset', 'colors', 'caveLight', 'waterLevel', 'reflection', 'drips', 'gems', 'gemSize', 'gemGlow', 'gemSparkle', 'gemSet', 'gemCut', 'gemColA', 'gemColB', 'gemColC', 'gemVary', 'gemCluster', 'gemShine', 'gemPulse', 'gemFallSpeed', 'likeGem', 'gemsPerLike', 'surfaceHeight', 'lightX',
+      const SHARE = ['preset', 'colors', 'caveLight', 'ceilShape', 'waterLevel', 'reflection', 'drips', 'gems', 'gemSize', 'gemGlow', 'gemSparkle', 'gemSet', 'gemCut', 'gemColA', 'gemColB', 'gemColC', 'gemVary', 'gemCluster', 'gemShine', 'gemPulse', 'gemFallSpeed', 'likeGem', 'gemsPerLike', 'surfaceHeight', 'lightX',
         'currents', 'currentSpeed', 'currentDir', 'swirl', 'eddies', 'streakLength', 'curls', 'curlShape', 'curlTight', 'curlSpin', 'curlCount', 'curlSmooth', 'curlFish', 'rayCount', 'rayIntensity', 'raySway', 'rayDepth', 'rayAngle', 'haze', 'darkness', 'grain',
         'traceType', 'traceAmount', 'traceSpeed', 'traceSize', 'traceTrail', 'fishColor', 'vortex', 'vortexX', 'particles', 'particleSize',
         'drift', 'likeEffect', 'bubbles', 'likeFish', 'likeFishCount', 'likeFishSize', 'likeFishSpeed', 'likeFishGlow', 'likeReact', 'reactSpeed', 'reactGlow', 'reactTime', 'postDim', 'menuAnim'];
