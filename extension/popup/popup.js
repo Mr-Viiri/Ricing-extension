@@ -185,6 +185,85 @@ function looksUsing(look) {
   return Object.keys(RICE.SITES).filter((id) => state.sites[id].look === look).map((id) => RICE.SITES[id].name);
 }
 
+// ---------- rice picker (1.17.0, user picked "tabs + site chips") ----------
+// Tabs for the three rices; under them the chosen rice's little scene with a chip per site (tap = on / off,
+// the same as ticking it on the rice's page) and a row into that rice's page (per-site gears and settings).
+const RICE_SCENE = {
+  stars: { acc: '#b48cff', line: 'Stars and your own galaxy',
+    bg: 'radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 20%, #fff, transparent), '
+      + 'radial-gradient(1.5px 1.5px at 85% 70%, #ffd27a, transparent), radial-gradient(1px 1px at 35% 80%, #fff, transparent), '
+      + 'radial-gradient(1px 1px at 55% 55%, #fff, transparent), radial-gradient(40% 30% at 60% 50%, #ff5aa566, transparent 70%), '
+      + 'radial-gradient(70% 50% at 60% 50%, #b48cff55, transparent 70%), #05040f' },
+  wind: { acc: '#9db8ff', line: 'Night sky, clouds and the moon',
+    bg: 'radial-gradient(9px 9px at 88% 16%, #f3ecd2 60%, transparent 70%), radial-gradient(60% 18% at 30% 62%, #c6d4ff33, transparent 70%), '
+      + 'radial-gradient(50% 14% at 70% 82%, #c6d4ff26, transparent 70%), linear-gradient(#26305e, #0a0d1c)' },
+  water: { acc: '#4fd1e0', line: 'Deep water, light and fish',
+    bg: 'radial-gradient(2px 2px at 25% 70%, transparent 50%, #bff3ff99 60%, transparent 75%), '
+      + 'radial-gradient(1.5px 1.5px at 80% 40%, transparent 40%, #bff3ff88 55%, transparent 75%), '
+      + 'repeating-linear-gradient(105deg, transparent 0 14px, #7fe3ff14 14px 20px), linear-gradient(#0f5a86, #03111f)' },
+};
+function ricePicker() {
+  const here = siteOfTab();
+  let cur = null;
+  try { cur = localStorage.getItem('rice.riceTab'); } catch (e) { /* ignore */ }
+  if (here && state.sites[here].look !== 'off' && !ricePicker.picked) cur = state.sites[here].look;
+  if (!RICE_SCENE[cur]) cur = 'stars';
+  const sc = RICE_SCENE[cur];
+  const g = el('div', 'rp');
+  g.style.setProperty('--ra', sc.acc);
+  const tabs = el('div', 'rp-tabs');
+  for (const look of ['stars', 'wind', 'water']) {
+    const t = el('button', 'rp-tab' + (look === cur ? ' on' : ''));
+    t.type = 'button';
+    t.style.setProperty('--ra', RICE_SCENE[look].acc);
+    t.appendChild(icon(RICE_ICON[look]));
+    t.appendChild(el('span', null, RICE.LOOKS[look].name));
+    t.addEventListener('click', () => {
+      if (look === cur) return;
+      ricePicker.picked = true;
+      try { localStorage.setItem('rice.riceTab', look); } catch (e) { /* ignore */ }
+      lastPage = 'main';
+      mainMenu();
+    });
+    tabs.appendChild(t);
+  }
+  g.appendChild(tabs);
+  const card = el('div', 'rp-card');
+  card.style.background = sc.bg;
+  card.appendChild(el('div', 'rp-line', sc.line));
+  const chips = el('div', 'rp-chips');
+  const chip = (label, on, click) => {
+    const c = el('button', 'rp-chip' + (on ? ' on' : ''));
+    c.type = 'button';
+    if (on) c.appendChild(icon('check'));
+    c.appendChild(el('span', null, label));
+    c.addEventListener('click', click);
+    chips.appendChild(c);
+  };
+  for (const [id, site] of Object.entries(RICE.SITES)) {
+    const on = state.sites[id].look === cur;
+    chip(site.name, on, () => { state.sites[id].look = on ? 'off' : cur; save(id); lastPage = 'main'; mainMenu(); });
+  }
+  const tab = RICE_TAB[cur];
+  chip('New tab', state.newtab === tab, () => {
+    state.newtab = tab;
+    try { localStorage.setItem('rice.newtab', tab); } catch (e) { /* ignore */ }
+    save();
+    lastPage = 'main';
+    mainMenu();
+  });
+  card.appendChild(chips);
+  const more = el('button', 'rp-more');
+  more.type = 'button';
+  more.appendChild(icon('gear'));
+  more.appendChild(el('span', null, RICE.LOOKS[cur].name + ' settings per site'));
+  more.appendChild(icon('right'));
+  more.addEventListener('click', () => riceMenu(cur));
+  card.appendChild(more);
+  g.appendChild(card);
+  return g;
+}
+
 // ---------- main menu ----------
 function mainMenu() {
   const m = document.getElementById('menu');
@@ -210,15 +289,7 @@ function mainMenu() {
     } }));
   }
   m.appendChild(sep());
-  for (const look of ['stars', 'wind', 'water']) {
-    const on = looksUsing(look);
-    const nt = state.newtab === RICE_TAB[look] ? ['New tab'] : [];
-    const all = on.concat(nt);
-    m.appendChild(item({
-      ic: RICE_ICON[look], label: RICE.LOOKS[look].name, sub: all.length ? all.join(', ') : 'Not used',
-      endIcon: 'right', onClick: () => riceMenu(look),
-    }));
-  }
+  m.appendChild(ricePicker());
   m.appendChild(sep());
   m.appendChild(item({ ic: 'chart', label: 'Tracker', sub: 'Your likes', endIcon: 'right', onClick: trackerPage }));
   m.appendChild(item({ ic: 'gear', label: 'Settings', sub: 'Theme, animations, frame rate', endIcon: 'right', onClick: settingsPage }));

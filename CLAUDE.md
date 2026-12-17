@@ -128,5 +128,9 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 - 1.16.0 (user picked "B · rows with preview + colours" from 3 mockups): Settings > Menu theme is `themePicker()` in
   popup.js: one row per entry of `THEMES` with a drawn `themePreview()` (64x42), line, palette dots and a radio; CSS
   "Menu theme picker" block (.tp-*) before the animation block. New menu theme? Add it to THEMES too.
+- 1.17.0 (user picked "F · tabs + site chips" from 3 mockups): the main menu's rice rows are now `ricePicker()`:
+  Space / Wind / Underwater tabs (starts on the open site's rice, else localStorage `rice.riceTab`), the rice's CSS
+  scene (`RICE_SCENE`) with a chip per site + New tab (tap = on/off, same as the rice page) and "<rice> settings per
+  site >" into `riceMenu()`. CSS "Rice picker" block (.rp-*), with Aurora/Orbit tweaks.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.
