@@ -159,5 +159,9 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   1.21.0 (user: "northern lights OR clouds"): key `sky` aurora|clouds|none replaced the `aurora` switch; the old cloud code
   is back (clouds/cloudSpeed/cloudOpacity, drawn only when sky = clouds). Menu rows for the other sky are hidden
   (`skyOnly`/`refreshSkyRows`, like the collection-style rows). Popup part "Sky". Sketches that led here: project files screenshots/wind-aurora/.
+- 1.22.0 (user: "add customizability to the gemstones"; the Wind sky work above stays as it is): Gem cave keys gemSet
+  'custom' + gemColA/B/C (colour rows), gemVary (size variety), gemCluster (gems grow next to others, often same colour),
+  gemShine (facet brightness, in cutGem), gemPulse (wall gems breathe glow each frame via cached `pulseSprite()` per
+  colour, in drawGems), gemFallSpeed (liked gems fall slower/faster). Simple adds gemSize, gemPulse, gemCluster.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

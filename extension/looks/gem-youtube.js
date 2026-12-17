@@ -97,7 +97,15 @@
     gemSize: 1,
     gemGlow: 1,
     gemSparkle: 1,          // how often a gem in the wall catches the light
-    gemSet: 'jewels',       // 'jewels', 'theme', 'sapphire', 'amethyst', 'emerald', 'ruby', 'topaz', 'diamond'
+    gemSet: 'jewels',       // 'jewels', 'theme', 'sapphire', 'amethyst', 'emerald', 'ruby', 'topaz', 'diamond' or 'custom'
+    gemColA: '#ff508c',     // custom gem colours (gemSet 'custom')
+    gemColB: '#46c8ff',
+    gemColC: '#ffc850',
+    gemVary: 1,             // how much the gem sizes vary
+    gemCluster: 0.3,        // 0 = spread out, more = gems grow in clusters and veins of one colour
+    gemShine: 1,            // how bright the facets are
+    gemPulse: 0.5,          // the gems in the wall slowly breathe their glow
+    gemFallSpeed: 1,        // how fast a liked gem falls
     gemCut: 'mixed',        // 'mixed' or one cut
     likeGem: true,          // a like knocks a gem out of the wall into the lake
     gemsPerLike: 1,
@@ -115,7 +123,7 @@
   const num01 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const ENUMS = { menuAnim: ['cascade', 'smooth', 'off'], traceType: ['flow', 'fish', 'school', 'bigfish', 'bubbles', 'plankton', 'jellyfish', 'off'],
     curlShape: ['spiral', 'whirl', 'waves', 'eddies', 'eight', 'straight'], curlSpin: ['mixed', 'cw', 'ccw'],
-    gemSet: ['jewels', 'theme', 'sapphire', 'amethyst', 'emerald', 'ruby', 'topaz', 'diamond'],
+    gemSet: ['jewels', 'theme', 'sapphire', 'amethyst', 'emerald', 'ruby', 'topaz', 'diamond', 'custom'],
     gemCut: ['mixed', 'round', 'oval', 'emerald', 'princess', 'cushion', 'pear', 'marquise', 'heart', 'trillion', 'hexagon', 'brilliant', 'raw'], ...SITE_ENUMS };
   function loadCfg() {
     const out = clone(DEFAULTS);
@@ -1261,7 +1269,10 @@
     topaz: [[255, 190, 70], [255, 160, 60], [255, 215, 120], [240, 140, 50]],
     diamond: [[220, 240, 255], [240, 250, 255], [200, 225, 255], [255, 255, 255]],
   };
-  const gemCols = () => (cfg.gemSet === 'theme'
+  const hexOr = (v, d) => (/^#[0-9a-f]{6}$/i.test(v) ? hexArr(v) : d);
+  const gemCols = () => (cfg.gemSet === 'custom'
+    ? [hexOr(cfg.gemColA, [255, 80, 140]), hexOr(cfg.gemColB, [70, 200, 255]), hexOr(cfg.gemColC, [255, 200, 80])]
+    : cfg.gemSet === 'theme'
     ? [MID_A, LIGHT_A, mixArr(MID_A, LIGHT_A, 0.5), mixArr(MID_A, [255, 255, 255], 0.35)]
     : GEM_SETS[cfg.gemSet] || GEM_SETS.jewels);
   const gemCol = (g) => { const c = gemCols(); return c[g.ci % c.length]; };
@@ -1297,6 +1308,20 @@
     g.quadraticCurveTo(x, y, x, y - s);
     g.fill();
     g.restore();
+  }
+  const pulseSprites = new Map();   // one soft glow picture per gem colour, reused every frame
+  function pulseSprite(col) {
+    const key = col.join(',');
+    let c = pulseSprites.get(key);
+    if (!c) {
+      if (pulseSprites.size > 24) pulseSprites.clear();
+      c = document.createElement('canvas'); c.width = c.height = 64;
+      const q = c.getContext('2d'), gr = q.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, rgbK(col, 1, 0.55)); gr.addColorStop(0.35, rgbK(col, 1, 0.18)); gr.addColorStop(1, rgbK(col, 1, 0));
+      q.fillStyle = gr; q.fillRect(0, 0, 64, 64);
+      pulseSprites.set(key, c);
+    }
+    return c;
   }
   function glowAt(g, x, y, r, col, a) {
     a *= +cfg.gemGlow;
@@ -1352,6 +1377,8 @@
   }
   // one gem: g = canvas, r = radius in px, L = light angle (turns the bright facets), al = opacity
   function cutGem(g, cx, cy, r, col, rot, L, al, cut) {
+    const sh = +cfg.gemShine;
+    if (sh > 0 && sh !== 1) col = col.map((v) => Math.min(255, v * sh));   // Facet shine
     glowAt(g, cx, cy, r, col, al);
     g.save();
     g.translate(cx, cy);
@@ -1649,12 +1676,20 @@
     const want = Math.min(260, Math.round(95 * Math.max(0, +cfg.gems) * (w * h) / (1280 * 720)));
     const sz = Math.max(0.3, +cfg.gemSize || 1), gap = 14 * sz;
     for (let tries = 0; wallGems.length < want && tries < want * 220; tries++) {
-      const gx = srnd() * w, gy = 8 + srnd() * (WATER - 22);
+      let gx = srnd() * w, gy = 8 + srnd() * (WATER - 22), par = null;
+      const cl = Math.max(0, +cfg.gemCluster || 0);
+      if (cl > 0 && wallGems.length && srnd() < Math.min(0.92, cl * 0.75)) {   // grow next to a gem already there
+        par = wallGems[Math.floor(srnd() * wallGems.length)];
+        gx = par.x + (srnd() - 0.5) * gap * 4.5; gy = par.y + (srnd() - 0.5) * gap * 3;
+        if (gy < 8 || gy > WATER - 14) continue;
+      }
       const ri = Math.floor(gy / h * rockSH) * rockSW + Math.floor(gx / w * rockSW), q = ri * 4;
       if (rockLum[q + 3] !== 255) continue;                // only on the rock, not in the open cavern
       if (rockLum[q] * 0.3 + rockLum[q + 1] * 0.59 + rockLum[q + 2] * 0.11 > 90) continue;   // and not on its lit edges
-      if (wallGems.some((g) => Math.abs(g.x - gx) < gap && Math.abs(g.y - gy) < gap)) continue;
-      wallGems.push({ x: gx, y: gy, r: (3.5 + srnd() * 4.5) * sz, ci: Math.floor(srnd() * 6), rot: (srnd() - 0.5) * 1.2, ph: srnd() * 6,
+      const gp = par ? gap * 0.6 : gap;
+      if (wallGems.some((g) => Math.abs(g.x - gx) < gp && Math.abs(g.y - gy) < gp)) continue;
+      const vary = Math.max(0, +cfg.gemVary), rr = srnd(), cc = Math.floor(srnd() * 6);
+      wallGems.push({ x: gx, y: gy, r: Math.max(2, (5.75 + (rr - 0.5) * 4.5 * vary)) * sz, ci: par && srnd() < cl ? par.ci : cc, rot: (srnd() - 0.5) * 1.2, ph: srnd() * 6,
         cut: cfg.gemCut === 'mixed' || !CUT_NAMES.includes(cfg.gemCut) ? CUT_NAMES[Math.floor(srnd() * CUT_NAMES.length)] : cfg.gemCut, gone: false });
     }
   }
@@ -1751,6 +1786,22 @@
       }
       g.restore();
     }
+    // gems in the wall breathe their glow slowly (Glow pulse)
+    if (+cfg.gemPulse > 0 && +cfg.gemGlow > 0 && wallGems.length) {
+      const P = +cfg.gemPulse * +cfg.gemGlow * glow, sp = reduceMotion ? 0.15 : 1;
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      for (const gm of wallGems) {
+        if (gm.gone) continue;
+        const q = 0.5 + 0.5 * Math.sin(time * (0.5 + (gm.ph % 1) * 0.6) * sp + gm.ph * 3);
+        const a = 0.32 * P * q * q;
+        if (a < 0.02) continue;
+        g.globalAlpha = Math.min(1, a);
+        const R = gm.r * 3.2;
+        g.drawImage(pulseSprite(gemCol(gm)), gm.x - R, gm.y - R, R * 2, R * 2);
+      }
+      g.restore();
+    }
     // gems in the wall catch the light now and then
     if (!reduceMotion && wallGems.length) {
       twinkleDebt += dt * 6 * Math.max(0, +cfg.gemSparkle) * glow;
@@ -1806,9 +1857,10 @@
         cutGem(g, f.x + (Math.random() - 0.5) * 3, f.y, f.r, col, f.rot, time * 3, 1, f.cut);
         continue;
       }
-      f.vy += (f.sunk ? 20 : 650) * dt;
+      const fdt = dt * Math.max(0.2, +cfg.gemFallSpeed || 1);
+      f.vy += (f.sunk ? 20 : 650) * fdt;
       if (f.sunk) f.vy = Math.min(f.vy, 30);
-      f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt;
+      f.x += f.vx * fdt; f.y += f.vy * fdt; f.rot += f.vr * fdt;
       if (!f.sunk && f.y > WATER) {
         f.sunk = true; f.y = WATER; f.vy = 18; f.vx *= 0.2; f.vr *= 0.2;
         ripples.push({ x: f.x, r: 2, life: 1, sp: 48 });
@@ -2083,7 +2135,7 @@
     const MODE_KEY = 'rice.menuMode';
     let menuMode = 'simple';
     try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
-    const SIMPLE = new Set(['caveLight', 'gemSet', 'gemCut', 'gems', 'gemGlow', 'rayIntensity', 'traceType', 'postDim', 'panels', 'darkMode', 'likeGem', 'likeReact', 'overlayCave']);
+    const SIMPLE = new Set(['caveLight', 'gemSet', 'gemCut', 'gems', 'gemSize', 'gemGlow', 'gemPulse', 'gemCluster', 'rayIntensity', 'traceType', 'postDim', 'panels', 'darkMode', 'likeGem', 'likeReact', 'overlayCave']);
     const modeBar = h('div', 'igm-modebar');
     const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
       const b = h('button', 'igm-mode', t);
@@ -2228,7 +2280,19 @@
     // ----- Gems -----
     section('Gems');
     addSelect('Gem colours', 'gemSet', [['jewels', 'Jewel box (all colours)'], ['theme', 'Theme colours'], ['sapphire', 'Sapphire'], ['amethyst', 'Amethyst'],
-      ['emerald', 'Emerald'], ['ruby', 'Ruby'], ['topaz', 'Topaz'], ['diamond', 'Diamond']], recave);
+      ['emerald', 'Emerald'], ['ruby', 'Ruby'], ['topaz', 'Topaz'], ['diamond', 'Diamond'], ['custom', 'Custom']], recave);
+    [['gemColA', 'Gem colour 1'], ['gemColB', 'Gem colour 2'], ['gemColC', 'Gem colour 3']].forEach(([key, label]) => {
+      const r = h('div', 'igm-row');
+      r.appendChild(h('span', 'igm-lab', label));
+      const ci = document.createElement('input');
+      ci.type = 'color';
+      let tm = 0;
+      ci.addEventListener('input', () => { cfg[key] = ci.value; cfg.gemSet = 'custom'; saveCfg(); syncAll(); clearTimeout(tm); tm = setTimeout(recave, 120); });
+      syncers.push(() => { ci.value = cfg[key]; });
+      r.appendChild(ci);
+      r.dataset.k = key;
+      menu.appendChild(r);
+    });
     addSelect('Gem cut', 'gemCut', [['mixed', 'Mixed cuts'], ['round', 'Round'], ['oval', 'Oval'], ['emerald', 'Emerald cut'], ['princess', 'Princess'],
       ['cushion', 'Cushion'], ['pear', 'Pear'], ['marquise', 'Marquise'], ['heart', 'Heart'], ['trillion', 'Trillion'], ['hexagon', 'Hexagon'],
       ['brilliant', 'Brilliant (side)'], ['raw', 'Raw crystal']], regem);
@@ -2236,6 +2300,10 @@
     addSlider('Gem size', 'gemSize', 0.5, 2.5, 0.05, x2, regem);
     addSlider('Gem glow', 'gemGlow', 0, 2.5, 0.05, pct, recave);
     addSlider('Sparkle', 'gemSparkle', 0, 3, 0.05, x2, () => {});
+    addSlider('Glow pulse', 'gemPulse', 0, 2, 0.05, x2, () => {});
+    addSlider('Facet shine', 'gemShine', 0.5, 1.6, 0.05, pct, recave);
+    addSlider('Size variety', 'gemVary', 0, 1.6, 0.05, x2, regem);
+    addSlider('Clusters', 'gemCluster', 0, 1.2, 0.05, pct, regem);
 
     // ----- Light rays -----
     section('Light rays');
@@ -2297,6 +2365,7 @@
     section('Like effect');
     addToggle('A gem falls into the lake', 'likeGem', () => {});
     addSlider('Gems per like', 'gemsPerLike', 1, 5, 1, int, () => {});
+    addSlider('Fall speed', 'gemFallSpeed', 0.3, 2.5, 0.05, x2, () => {});
     addButtons([['Put the gems back', () => resetGems()]]);
     addToggle('Like bubbles', 'likeEffect', () => {});
     addSlider('Bubbles per like', 'bubbles', 0.3, 3, 0.05, x2, () => {});
@@ -2374,7 +2443,7 @@
     {
       const LOCAL_KEY = 'gem.presets.v1';
       // settings that make up a look; site-only things like positions stay out
-      const SHARE = ['preset', 'colors', 'caveLight', 'waterLevel', 'reflection', 'drips', 'gems', 'gemSize', 'gemGlow', 'gemSparkle', 'gemSet', 'gemCut', 'likeGem', 'gemsPerLike', 'surfaceHeight', 'lightX',
+      const SHARE = ['preset', 'colors', 'caveLight', 'waterLevel', 'reflection', 'drips', 'gems', 'gemSize', 'gemGlow', 'gemSparkle', 'gemSet', 'gemCut', 'gemColA', 'gemColB', 'gemColC', 'gemVary', 'gemCluster', 'gemShine', 'gemPulse', 'gemFallSpeed', 'likeGem', 'gemsPerLike', 'surfaceHeight', 'lightX',
         'currents', 'currentSpeed', 'currentDir', 'swirl', 'eddies', 'streakLength', 'curls', 'curlShape', 'curlTight', 'curlSpin', 'curlCount', 'curlSmooth', 'curlFish', 'rayCount', 'rayIntensity', 'raySway', 'rayDepth', 'rayAngle', 'haze', 'darkness', 'grain',
         'traceType', 'traceAmount', 'traceSpeed', 'traceSize', 'traceTrail', 'fishColor', 'vortex', 'vortexX', 'particles', 'particleSize',
         'drift', 'likeEffect', 'bubbles', 'likeFish', 'likeFishCount', 'likeFishSize', 'likeFishSpeed', 'likeFishGlow', 'likeReact', 'reactSpeed', 'reactGlow', 'reactTime', 'postDim', 'menuAnim'];
