@@ -11,6 +11,8 @@ const ICONS = {
   moon: 'M10.5 2.2A6 6 0 1 0 13.8 10 4.8 4.8 0 0 1 10.5 2.2z',
   fish: 'M2 8c2.2-3 6.5-4 9.5-1.2L14 5v6l-2.5-1.8C8.5 12 4.2 11 2 8zM6 7.4v.2',
   gem: 'M4.5 2.5h7L14.5 6 8 14 1.5 6zM1.5 6h13M6 2.5L5 6l3 8 3-8-1-3.5',
+  city: 'M1.5 14.5h13M2.5 14.5V8h3v6.5M5.5 14.5V3.5h4v11M9.5 14.5V6.5h4v8M7 5.5v.1M7 8v.1M7 10.5v.1M11.5 9v.1M11.5 11.5v.1',
+  rain: 'M4.5 9.5a3 3 0 0 1-.4-6 4 4 0 0 1 7.7-1A3.3 3.3 0 0 1 11.5 9.5zM5 11.5l-1 2.5M8 11.5l-1 2.5M11 11.5l-1 2.5',
   cave: 'M1.5 13.5L4 6.5 6.5 3l3 1.5L12 7l2.5 6.5zM5.5 13.5c0-2 1.1-3.5 2.5-3.5s2.5 1.5 2.5 3.5',
   drop: 'M8 2c2.3 3 4 5.2 4 7.3a4 4 0 0 1-8 0C4 7.2 5.7 5 8 2z',
   chart: 'M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5',
@@ -40,8 +42,8 @@ const ICONS = {
   panel: 'M2.5 3.5h11v9h-11zM2.5 6.5h11',
   github: 'M8 1.5a6.5 6.5 0 0 0-2 12.7c.3 0 .4-.1.4-.3v-1.2c-1.8.4-2.2-.8-2.2-.8-.3-.7-.7-.9-.7-.9-.6-.4 0-.4 0-.4.6 0 1 .7 1 .7.6 1 1.5.7 1.9.5 0-.4.2-.7.4-.9-1.4-.2-3-.7-3-3.2 0-.7.3-1.3.7-1.7-.1-.2-.3-.8 0-1.7 0 0 .6-.2 1.8.7a6 6 0 0 1 3.2 0c1.2-.9 1.8-.7 1.8-.7.3.9.1 1.5 0 1.7.4.4.7 1 .7 1.7 0 2.5-1.5 3-3 3.2.3.2.5.6.5 1.2v1.8c0 .2.1.3.4.3A6.5 6.5 0 0 0 8 1.5z',
 };
-const RICE_ICON = { stars: 'star', wind: 'moon', water: 'fish', gem: 'gem' };
-const RICE_TAB = { stars: 'star', wind: 'wind', water: 'water' };   // look id -> new tab id (Gem cave has none)
+const RICE_ICON = { stars: 'star', wind: 'moon', water: 'fish', gem: 'gem', city: 'city' };
+const RICE_TAB = { stars: 'star', wind: 'wind', water: 'water' };   // look id -> new tab id (Gem cave and Night city have none)
 
 let state = null;
 let activeTab = null;
@@ -211,6 +213,14 @@ const RICE_SCENE = {
         + 'radial-gradient(9% 12% at ' + x + '% ' + y + '%, ' + c + '55, transparent 70%), ').join('')
       + 'linear-gradient(transparent 68%, #5fd4ff26 69%, #0e3c6a55 75%, #06182e99), '
       + 'radial-gradient(90% 70% at 50% 30%, #173a6a, #070f24 70%, #03060f)' },
+  city: { acc: '#ff4d9a', line: 'A pixel city at night: rain and lightning, or fireworks',
+    bg: 'linear-gradient(transparent 62%, #000 62%), '
+      + [[8, 55, 10, 62], [20, 40, 8, 62], [30, 50, 12, 62], [44, 30, 9, 62], [55, 46, 11, 62], [68, 36, 8, 62], [78, 52, 12, 62], [90, 42, 10, 62]]
+        .map(([x, t, wd]) => 'linear-gradient(#0b0b0e, #0b0b0e) ' + x + '% ' + t + '% / ' + wd + '% 40% no-repeat, ').join('')
+      + 'radial-gradient(1.5px 1.5px at 22% 70%, #6b72e8, transparent), radial-gradient(1.5px 1.5px at 47% 76%, #f2c94c, transparent), '
+      + 'radial-gradient(1.5px 1.5px at 63% 82%, #e8314f, transparent), radial-gradient(1.5px 1.5px at 81% 72%, #4fd07a, transparent), '
+      + 'radial-gradient(1.5px 1.5px at 35% 88%, #ff4d9a, transparent), radial-gradient(1.5px 1.5px at 12% 84%, #6b72e8, transparent), '
+      + 'repeating-linear-gradient(45deg, #3a3a42 0 2px, #26262c 2px 4px)' },
 };
 function ricePicker() {
   const here = siteOfTab();
@@ -476,6 +486,14 @@ const PARTS = {
     ['like', 'spark', 'Like effect', 'A gem falls, bubbles and fish', ['likeGem', 'gemsPerLike', 'gemFallSpeed', 'likeEffect', 'bubbles', 'likeFish',
       'likeFishCount', 'likeFishSize', 'likeFishSpeed', 'likeFishGlow', 'likeReact', 'reactSpeed', 'reactGlow', 'reactTime']],
     ['colours', 'palette', 'Colours', 'Preset and the main colours', ['@Preset', '@Water', '@Light rays', '@Highlights']],
+  ],
+  city: [
+    ['city', 'city', 'City', 'Skyline, windows, neon and traffic', ['cityMode', 'pixelSize', 'skylineHeight', 'horizon', 'windows', 'flicker',
+      'traffic', 'neon', 'signs', 'ticker', 'train']],
+    ['sky', 'rain', 'Sky', 'Clouds, rain, moon and searchlights', ['clouds', 'plane', 'rain', 'autoLightning', 'moon', 'beams', 'blimp', 'autoFireworks']],
+    ['like', 'bolt', 'Like effect', 'Lightning or fireworks', ['likeEffect', 'fireworks', 'likeTicker']],
+    ['look', 'sliders', 'Look and speed', 'Speed and frame rate', ['speed', 'postDim', 'overlayCity', 'panels', 'darkMode', 'fps', 'menuAnim']],
+    ['colours', 'palette', 'Colours', 'Preset and the main colours', ['@Preset', '@Sky', '@Windows', '@Neon']],
   ],
 };
 const EXTRA = { 'my presets': ['bookmark', 'Save and share looks'], settings: ['gear', 'Reset and more', 'More'] };

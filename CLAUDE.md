@@ -172,5 +172,15 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   the rock). Worley-style moving net at 1/3 size, 20 updates/s, masked by `shineMask()` to solid rock (rockLum alpha 255,
   softened) and fading up from the lake. Keys shimmer, shimmerStrength/Speed/Size/Width/Reach, shimmerColor
   theme|white|gems|custom + shimmerCol, shimmerLike. Popup part "Lake shimmer". Sketches: screenshots/gem-caustics/.
+- 1.25.0 (user: "for the pixel city finish the rice"; sketches screenshots/city/v2/, user liked the rainy/lightning and
+  fireworks cities): fifth rice "Night city" (look id `city`, all 5 sites, `looks/city-<site>.js`), made once by a throwaway
+  generator from the gem files (site parts + menu chassis) + a pixel engine; edit the city files directly now. Pixel art at
+  1/`pixelSize` in `#<p>-city` (image-rendering pixelated); IG/PN draw it over the page into `#<p>-specks` (screen, masked,
+  `overlayCity`). Prefixes yn (YouTube + Music), xn, in, pn; `<style id="<p>-vars">` deep = sky, mid = windows, light = neon.
+  `cityMode` storm (rain, autoLightning; like = lightning onto the landmark tower + blackout) | fireworks (moon, beams, blimp,
+  autoFireworks; like = `fireworks` shells). Rows of the other mode hidden (`refreshModeRows`). `build()` makes the seeded
+  city (rebuilt on structural settings/palette/resize), `step()` animates. Presets `city.presets.v1` / bridge presets.city,
+  codes CITY1:. No new tab (RICE_TAB has none). Popup: icons city/rain, RICE_SCENE.city, PARTS city, rice tabs 5 columns.
+  Tracker: CITY prefix (CONF.wind w -> n) -> `st-rice-city` (pixel skyline, blinking windows, square pixel border).
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

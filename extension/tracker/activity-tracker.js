@@ -577,6 +577,7 @@
     // ---------- Styles ----------
     const WATER = CONF.wind.replace(/w$/, 'u');   // the underwater look's colour prefix (yu, xu, iu, pu)
     const GEM = CONF.wind.replace(/w$/, 'c');     // the gem cave look's colour prefix (yc, xc, ic, pc)
+    const CITY = CONF.wind.replace(/w$/, 'n');    // the night city look's colour prefix (yn, xn, in, pn)
     const grad = 'linear-gradient(90deg, rgb(var(--st-purple)), rgb(var(--st-pink)), rgb(var(--st-yellow)))';
     const ease = 'cubic-bezier(.2,.8,.2,1)';
     const tstyle = document.createElement('style');
@@ -585,9 +586,9 @@
       html.pns-dark #activity-tracker img, html.pw-dark #activity-tracker img { filter: none !important; }
       #activity-tracker {
         position: fixed; ${CONF.bottom ? 'bottom: 16px; left: 16px;' : 'top: ' + CONF.top + 'px; left: 12px;'} z-index: ${CONF.z};
-        --st-purple: var(--${CONF.pre}-purple, var(--${CONF.wind}-deep, var(--${WATER}-deep, var(--${GEM}-deep, ${CONF.pal[0]}))));
-        --st-pink: var(--${CONF.pre}-pink, var(--${CONF.wind}-mid, var(--${WATER}-mid, var(--${GEM}-mid, ${CONF.pal[1]}))));
-        --st-yellow: var(--${CONF.pre}-yellow, var(--${CONF.wind}-light, var(--${WATER}-light, var(--${GEM}-light, ${CONF.pal[2]}))));
+        --st-purple: var(--${CONF.pre}-purple, var(--${CONF.wind}-deep, var(--${WATER}-deep, var(--${GEM}-deep, var(--${CITY}-deep, ${CONF.pal[0]})))));
+        --st-pink: var(--${CONF.pre}-pink, var(--${CONF.wind}-mid, var(--${WATER}-mid, var(--${GEM}-mid, var(--${CITY}-mid, ${CONF.pal[1]})))));
+        --st-yellow: var(--${CONF.pre}-yellow, var(--${CONF.wind}-light, var(--${WATER}-light, var(--${GEM}-light, var(--${CITY}-light, ${CONF.pal[2]})))));
         width: ${PANEL_WIDTH}px; box-sizing: border-box; --tk-a: var(--st-pink);
         background: rgba(10,10,10,var(--tk-bg, 0.85)); border: 1px solid #2a2a2a; border-radius: 14px;
         font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -825,6 +826,38 @@
       /* the gem cave's deep colour is too dark for text too: its gradient runs mid > light */
       #activity-tracker.st-rice-gem.st-acc-gradient .st-sec { background: linear-gradient(90deg, rgb(var(--st-pink)), rgb(var(--st-yellow))); -webkit-background-clip: text; background-clip: text; }
       #activity-tracker.st-rice-gem.st-acc-gradient .st-head { border-image: linear-gradient(90deg, rgb(var(--st-pink)), rgb(var(--st-yellow))) 1; }
+      /* Night city: a pixel skyline along the bottom, lit windows blinking, a neon accent line and a sharp pixel border */
+      #activity-tracker.st-rice-city {
+        background:
+          repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 4px),
+          linear-gradient(180deg, rgba(6,6,9,var(--tk-bg,.85)) 35%, rgba(var(--st-purple),calc(var(--tk-bg,.85) * 1.1)));
+        border: 2px solid rgba(var(--st-yellow),0.55); border-radius: 0;
+        box-shadow: 4px 4px 0 rgba(0,0,0,0.55), 0 0 14px rgba(var(--st-yellow),0.2);
+        image-rendering: pixelated;
+      }
+      #activity-tracker.st-rice-city::before {
+        background-image:
+          linear-gradient(#0b0b0e, #0b0b0e), linear-gradient(#0b0b0e, #0b0b0e), linear-gradient(#0b0b0e, #0b0b0e),
+          linear-gradient(#0b0b0e, #0b0b0e), linear-gradient(#0b0b0e, #0b0b0e), linear-gradient(#0b0b0e, #0b0b0e);
+        background-size: 18px 22px, 12px 34px, 22px 16px, 10px 28px, 16px 20px, 14px 38px;
+        background-position: 4% 100%, 20% 100%, 38% 100%, 58% 100%, 74% 100%, 92% 100%;
+        background-repeat: no-repeat; opacity: .9;
+      }
+      #activity-tracker.st-rice-city::after {
+        background-image:
+          linear-gradient(rgb(var(--st-pink)), rgb(var(--st-pink))), linear-gradient(rgb(var(--st-pink)), rgb(var(--st-pink))),
+          linear-gradient(#f2c94c, #f2c94c), linear-gradient(rgb(var(--st-pink)), rgb(var(--st-pink))),
+          linear-gradient(#f2c94c, #f2c94c), linear-gradient(rgb(var(--st-pink)), rgb(var(--st-pink)));
+        background-size: 2px 2px; background-repeat: no-repeat;
+        background-position: 7% calc(100% - 14px), 22% calc(100% - 22px), 40% calc(100% - 8px), 61% calc(100% - 18px), 77% calc(100% - 10px), 94% calc(100% - 26px);
+        opacity: .2; animation: st-windows 1.6s steps(2) infinite;
+      }
+      @keyframes st-windows { to { opacity: .95; } }
+      #activity-tracker.st-rice-city .st-head > span:first-child, #activity-tracker.st-rice-city .st-val {
+        text-shadow: 0 0 6px rgba(var(--st-yellow),0.6);
+      }
+      #activity-tracker.st-rice-city.st-acc-gradient .st-sec { background: linear-gradient(90deg, rgb(var(--st-pink)), rgb(var(--st-yellow))); -webkit-background-clip: text; background-clip: text; }
+      #activity-tracker.st-rice-city.st-acc-gradient .st-head { border-image: linear-gradient(90deg, rgb(var(--st-pink)), rgb(var(--st-yellow))) 1; }
       @media (prefers-reduced-motion: reduce) {
         #activity-tracker[class*="st-rice-"]::before, #activity-tracker[class*="st-rice-"]::after,
         #activity-tracker[class*="st-rice-"] .st-head::after { animation: none !important; }
@@ -1032,8 +1065,9 @@
     // which rice this site wears: every look writes its colours into a <style id="<prefix>-vars">
     function riceNow() {
       const r = document.getElementById(CONF.pre + '-vars') ? 'stars' : document.getElementById(CONF.wind + '-vars') ? 'wind'
-        : document.getElementById(WATER + '-vars') ? 'water' : document.getElementById(GEM + '-vars') ? 'gem' : '';
-      ['stars', 'wind', 'water', 'gem'].forEach((n) => panel.classList.toggle('st-rice-' + n, n === r));
+        : document.getElementById(WATER + '-vars') ? 'water' : document.getElementById(GEM + '-vars') ? 'gem'
+        : document.getElementById(CITY + '-vars') ? 'city' : '';
+      ['stars', 'wind', 'water', 'gem', 'city'].forEach((n) => panel.classList.toggle('st-rice-' + n, n === r));
     }
     riceNow();
     setTimeout(riceNow, 3000);   // a look that started after the panel
