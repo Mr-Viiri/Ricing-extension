@@ -172,9 +172,9 @@ async function save(siteChanged) {
 let lastPage = null;
 let goingBack = false;
 function nav(key, id) {
-  if (key === lastPage) return;
-  lastPage = key;
   const e = document.getElementById(id || 'menu');
+  if (key === lastPage) { e.classList.remove('in-fwd', 'in-back'); goingBack = false; return; }   // a redraw: no glide-in again
+  lastPage = key;
   e.classList.remove('in-fwd', 'in-back');
   void e.offsetWidth;          // restart the animation
   e.classList.add(goingBack ? 'in-back' : 'in-fwd');
@@ -278,7 +278,7 @@ function ricePicker() {
   const more = el('button', 'rp-more');
   more.type = 'button';
   more.appendChild(icon('gear'));
-  more.appendChild(el('span', null, RICE.LOOKS[cur].name + ' settings per site'));
+  more.appendChild(el('span', null, RICE.LOOKS[cur].name + ' settings'));
   more.appendChild(icon('right'));
   more.addEventListener('click', () => riceMenu(cur));
   card.appendChild(more);
@@ -336,66 +336,40 @@ function backRow(label, to) {
 const UNIVERSAL = ['fps', 'menuAnim'];
 const FPS = [['0', 'Auto (screen rate)'], ['60', '60 fps'], ['30', '30 fps'], ['20', '20 fps'], ['15', '15 fps (lightest)']];
 
-// a row with its own small button on the right (the site rows: tick = use it here, gear = this site's settings)
-function splitRow(main, ic, title, onSide) {
-  const w = el('div', 'split');
-  w.appendChild(main);
-  const b = el('button', 'side');
-  b.type = 'button';
-  b.title = title;
-  b.setAttribute('aria-label', title);
-  b.appendChild(icon(ic));
-  b.addEventListener('click', onSide);
-  w.appendChild(b);
-  return w;
+// ---------- one rice's settings (1.26.0, user: the old "Use it on" page popped up when going to the settings) ----------
+// Opens straight on the settings: the open tab's site when it can run this rice, else every site at once.
+// A chip row switches the site; which sites wear the rice is picked with the chips in the main menu.
+function riceMenu(look, site) {
+  const here = siteOfTab();
+  if (!site) site = here && RICE.LOOKS[look].sites.includes(here) ? here : 'all';
+  sitePage(look, site);
 }
-
-// ---------- one rice: which sites (and the new tab) use it, and a gear for each site's own settings ----------
-function riceMenu(look) {
-  const m = document.getElementById('menu');
-  m.textContent = '';
-  nav('rice:' + look);
-  const name = RICE.LOOKS[look].name;
-  m.appendChild(splitRow(backRow(name, mainMenu), 'gear', name + ' settings for every site', () => sitePage(look, 'all')));
-  m.appendChild(sep());
-  m.appendChild(el('div', 'title', 'Use it on'));
-  for (const [id, site] of Object.entries(RICE.SITES)) {
-    if (!RICE.LOOKS[look].sites.includes(id)) continue;
-    const on = state.sites[id].look === look;
-    const other = state.sites[id].look;
-    const row = item({
-      ic: on ? 'check' : null, iconCls: 'check', label: site.name,
-      sub: on ? null : (other === 'off' ? 'No look now' : 'Now ' + RICE.LOOKS[other].name),
-      onClick: () => { state.sites[id].look = on ? 'off' : look; save(id); riceMenu(look); },
-    });
-    m.appendChild(splitRow(row, 'gear', name + ' settings on ' + site.name, () => sitePage(look, id)));
-  }
-  const tab = RICE_TAB[look];
-  if (!tab || !RICE.NEWTABS[tab]) { show('menu'); return; }     // Gem cave has no new tab
-  m.appendChild(sep());
-  const ntOn = state.newtab === tab;
-  m.appendChild(item({
-    ic: ntOn ? 'check' : 'tab', iconCls: ntOn ? 'check' : '', label: 'New tab',
-    sub: ntOn ? 'Its settings are in the cog on the new tab' : 'Now ' + RICE.NEWTABS[state.newtab].name,
-    onClick: () => {
-      state.newtab = tab;
-      try { localStorage.setItem('rice.newtab', tab); } catch (e) { /* ignore */ }
-      save();
-      riceMenu(look);
-    },
-  }));
-  show('menu');
+function siteChips(look, site) {
+  const bar = el('div', 'sc');
+  const add = (id, label) => {
+    const on = id === site, uses = id === 'all' || state.sites[id].look === look;
+    const c = el('button', 'sc-chip' + (on ? ' on' : '') + (uses ? '' : ' unused'));
+    c.type = 'button';
+    c.title = id === 'all' ? 'Change every site at once' : (uses ? label : label + ' (now ' + RICE.LOOKS[state.sites[id].look].name + ')');
+    c.textContent = label;
+    c.addEventListener('click', () => { if (!on) riceMenu(look, id); });
+    bar.appendChild(c);
+  };
+  for (const id of RICE.LOOKS[look].sites) add(id, RICE.SITES[id].name);
+  add('all', 'Every site');
+  return bar;
 }
 
 // ---------- one look on one site (or on every site at once: site 'all') ----------
 async function sitePage(look, site) {
   const m = document.getElementById('menu');
   m.textContent = '';
-  nav('site:' + look + ':' + site);
+  nav('rice:' + look);
   const name = RICE.LOOKS[look].name;
   const sites = site === 'all' ? RICE.LOOKS[look].sites : [site];
   const where = site === 'all' ? 'Every site' : RICE.SITES[site].name;
-  m.appendChild(backRow(name + ' · ' + where, () => riceMenu(look)));
+  m.appendChild(backRow(name + ' settings', mainMenu));
+  m.appendChild(siteChips(look, site));
   m.appendChild(sep());
   const box = el('div', 'cog');
   m.appendChild(box);

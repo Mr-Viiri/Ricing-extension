@@ -243,7 +243,7 @@
   const ri = (a, b) => Math.floor(a + rnd() * (b - a + 1));
   const rr = (a, b) => a + Math.random() * (b - a);                                         // live randomness
 
-  let P = 2, W = 0, H = 0, hy = 0, img = null, buf = null, base = null, skyMask = null, flashSky = null, roof = null;
+  let P = 2, W = 0, H = 0, hy = 0, img = null, buf = null, buf8 = null, base = null, skyMask = null, flashSky = null, roof = null;
   let lights = [], windows = [], roads = [], cars = [], neons = [], antennas = [], tallest = [], words = [], clouds = [];
   let plane = null, ticker = null, track = null, beams = [], blimp = null, splashes = [], drops = [], fireworks = [];
   let T = 0, flash = 0, bolt = null, blackout = 0, nextBolt = 0, nextShow = 0;
@@ -254,7 +254,9 @@
     P = Math.max(1, Math.min(4, Math.round(+cfg.pixelSize || 2)));
     W = Math.max(40, Math.ceil(w / P)); H = Math.max(40, Math.ceil(h / P));
     cityCv.width = W; cityCv.height = H;
-    img = g.createImageData(W, H); buf = new Uint32Array(img.data.buffer);
+    // The pixels live in our own buffer. In a Firefox content script img.data is the page's array seen through an
+    // Xray, where .buffer is not there: a Uint32Array over it stayed empty and the city was all black (1.25.0).
+    img = null; buf = new Uint32Array(W * H); buf8 = new Uint8ClampedArray(buf.buffer);
     base = new Uint32Array(W * H); skyMask = new Uint8Array(W * H); flashSky = new Uint32Array(W * H);
     lights = []; windows = []; roads = []; cars = []; neons = []; antennas = []; tallest = []; words = []; splashes = []; drops = [];
     const S = storm(), tall = Math.max(0.3, +cfg.skylineHeight || 1);
@@ -439,6 +441,17 @@
     if (cfg.likeTicker) { if (ticker) ticker.liked = 4; if (blimp) blimp.liked = 4; }
   });
 
+  function paint() {                                                   // our buffer -> the canvas
+    let im = null;
+    try { im = new ImageData(buf8, W, H); } catch (e) { im = null; }
+    if (!im) {                                                         // fallback: copy byte by byte
+      if (!img || img.width !== W || img.height !== H) img = g.createImageData(W, H);
+      const d = img.data;
+      for (let i = 0; i < buf8.length; i++) d[i] = buf8[i];
+      im = img;
+    }
+    g.putImageData(im, 0, 0);
+  }
   function drawSky(dt) {
     const S = storm();
     for (const cl of clouds) {
@@ -599,7 +612,7 @@
       }
     }
     drawFront(dt);
-    g.putImageData(img, 0, 0);
+    paint();
     if (OVERLAY) {
       octx.clearRect(0, 0, w, h);
       octx.save();

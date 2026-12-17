@@ -182,5 +182,12 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   city (rebuilt on structural settings/palette/resize), `step()` animates. Presets `city.presets.v1` / bridge presets.city,
   codes CITY1:. No new tab (RICE_TAB has none). Popup: icons city/rain, RICE_SCENE.city, PARTS city, rice tabs 5 columns.
   Tracker: CITY prefix (CONF.wind w -> n) -> `st-rice-city` (pixel skyline, blinking windows, square pixel border).
+- 1.26.0 (user's Firefox report on 1.25.0): (1) Night city was all black in Firefox: in a content script `img.data` is an
+  Xray of the page's array and its `.buffer` isn't there, so the Uint32Array view stayed empty. The city now keeps its own
+  `buf`/`buf8` and `paint()` puts `new ImageData(buf8, W, H)` each frame (byte-copy fallback). Never view a page ImageData's
+  buffer from a look. (2) Redraws of the same popup page replayed the row glide-in (looked like the menu reopening on every
+  pick): `nav()` now drops in-fwd/in-back on a redraw. (3) "<rice> settings" opens straight on the settings (user: no old
+  "Use it on" page): `riceMenu(look, site)` -> `sitePage()` with `siteChips()` (.sc-*) for the site or Every site; the open
+  tab's site first. Which sites wear a rice is chosen only with the main-menu chips now; `splitRow` is gone.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.
