@@ -32,7 +32,11 @@
     moonPhase: 0.8,         // manual phase: 0 = new moon, 0.5 = full moon, 1 = new again (0.25 waxing half, 0.75 waning half)
     moonGlow: 0.6,          // halo around the moon
     // northern lights (replaced the clouds in 1.19.0)
-    aurora: true,
+    sky: 'aurora',          // what fills the sky: 'aurora' (northern lights), 'clouds' or 'none' (1.21.0)
+    // clouds (when sky is 'clouds')
+    clouds: 0.6,            // amount
+    cloudSpeed: 1,
+    cloudOpacity: 0.55,
     auroraStyle: 'curtains', // 'curtains', 'veil' (moonlit veil), 'windblown' or 'corona' (rays from overhead)
     auroraColors: 'classic', // 'classic', 'icy', 'pink', 'fire', 'rice' (the look's colours) or 'custom'
     auroraTop: '#9646d7',    // custom colours: top, middle and lower edge
@@ -121,7 +125,7 @@
   const SETTINGS_KEY = 'xw.settings.v1';
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const num01 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const ENUMS = { auroraStyle: ['curtains', 'veil', 'windblown', 'corona'], auroraColors: ['classic', 'icy', 'pink', 'fire', 'rice', 'custom'], menuAnim: ['cascade', 'smooth', 'off'], moonMode: ['live', 'manual'], collectStyle: ['swirl', 'blackhole', 'solar', 'galaxy'], currentShape: ['spiral', 'whirl', 'waves', 'eddies', 'figure8', 'straight'], currentSpin: ['random', 'cw', 'ccw'], panels: ['glass', 'clear', 'solid'] };
+  const ENUMS = { sky: ['aurora', 'clouds', 'none'], auroraStyle: ['curtains', 'veil', 'windblown', 'corona'], auroraColors: ['classic', 'icy', 'pink', 'fire', 'rice', 'custom'], menuAnim: ['cascade', 'smooth', 'off'], moonMode: ['live', 'manual'], collectStyle: ['swirl', 'blackhole', 'solar', 'galaxy'], currentShape: ['spiral', 'whirl', 'waves', 'eddies', 'figure8', 'straight'], currentSpin: ['random', 'cw', 'ccw'], panels: ['glass', 'clear', 'solid'] };
   function loadCfg() {
     const out = clone(DEFAULTS);
     try {
@@ -356,6 +360,88 @@
     return { x: p.x * w, y: p.y * h };
   }
 
+  // ---------- Clouds (a few soft cloud pictures, reused many times) ----------
+  let cloudSprites = [];
+  let clouds = [];
+  function makeCloudSprite(seed) {
+    const rnd = rng(seed);
+    const W = 420, H = 170;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const q = c.getContext('2d');
+    // a row of soft puffs, taller in the middle
+    const n = 16 + Math.floor(rnd() * 10);
+    for (let i = 0; i < n; i++) {
+      const t = rnd();
+      const x = W * (0.12 + t * 0.76);
+      const bulge = Math.sin(t * Math.PI);
+      const y = H * (0.66 - bulge * 0.22 * (0.6 + rnd() * 0.6));
+      const r = H * (0.14 + bulge * 0.2 * rnd() + 0.05);
+      const g = q.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(255,255,255,0.55)');
+      g.addColorStop(0.6, 'rgba(255,255,255,0.25)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      q.fillStyle = g;
+      q.beginPath(); q.arc(x, y, r, 0, TAU); q.fill();
+    }
+    // colour it: moonlit on top, sky-coloured and darker below
+    q.globalCompositeOperation = 'source-atop';
+    const tint = q.createLinearGradient(0, H * 0.25, 0, H * 0.85);
+    tint.addColorStop(0, `rgb(${mixArr(LIGHT_A, MID_A, 0.25).join(',')})`);
+    tint.addColorStop(0.45, `rgb(${mixArr(MID_A, DEEP_A, 0.55).join(',')})`);
+    tint.addColorStop(1, `rgb(${mixArr(DEEP_A, [8, 10, 20], 0.55).join(',')})`);
+    q.fillStyle = tint;
+    q.fillRect(0, 0, W, H);
+    return c;
+  }
+  function makeCloudSprites() {
+    cloudSprites = [11, 23, 37, 51, 68, 79].map(makeCloudSprite);
+  }
+  function newCloud(anywhere, layer) {
+    const { dx } = windVec();
+    const near = layer === 1;
+    const scale = near ? 0.9 + Math.random() * 0.9 : 0.4 + Math.random() * 0.45;
+    const cw = 420 * scale;
+    return {
+      sp: Math.floor(Math.random() * cloudSprites.length), layer, scale,
+      x: anywhere ? Math.random() * (w + cw) - cw : (dx >= 0 ? -cw - Math.random() * 200 : w + Math.random() * 200),
+      y: (near ? 0.05 + Math.random() * 0.75 : Math.random() * 0.55) * h - 60 * scale,
+      v: (near ? 14 : 6) * (0.7 + Math.random() * 0.6),
+      a: near ? 0.85 + Math.random() * 0.15 : 0.45 + Math.random() * 0.3,
+      flip: Math.random() < 0.5,
+    };
+  }
+  function makeClouds() {
+    const n = Math.round(Math.min(18, w / 140) * cfg.clouds);
+    clouds = [];
+    for (let i = 0; i < n; i++) clouds.push(newCloud(true, i % 3 === 0 ? 1 : 0));
+  }
+  function drawClouds(layer, dt) {
+    if (!cloudSprites.length) return;
+    const { dx } = windVec();
+    const dirX = dx >= 0 ? 1 : -1;
+    const mp = moonPos();
+    for (let i = 0; i < clouds.length; i++) {
+      const c = clouds[i];
+      if (c.layer !== layer) continue;
+      const cw = 420 * c.scale, ch = 170 * c.scale;
+      c.x += dirX * c.v * cfg.cloudSpeed * Math.max(0.3, Math.abs(dx) + 0.3) * dt * (reduceMotion ? 0.2 : 1);
+      if ((dirX > 0 && c.x > w + 40) || (dirX < 0 && c.x + cw < -40)) { clouds[i] = newCloud(false, c.layer); continue; }
+      // clouds near the moon catch more of its light
+      const dist = Math.hypot(c.x + cw / 2 - mp.x, c.y + ch / 2 - mp.y);
+      const lit = cfg.moon ? Math.max(0, 1 - dist / (moonR * 9)) * moonLitShare() : 0;
+      ctx.globalAlpha = Math.min(1, cfg.cloudOpacity * c.a * (1 + lit * 0.6));
+      if (c.flip) {
+        ctx.save(); ctx.translate(c.x + cw, c.y); ctx.scale(-1, 1);
+        ctx.drawImage(cloudSprites[c.sp], 0, 0, cw, ch);
+        ctx.restore();
+      } else {
+        ctx.drawImage(cloudSprites[c.sp], c.x, c.y, cw, ch);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
   // ---------- Northern lights (they replaced the clouds in 1.19.0; a like makes them flare) ----------
   // Drawn at a third of the size into their own canvas (columns of a soft gradient), then scaled up twice:
   // once blurred for the glow and once sharp. Styles: curtains / veil / windblown / corona.
@@ -406,7 +492,7 @@
     aurFringe = mk(64, [[0, fr, 0], [0.4, fr, 0.7], [0.7, fr, 0.15], [1, fr, 0]]);
   }
   document.addEventListener('ww-like', () => {
-    if (!cfg.aurora || !(cfg.auroraFlare > 0)) return;
+    if (cfg.sky !== 'aurora' || !(cfg.auroraFlare > 0)) return;
     aurFlare = Math.min(2.5, aurFlare + cfg.auroraFlare);
     const dir = Math.random() < 0.5 ? 1 : -1;
     aurSurges.push({ s: dir > 0 ? -0.1 : 1.1, dir, age: 0 });   // a bright wave runs along the lights
@@ -493,7 +579,7 @@
     }
   }
   function drawAurora(t, dt) {
-    if (!cfg.aurora) return;
+    if (cfg.sky !== 'aurora') return;
     if (!aurSprite) makeAuroraSprites();
     const sp = cfg.auroraSpeed * (reduceMotion ? 0.3 : 1);
     aurFlare = Math.max(0, aurFlare - dt * 0.45);
@@ -864,11 +950,13 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     makeStars();
     renderMoon();
+    if (!cloudSprites.length) makeCloudSprites();
+    makeClouds();
     makeEddies();
     makeWind();
   }
   // called by the cog menu
-  function repaintSky() { renderMoon(); aurSprite = null; }
+  function repaintSky() { renderMoon(); makeCloudSprites(); aurSprite = null; }
 
   let lastT = 0, skyTime = 0;
   function draw(t) {
@@ -914,10 +1002,12 @@
       ctx.drawImage(moonCv, mp.x - S / 2, mp.y - S / 2, S, S);
     }
 
+    if (cfg.sky === 'clouds') drawClouds(0, dt);
     drawAurora(skyTime, dt);
     moveEddies(skyTime);
     drawWind(dt);
     drawCurrents(dt);
+    if (cfg.sky === 'clouds') drawClouds(1, dt);
     ctx.restore();
   }
 
@@ -1872,7 +1962,7 @@
     const MODE_KEY = 'rice.menuMode';
     let menuMode = 'simple';
     try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
-    const SIMPLE = new Set(['moon', 'aurora', 'auroraStyle', 'auroraColors', 'auroraBright', 'auroraSoft', 'auroraSpeed', 'windAmount', 'gusts', 'currentShape', 'panels', 'darkMode', 'likeEffect', 'collectStyle', 'likeReact', 'showCount']);
+    const SIMPLE = new Set(['moon', 'sky', 'clouds', 'auroraStyle', 'auroraColors', 'auroraBright', 'auroraSoft', 'auroraSpeed', 'windAmount', 'gusts', 'currentShape', 'panels', 'darkMode', 'likeEffect', 'collectStyle', 'likeReact', 'showCount']);
     const modeBar = h('div', 'igm-modebar');
     const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
       const b = h('button', 'igm-mode', t);
@@ -2024,49 +2114,63 @@
     ]);
 
     // ----- Northern lights and sky -----
-    section('Northern lights and sky');
+    section('Sky: northern lights or clouds');
     const reaurora = () => { aurSprite = null; };
-    addToggle('Northern lights', 'aurora', () => {});
-    addSelect('Style', 'auroraStyle', [['curtains', 'Curtains'], ['veil', 'Moonlit veil'], ['windblown', 'Windblown'], ['corona', 'Corona (overhead)']], () => {});
-    addSelect('Colours', 'auroraColors', [['classic', 'Classic green'], ['icy', 'Icy blue'], ['pink', 'Pink storm'], ['fire', 'Red sky'], ['rice', 'Match the look'], ['custom', 'Custom']], reaurora);
-    [['auroraTop', 'Top colour'], ['auroraBody', 'Middle colour'], ['auroraHem', 'Lower edge colour']].forEach(([key, label]) => {
-      const r = h('div', 'igm-row');
-      r.appendChild(h('span', 'igm-lab', label));
-      const ci = document.createElement('input');
-      ci.type = 'color';
-      ci.addEventListener('input', () => { cfg[key] = ci.value; cfg.auroraColors = 'custom'; reaurora(); saveCfg(); syncAll(); });
-      syncers.push(() => { ci.value = cfg[key]; });
-      r.appendChild(ci);
-      r.dataset.k = key;
-      menu.appendChild(r);
+    const reclouds = () => makeClouds();
+    // only the rows for the chosen sky show (settings.js skips hidden rows too)
+    const skyRows = [];
+    const skyOnly = (sky, build) => { const n0 = menu.children.length; build(); for (let i = n0; i < menu.children.length; i++) skyRows.push([menu.children[i], sky]); };
+    const refreshSkyRows = () => { for (const [el, sky] of skyRows) el.style.display = cfg.sky === sky ? '' : 'none'; };
+    addSelect('Sky', 'sky', [['aurora', 'Northern lights'], ['clouds', 'Clouds'], ['none', 'Clear sky']], () => { if (cfg.sky === 'clouds') reclouds(); refreshSkyRows(); });
+    skyOnly('clouds', () => {
+      addSlider('Cloud amount', 'clouds', 0, 1.5, 0.05, pct, reclouds);
+      addSlider('Cloud speed', 'cloudSpeed', 0, 4, 0.1, x2, () => {});
+      addSlider('Cloud opacity', 'cloudOpacity', 0.1, 1, 0.05, pct, () => {});
     });
-    addSlider('Brightness', 'auroraBright', 0.2, 2, 0.05, pct, () => {});
-    addSlider('Height in the sky', 'auroraY', 0.08, 0.6, 0.01, (v) => Math.round((1 - v) * 100) + '%', () => {});
-    addSlider('Curtain length', 'auroraHeight', 0.4, 2, 0.05, x2, () => {});
-    addSlider('Bands', 'auroraBands', 1, 4, 1, (v) => String(Math.round(v)), () => {});
-    addSlider('Speed', 'auroraSpeed', 0, 3, 0.05, x2, () => {});
-    addSlider('Rays', 'auroraRays', 0, 2, 0.05, x2, () => {});
-    addSlider('Softness', 'auroraSoft', 0, 1.5, 0.05, pct, () => {});
-    addSlider('Flicker', 'auroraFlicker', 0, 2, 0.05, x2, () => {});
-    addSlider('Width', 'auroraWidth', 0.3, 1.3, 0.05, pct, () => {});
-    addSlider('Side to side', 'auroraX', -0.5, 0.5, 0.01, (v) => (Math.abs(v) < 0.01 ? 'Middle' : Math.round(Math.abs(v) * 100) + '% ' + (v < 0 ? 'left' : 'right')), () => {});
-    addSlider('Slope', 'auroraTilt', -1, 1, 0.05, (v) => (Math.abs(v) < 0.03 ? 'Level' : (v > 0 ? 'Down to the right ' : 'Down to the left ') + Math.round(Math.abs(v) * 100) + '%'), () => {});
-    addSlider('Folds', 'auroraFolds', 0, 2.5, 0.05, x2, () => {});
-    addSlider('Waves', 'auroraWave', 0, 2.5, 0.05, x2, () => {});
-    addSlider('Colour shifts', 'auroraShift', 0, 1.5, 0.05, pct, () => {});
-    addSlider('Pink lower edge', 'auroraFringe', 0, 1, 0.05, pct, () => {});
-    addSlider('Sky glow', 'auroraGlow', 0, 2, 0.05, x2, () => {});
-    addToggle('Shifting bright patches', 'auroraPulse', () => {});
-    addToggle('Bursts now and then', 'auroraStorms', () => {});
-    addSlider('Flare on like', 'auroraFlare', 0, 2, 0.05, x2, () => {});
-    addButtons([['Preview a burst', () => { aurStormT = 14; }]]);
+    skyOnly('aurora', () => {
+      addSelect('Style', 'auroraStyle', [['curtains', 'Curtains'], ['veil', 'Moonlit veil'], ['windblown', 'Windblown'], ['corona', 'Corona (overhead)']], () => {});
+      addSelect('Colours', 'auroraColors', [['classic', 'Classic green'], ['icy', 'Icy blue'], ['pink', 'Pink storm'], ['fire', 'Red sky'], ['rice', 'Match the look'], ['custom', 'Custom']], reaurora);
+      [['auroraTop', 'Top colour'], ['auroraBody', 'Middle colour'], ['auroraHem', 'Lower edge colour']].forEach(([key, label]) => {
+        const r = h('div', 'igm-row');
+        r.appendChild(h('span', 'igm-lab', label));
+        const ci = document.createElement('input');
+        ci.type = 'color';
+        ci.addEventListener('input', () => { cfg[key] = ci.value; cfg.auroraColors = 'custom'; reaurora(); saveCfg(); syncAll(); });
+        syncers.push(() => { ci.value = cfg[key]; });
+        r.appendChild(ci);
+        r.dataset.k = key;
+        menu.appendChild(r);
+      });
+      addSlider('Brightness', 'auroraBright', 0.2, 2, 0.05, pct, () => {});
+      addSlider('Height in the sky', 'auroraY', 0.08, 0.6, 0.01, (v) => Math.round((1 - v) * 100) + '%', () => {});
+      addSlider('Curtain length', 'auroraHeight', 0.4, 2, 0.05, x2, () => {});
+      addSlider('Bands', 'auroraBands', 1, 4, 1, (v) => String(Math.round(v)), () => {});
+      addSlider('Speed', 'auroraSpeed', 0, 3, 0.05, x2, () => {});
+      addSlider('Rays', 'auroraRays', 0, 2, 0.05, x2, () => {});
+      addSlider('Softness', 'auroraSoft', 0, 1.5, 0.05, pct, () => {});
+      addSlider('Flicker', 'auroraFlicker', 0, 2, 0.05, x2, () => {});
+      addSlider('Width', 'auroraWidth', 0.3, 1.3, 0.05, pct, () => {});
+      addSlider('Side to side', 'auroraX', -0.5, 0.5, 0.01, (v) => (Math.abs(v) < 0.01 ? 'Middle' : Math.round(Math.abs(v) * 100) + '% ' + (v < 0 ? 'left' : 'right')), () => {});
+      addSlider('Slope', 'auroraTilt', -1, 1, 0.05, (v) => (Math.abs(v) < 0.03 ? 'Level' : (v > 0 ? 'Down to the right ' : 'Down to the left ') + Math.round(Math.abs(v) * 100) + '%'), () => {});
+      addSlider('Folds', 'auroraFolds', 0, 2.5, 0.05, x2, () => {});
+      addSlider('Waves', 'auroraWave', 0, 2.5, 0.05, x2, () => {});
+      addSlider('Colour shifts', 'auroraShift', 0, 1.5, 0.05, pct, () => {});
+      addSlider('Pink lower edge', 'auroraFringe', 0, 1, 0.05, pct, () => {});
+      addSlider('Sky glow', 'auroraGlow', 0, 2, 0.05, x2, () => {});
+      addToggle('Shifting bright patches', 'auroraPulse', () => {});
+      addToggle('Bursts now and then', 'auroraStorms', () => {});
+      addSlider('Flare on like', 'auroraFlare', 0, 2, 0.05, x2, () => {});
+      addButtons([['Preview a burst', () => { aurStormT = 14; }]]);
+    });
+    refreshSkyRows();
+    syncers.push(refreshSkyRows);
     addSlider('Faint stars', 'stars', 0, 1.5, 0.05, pct, () => makeStars());
 
     // ----- Wind -----
     section('Wind');
     addSlider('Wind streaks', 'windAmount', 0, 2.5, 0.1, x2, rewind);
     addSlider('Wind strength', 'windSpeed', 0.1, 3, 0.05, x2, () => {});
-    addSlider('Wind direction', 'windDir', 0, 359, 1, deg, () => {});
+    addSlider('Wind direction', 'windDir', 0, 359, 1, deg, () => { reclouds(); });
     addSlider('Swirl', 'swirl', 0, 2.5, 0.05, x2, () => {});
     addSlider('Eddies', 'eddies', 0, 8, 1, (v) => String(Math.round(v)), () => makeEddies());
     addSlider('Streak length', 'trail', 0.2, 2.5, 0.05, x2, () => {});
@@ -2196,7 +2300,7 @@
     {
       const LOCAL_KEY = 'ww.presets.v1';
       // settings that make up a look; site-only things like positions stay out
-      const SHARE = ['preset', 'colors', 'moon', 'moonMode', 'moonSize', 'moonPhase', 'moonGlow', 'aurora', 'auroraStyle', 'auroraColors', 'auroraTop', 'auroraBody', 'auroraHem', 'auroraBright', 'auroraY', 'auroraHeight', 'auroraBands', 'auroraSpeed', 'auroraRays', 'auroraSoft', 'auroraFlicker', 'auroraWidth', 'auroraX', 'auroraTilt', 'auroraFolds', 'auroraWave', 'auroraShift', 'auroraFringe', 'auroraGlow', 'auroraPulse', 'auroraStorms', 'auroraFlare',
+      const SHARE = ['preset', 'colors', 'moon', 'moonMode', 'moonSize', 'moonPhase', 'moonGlow', 'sky', 'clouds', 'cloudSpeed', 'cloudOpacity', 'auroraStyle', 'auroraColors', 'auroraTop', 'auroraBody', 'auroraHem', 'auroraBright', 'auroraY', 'auroraHeight', 'auroraBands', 'auroraSpeed', 'auroraRays', 'auroraSoft', 'auroraFlicker', 'auroraWidth', 'auroraX', 'auroraTilt', 'auroraFolds', 'auroraWave', 'auroraShift', 'auroraFringe', 'auroraGlow', 'auroraPulse', 'auroraStorms', 'auroraFlare',
         'windAmount', 'windSpeed', 'windDir', 'swirl', 'eddies', 'trail', 'leaves', 'gusts', 'currentShape', 'currentTight', 'currentSpin', 'currentAmount', 'stars', 'menuAnim',
         'likeEffect', 'collectStyle', 'likeReact', 'reactSpeed', 'reactGlow', 'reactTime', 'arms', 'twist', 'armWidth', 'coreSize', 'looseDust', 'dust', 'galaxyBase', 'bhSize', 'bhDisc',
         'bhGlow', 'bhGrains', 'bhJets', 'solarPlanets', 'solarMoons', 'sunSize', 'solarOrbits', 'solarBelt', 'swirlSize', 'swirlSpeed', 'inflow', 'windPerLike', 'streamLength', 'calmFlow', 'flatness',
@@ -2254,7 +2358,7 @@
             cfg[k] = v;
           }
         });
-        setPalette(); fxApi.refreshPalette(); repaintSky(); makeStars(); makeEddies(); makeWind();
+        setPalette(); fxApi.refreshPalette(); repaintSky(); makeStars(); makeClouds(); makeEddies(); makeWind();
         saveCfg(); applyCfg(); syncAll(); fxApi.reshape();
       }
       function currentLook() {
@@ -2392,7 +2496,7 @@
       b.textContent = 'Reset all settings';
       const fresh = clone(DEFAULTS);
       Object.keys(fresh).forEach((k) => { cfg[k] = fresh[k]; });
-      setPalette(); fxApi.refreshPalette(); repaintSky(); makeStars(); makeEddies(); makeWind();
+      setPalette(); fxApi.refreshPalette(); repaintSky(); makeStars(); makeClouds(); makeEddies(); makeWind();
       saveCfg(); applyCfg(); syncAll();
     }, true]]);
     menu.appendChild(h('div', 'igm-note', 'Saved in this browser for x.com.'));

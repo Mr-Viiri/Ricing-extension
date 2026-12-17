@@ -198,7 +198,7 @@ const RICE_SCENE = {
       + 'radial-gradient(1.5px 1.5px at 85% 70%, #ffd27a, transparent), radial-gradient(1px 1px at 35% 80%, #fff, transparent), '
       + 'radial-gradient(1px 1px at 55% 55%, #fff, transparent), radial-gradient(40% 30% at 60% 50%, #ff5aa566, transparent 70%), '
       + 'radial-gradient(70% 50% at 60% 50%, #b48cff55, transparent 70%), #05040f' },
-  wind: { acc: '#9db8ff', line: 'Night sky, northern lights and the moon',
+  wind: { acc: '#9db8ff', line: 'Night sky, northern lights or clouds, the moon',
     bg: 'radial-gradient(9px 9px at 88% 16%, #f3ecd2 60%, transparent 70%), radial-gradient(55% 22% at 40% 30%, #28e49640, transparent 70%), radial-gradient(35% 14% at 30% 22%, #9646d730, transparent 70%), radial-gradient(60% 18% at 30% 62%, #c6d4ff33, transparent 70%), '
       + 'radial-gradient(50% 14% at 70% 82%, #c6d4ff26, transparent 70%), linear-gradient(#26305e, #0a0d1c)' },
   water: { acc: '#4fd1e0', line: 'Deep water, light and fish',
@@ -438,7 +438,7 @@ const PARTS = {
   ],
   wind: [
     ['moon', 'moon', 'Moon', 'The moon and its real phase', ['moon', 'moonMode', 'moonPhase', 'moonSize', 'moonGlow']],
-    ['sky', 'aurora', 'Northern lights', 'The lights and stars behind the page', ['aurora', 'auroraStyle', 'auroraColors', 'auroraTop',
+    ['sky', 'aurora', 'Sky', 'Northern lights or clouds, and the stars', ['sky', 'clouds', 'cloudSpeed', 'cloudOpacity', 'auroraStyle', 'auroraColors', 'auroraTop',
       'auroraBody', 'auroraHem', 'auroraBright', 'auroraY', 'auroraHeight', 'auroraBands', 'auroraSpeed', 'auroraRays', 'auroraSoft', 'auroraFlicker', 'auroraWidth', 'auroraX', 'auroraTilt', 'auroraFolds',
       'auroraWave', 'auroraShift', 'auroraFringe',
       'auroraGlow', 'auroraPulse', 'auroraStorms', 'auroraFlare', 'stars']],
