@@ -155,6 +155,6 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   canvas (ctx.filter, shifted copies as fallback) and widens rays; 3 tinted sprites (`aurTints`) picked in slow patches
   for colour shifts; fold overlap capped so folds stop burning white.
   1.20.0 (user: "add customizability to the lights"): auroraFlicker, auroraWidth, auroraX (side to side), auroraTilt
-  (slope), auroraFolds, auroraWave, auroraShift (colour shifts, 0 = one colour); corona uses width/X/tilt/shift too. Sketches that led here: project files screenshots/wind-aurora/.
+  (slope), auroraFolds, auroraWave, auroraShift (colour shifts, 0 = one colour); corona uses width/X/tilt/shift too. 1.20.1: Simple mode shows aurora on/off, Style, Colours, Brightness, Speed, Softness. Sketches that led here: project files screenshots/wind-aurora/.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

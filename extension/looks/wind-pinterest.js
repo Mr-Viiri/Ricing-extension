@@ -1888,7 +1888,7 @@
     const MODE_KEY = 'rice.menuMode';
     let menuMode = 'simple';
     try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
-    const SIMPLE = new Set(['moon', 'aurora', 'auroraStyle', 'auroraColors', 'auroraBright', 'windAmount', 'gusts', 'currentShape', 'panels', 'darkMode', 'likeEffect', 'collectStyle', 'likeReact', 'showCount']);
+    const SIMPLE = new Set(['moon', 'aurora', 'auroraStyle', 'auroraColors', 'auroraBright', 'auroraSoft', 'auroraSpeed', 'windAmount', 'gusts', 'currentShape', 'panels', 'darkMode', 'likeEffect', 'collectStyle', 'likeReact', 'showCount']);
     const modeBar = h('div', 'igm-modebar');
     const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
       const b = h('button', 'igm-mode', t);
