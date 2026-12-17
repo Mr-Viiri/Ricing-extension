@@ -6,7 +6,19 @@
 'use strict';
 
 let settings = null;
-const ready = RICE.load().then((s) => { settings = s; writeNewtab(); });
+const ready = RICE.load().then((s) => { settings = s; writeNewtab(); dropGem(); });
+
+// 1.28.0: the Gem cave rice was removed (user didn't like it). Sites that wore it fall back to the default look
+// (RICE.clean); its saved presets and menu copies are cleared once.
+async function dropGem() {
+  try {
+    const all = await browser.storage.local.get(null);
+    const old = Object.keys(all).filter((k) => k === 'presets.gem' || /^cog\.(pending\.)?gem\./.test(k));
+    if (old.length) await browser.storage.local.remove(old);
+    const raw = all[RICE.KEY];
+    if (raw && raw.sites && Object.values(raw.sites).some((v) => v && v.look === 'gem')) await RICE.save(settings);
+  } catch (e) { /* ignore */ }
+}
 
 function writeNewtab() {
   // the new tab page reads its choice from here straight away, before storage answers

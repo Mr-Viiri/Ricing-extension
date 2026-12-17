@@ -8,12 +8,11 @@ var RICE = (function () {
     ig: { name: 'Instagram', file: 'instagram', matches: ['https://www.instagram.com/*'] },
     pn: { name: 'Pinterest', file: 'pinterest', matches: ['https://*.pinterest.com/*', 'https://pinterest.com/*'] },
   };
-  // which looks exist for which site (every look on every site; Gem cave and Night city have no new tab)
+  // which looks exist for which site (every look on every site; Night city has no new tab)
   const LOOKS = {
     stars: { name: 'Space', sites: ['yt', 'ym', 'x', 'ig', 'pn'] },
     wind: { name: 'Wind', sites: ['yt', 'ym', 'x', 'ig', 'pn'] },
     water: { name: 'Underwater', sites: ['yt', 'ym', 'x', 'ig', 'pn'] },
-    gem: { name: 'Gem cave', sites: ['yt', 'ym', 'x', 'ig', 'pn'] },
     city: { name: 'Night city', sites: ['yt', 'ym', 'x', 'ig', 'pn'] },
     off: { name: 'Off', sites: ['yt', 'ym', 'x', 'ig', 'pn'] },
   };

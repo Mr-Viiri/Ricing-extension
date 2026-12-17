@@ -1,5 +1,5 @@
 // The popup (also the add-on's Options page), built like a small dark menu:
-// Enabled, what runs on this tab, one row per rice (Space >, Wind >, Underwater >, Gem cave >) that opens the sites and new tab
+// Enabled, what runs on this tab, one row per rice (Space >, Wind >, Underwater >, Night city >) that opens the sites and new tab
 // using it plus that look's own settings for this tab, and Tracker > (a short summary + panel on/off).
 /* global RICE, applyMenuColor */
 'use strict';
@@ -11,7 +11,6 @@ const ICONS = {
   star: 'M8 1.5l1.7 4.3 4.6.3-3.5 3 1.1 4.5L8 11.2 4.1 13.6l1.1-4.5-3.5-3 4.6-.3z',
   moon: 'M10.5 2.2A6 6 0 1 0 13.8 10 4.8 4.8 0 0 1 10.5 2.2z',
   fish: 'M2 8c2.2-3 6.5-4 9.5-1.2L14 5v6l-2.5-1.8C8.5 12 4.2 11 2 8zM6 7.4v.2',
-  gem: 'M4.5 2.5h7L14.5 6 8 14 1.5 6zM1.5 6h13M6 2.5L5 6l3 8 3-8-1-3.5',
   city: 'M1.5 14.5h13M2.5 14.5V8h3v6.5M5.5 14.5V3.5h4v11M9.5 14.5V6.5h4v8M7 5.5v.1M7 8v.1M7 10.5v.1M11.5 9v.1M11.5 11.5v.1',
   rain: 'M4.5 9.5a3 3 0 0 1-.4-6 4 4 0 0 1 7.7-1A3.3 3.3 0 0 1 11.5 9.5zM5 11.5l-1 2.5M8 11.5l-1 2.5M11 11.5l-1 2.5',
   cave: 'M1.5 13.5L4 6.5 6.5 3l3 1.5L12 7l2.5 6.5zM5.5 13.5c0-2 1.1-3.5 2.5-3.5s2.5 1.5 2.5 3.5',
@@ -43,8 +42,8 @@ const ICONS = {
   panel: 'M2.5 3.5h11v9h-11zM2.5 6.5h11',
   github: 'M8 1.5a6.5 6.5 0 0 0-2 12.7c.3 0 .4-.1.4-.3v-1.2c-1.8.4-2.2-.8-2.2-.8-.3-.7-.7-.9-.7-.9-.6-.4 0-.4 0-.4.6 0 1 .7 1 .7.6 1 1.5.7 1.9.5 0-.4.2-.7.4-.9-1.4-.2-3-.7-3-3.2 0-.7.3-1.3.7-1.7-.1-.2-.3-.8 0-1.7 0 0 .6-.2 1.8.7a6 6 0 0 1 3.2 0c1.2-.9 1.8-.7 1.8-.7.3.9.1 1.5 0 1.7.4.4.7 1 .7 1.7 0 2.5-1.5 3-3 3.2.3.2.5.6.5 1.2v1.8c0 .2.1.3.4.3A6.5 6.5 0 0 0 8 1.5z',
 };
-const RICE_ICON = { stars: 'star', wind: 'moon', water: 'fish', gem: 'gem', city: 'city' };
-const RICE_TAB = { stars: 'star', wind: 'wind', water: 'water' };   // look id -> new tab id (Gem cave and Night city have none)
+const RICE_ICON = { stars: 'star', wind: 'moon', water: 'fish', city: 'city' };
+const RICE_TAB = { stars: 'star', wind: 'wind', water: 'water' };   // look id -> new tab id (Night city has none)
 
 let state = null;
 let activeTab = null;
@@ -244,12 +243,6 @@ const RICE_SCENE = {
     bg: 'radial-gradient(2px 2px at 25% 70%, transparent 50%, #bff3ff99 60%, transparent 75%), '
       + 'radial-gradient(1.5px 1.5px at 80% 40%, transparent 40%, #bff3ff88 55%, transparent 75%), '
       + 'repeating-linear-gradient(105deg, transparent 0 14px, #7fe3ff14 14px 20px), linear-gradient(#0f5a86, #03111f)' },
-  gem: { acc: '#5fd4ff', line: 'A dark cave lake and glowing gems',
-    bg: [['#ff5c8a', 12, 24], ['#7dffb0', 84, 16], ['#ffd166', 66, 34], ['#b388ff', 34, 52], ['#5fd4ff', 92, 50], ['#ff9a5c', 50, 14]]
-      .map(([c, x, y]) => 'radial-gradient(3px 3px at ' + x + '% ' + y + '%, #fff, ' + c + ' 60%, transparent 100%), '
-        + 'radial-gradient(9% 12% at ' + x + '% ' + y + '%, ' + c + '55, transparent 70%), ').join('')
-      + 'linear-gradient(transparent 68%, #5fd4ff26 69%, #0e3c6a55 75%, #06182e99), '
-      + 'radial-gradient(90% 70% at 50% 30%, #173a6a, #070f24 70%, #03060f)' },
   city: { acc: '#ff4d9a', line: 'A pixel city at night: rain and lightning, or fireworks',
     bg: 'linear-gradient(transparent 62%, #000 62%), '
       + [[8, 55, 10, 62], [20, 40, 8, 62], [30, 50, 12, 62], [44, 30, 9, 62], [55, 46, 11, 62], [68, 36, 8, 62], [78, 52, 12, 62], [90, 42, 10, 62]]
@@ -354,7 +347,7 @@ function ricePicker() {
       });
     }
     const tab = RICE_TAB[look];
-    if (tab && RICE.NEWTABS[tab]) {                                 // Gem cave and Night city have no new tab
+    if (tab && RICE.NEWTABS[tab]) {                                 // Night city has no new tab
       chip('New tab', state.newtab === tab, (c) => {
         state.newtab = tab;
         c.classList.add('on');
@@ -550,22 +543,6 @@ const PARTS = {
     ['specks', 'dots', 'Floating specks', 'Little bits drifting in the water', ['particles', 'particleSize', 'drift']],
     ['like', 'spark', 'Like animation', 'Bubbles and fish when you like', ['likeEffect', 'bubbles', 'likeFish', 'likeFishCount',
       'likeFishSize', 'likeFishSpeed', 'likeFishGlow', 'likeReact', 'reactSpeed', 'reactGlow', 'reactTime']],
-    ['colours', 'palette', 'Colours', 'Preset and the main colours', ['@Preset', '@Water', '@Light rays', '@Highlights']],
-  ],
-  gem: [
-    ['cave', 'cave', 'Cave', 'The rock, the lake and dripping water', ['caveLight', 'ceilShape', 'waterLevel', 'reflection', 'drips', 'overlayCave']],
-    ['shimmer', 'wave', 'Lake shimmer', 'Water light moving on the walls', ['shimmer', 'shimmerStrength', 'shimmerSpeed', 'shimmerSize',
-      'shimmerWidth', 'shimmerReach', 'shimmerColor', 'shimmerCol', 'shimmerLike']],
-    ['gems', 'gem', 'Gems', 'The gems glowing in the rock', ['gemSet', 'gemColA', 'gemColB', 'gemColC', 'gemCut', 'gems', 'gemSize',
-      'gemGlow', 'gemSparkle', 'gemPulse', 'gemShine', 'gemVary', 'gemCluster']],
-    ['light', 'sun', 'Light', 'Rays from above and the dark below', ['lightX', 'rayCount', 'rayIntensity', 'raySway', 'rayDepth',
-      'rayAngle', 'haze', 'darkness', 'grain', 'sharpness']],
-    ['drift', 'wave', 'Drifting', 'Currents, fish and specks in the lake', ['currents', 'currentSpeed', 'currentDir', 'swirl',
-      'eddies', 'streakLength', 'curls', 'curlShape', 'curlTight', 'curlSpin', 'curlCount', 'curlSmooth', 'curlFish',
-      'traceType', 'traceAmount', 'traceSpeed', 'traceSize', 'traceTrail', 'vortex', 'vortexX', '@Fish colour',
-      'particles', 'particleSize', 'drift']],
-    ['like', 'spark', 'Like effect', 'A gem falls, bubbles and fish', ['likeGem', 'gemsPerLike', 'gemFallSpeed', 'likeEffect', 'bubbles', 'likeFish',
-      'likeFishCount', 'likeFishSize', 'likeFishSpeed', 'likeFishGlow', 'likeReact', 'reactSpeed', 'reactGlow', 'reactTime']],
     ['colours', 'palette', 'Colours', 'Preset and the main colours', ['@Preset', '@Water', '@Light rays', '@Highlights']],
   ],
   city: [

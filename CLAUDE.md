@@ -25,7 +25,7 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   it makes a separate add-on). Earlier IDs `ricing@...` and `ricing-looks@mr-viiri.github.io` (1.3.1-1.5.0) can't be
   reused. Don't change it again without the user asking: storage.local is tied to it.
 
-- `common.js` (`RICE`): sites, looks (`stars`, `wind`, `water`, `gem`, `off`; all on all five sites), new tabs (`star`,
+- `common.js` (`RICE`): sites, looks (`stars`, `wind`, `water`, `city`, `off`; all on all five sites), new tabs (`star`,
   `wind`, `water`), defaults (Night Wind everywhere, panel on, new tab wind; a guess). Settings key `rice.settings`
   in `browser.storage.local`; `tracker` = panel shown.
 - The tracker ALWAYS runs: since Dec 2026 it is the only like detector (all looks listen to `ww-like`). Popup
@@ -198,5 +198,9 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   out (`out-l|r`) while the new one slides in (`sw-l|r`, chips pop in staggered by --d); chips have a fixed `.rp-ck` slot
   (plus -> tick) so their width never changes; `hereRows()`/`refreshHere()` redraw only the top rows. Motion per anim level
   in the "rice picker motion" block at the end of popup.css (3 = icon spin, shine sweep, glowing pill).
+- 1.28.0 (user: "remove the cave rice, I didn't like it"): Gem cave is GONE (looks/gem-*.js deleted; LOOKS, loader COGS,
+  settings.js MENUS/LOOK_OF, bridge presets.gem, tracker GEM vars + st-rice-gem CSS, popup icon/RICE_SCENE/PARTS, README).
+  Sites that wore it fall back to the default look via RICE.clean; background `dropGem()` clears presets.gem and cog.gem.*
+  once. The 1.18-1.24 notes above stay as history only. Rice tabs size from the look count (`--n`).
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

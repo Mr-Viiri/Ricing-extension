@@ -11,8 +11,8 @@
   const SITE = host === 'music.youtube.com' ? 'ym' : /(^|\.)youtube\.com$/.test(host) ? 'yt' : /(^|\.)(x|twitter)\.com$/.test(host) ? 'x'
     : /(^|\.)instagram\.com$/.test(host) ? 'ig' : /(^|\.)pinterest\.com$/.test(host) ? 'pn' : null;
   if (!SITE) return;
-  // the cog every look puts on the page, by colour prefix (space / wind / underwater / gem cave / night city)
-  const COGS = ['ys', 'xs', 'igs', 'pns', 'yw', 'xw', 'iw', 'pw', 'yu', 'xu', 'iu', 'pu', 'yc', 'xc', 'ic', 'pc', 'yn', 'xn', 'in', 'pn'].map((p) => '#' + p + '-cog').join(',');
+  // the cog every look puts on the page, by colour prefix (space / wind / underwater / night city)
+  const COGS = ['ys', 'xs', 'igs', 'pns', 'yw', 'xw', 'iw', 'pw', 'yu', 'xu', 'iu', 'pu', 'yn', 'xn', 'in', 'pn'].map((p) => '#' + p + '-cog').join(',');
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   async function ask() {
