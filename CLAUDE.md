@@ -202,5 +202,8 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   settings.js MENUS/LOOK_OF, bridge presets.gem, tracker GEM vars + st-rice-gem CSS, popup icon/RICE_SCENE/PARTS, README).
   Sites that wore it fall back to the default look via RICE.clean; background `dropGem()` clears presets.gem and cog.gem.*
   once. The 1.18-1.24 notes above stay as history only. Rice tabs size from the look count (`--n`).
+- 1.29.0 (user: "the northern lights speed up randomly and then slow back down"): drawAurora ran on `t * sp * (1 + aurStorm * 0.8)`,
+  so a burst fading in/out rescaled ALL elapsed time and the lights raced. Now `aurClock += dt * sp` (dt capped 0.1) and
+  bursts only brighten. Any time-based effect with a changing speed must integrate a clock like this, never scale t.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

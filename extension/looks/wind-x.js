@@ -456,7 +456,7 @@
   const aurGlowCv = document.createElement('canvas'), aurGX = aurGlowCv.getContext('2d');
   const aurSoftCv = document.createElement('canvas'), aurSX = aurSoftCv.getContext('2d');   // the soft (blurred) copy
   let aurSprite = null, aurFringe = null, aurCols = null, aurTints = [];
-  let aurFlare = 0, aurStorm = 0, aurStormT = 0, aurStormNext = 40 + Math.random() * 60;
+  let aurClock = 0, aurFlare = 0, aurStorm = 0, aurStormT = 0, aurStormNext = 40 + Math.random() * 60;
   const aurSurges = [];
   const aHash = (k) => { let q = Math.imul(k | 0, 374761393) ^ 0x5bd1e995; q = Math.imul(q ^ (q >>> 13), 1274126177); return ((q ^ (q >>> 16)) >>> 0) / 4294967296; };
   const aNoise = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f), a = aHash(i); return a + (aHash(i + 1) - a) * u; };
@@ -588,14 +588,18 @@
       sg.age += dt; sg.s += sg.dir * dt * 0.42;
       if (sg.age > 3) aurSurges.splice(i, 1);
     }
-    // now and then a burst: the lights brighten for a while and the rays race
+    // now and then a burst: the lights brighten for a while
     if (cfg.auroraStorms && !reduceMotion) {
       aurStormNext -= dt;
       if (aurStormNext <= 0) { aurStormT = 14; aurStormNext = 45 + Math.random() * 90; }
     }
     if (aurStormT > 0) { aurStormT -= dt; aurStorm = Math.min(1, (14 - aurStormT) / 2.5) * Math.min(1, Math.max(0, aurStormT) / 9); } else aurStorm = 0;
     const boost = 1 + aurFlare * 0.7 + aurStorm * 0.8;
-    const at = t * sp * (1 + aurStorm * 0.8);
+    // 1.29.0: the lights keep their own clock. They used to run on t * speed * (1 + burst), so when a burst came in or
+    // faded out the whole time since the page opened got scaled and the lights raced, then slowed back down.
+    // A burst now only brightens; it no longer changes the speed.
+    aurClock += Math.min(0.1, Math.max(0, dt)) * sp;
+    const at = aurClock;
     const aw = Math.ceil(w / AUR_Q), ah = Math.ceil(h / AUR_Q);
     if (aurCv.width !== aw || aurCv.height !== ah) {
       aurCv.width = aw; aurCv.height = ah;
