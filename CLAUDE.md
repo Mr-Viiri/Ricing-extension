@@ -235,5 +235,9 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   (runs from build(), so no $ there). Clock + always-visible search top. Ticker off by default (it sat among the towers).
   Wired: RICE.NEWTABS.city, newtab.js PAGES.city, popup RICE_TAB.city. PARTS city: 'media', 'art' parts (empty parts hide).
   Tested: X mock + YT Music mock + new tab in headless Firefox (BiDi), new tab add/hover in Chrome.
+- 1.33.0 (user: "youtube music also has videos and not album covers for some media"): the YT Music section is "Album
+  cover and video": vidShow (hide the music video picture, visibility hidden, the sound plays on) and artVideo (default
+  on: the video gets the cover's size/corners/shadow/glow/edge/darken; scale on #song-video, the rest on its <video>;
+  the player's black backgrounds and letterbox bars made see-through). Tested on a mock in headless Firefox.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

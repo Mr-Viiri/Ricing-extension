@@ -554,7 +554,7 @@ const PARTS = {
     ['look', 'sliders', 'Look and speed', 'Speed and frame rate', ['speed', 'postDim', 'overlayCity', 'panels', 'topBars', 'sidebar',
       'darkMode', 'fps', 'menuAnim']],
     ['media', 'image', 'Photos and videos', 'A frosted halo around them (X)', ['mediaBlur', 'mediaHalo', 'mediaTint', 'mediaEdge']],
-    ['art', 'image', 'Album cover', 'The big cover in YouTube Music', ['artShow', 'artSize', 'artRound', 'artShadow', 'artGlow', 'artEdge', 'artDim']],
+    ['art', 'image', 'Album cover and video', 'The big picture in YouTube Music', ['artShow', 'vidShow', 'artVideo', 'artSize', 'artRound', 'artShadow', 'artGlow', 'artEdge', 'artDim']],
     ['colours', 'palette', 'Colours', 'Preset and the main colours', ['@Preset', '@Sky', '@Windows', '@Neon']],
   ],
 };

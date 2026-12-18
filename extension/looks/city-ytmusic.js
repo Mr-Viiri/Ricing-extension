@@ -20,12 +20,16 @@
     artGlow: 0,                   // neon glow around it (the Neon colour)
     artEdge: 0,                   // a thin line around it (the Windows colour)
     artDim: 0,                    // darken the cover so it sits in the night
+    artVideo: true,               // music videos get the same size, corners, shadow, glow, edge and darken
+    vidShow: true,                // false = no music video picture (the sound keeps playing)
   };
   const SITE_ENUMS = {};
   function siteMenu({ addSlider, addToggle, section, pct, int }, part) {  // extra cog menu rows only this site has
     if (part !== 'end') return;
-    section('Album cover');
+    section('Album cover and video');
     addToggle('Show the album cover', 'artShow', applyArt);
+    addToggle('Show the music video', 'vidShow', applyArt);
+    addToggle('Videos get the same look', 'artVideo', applyArt);
     addSlider('Cover size', 'artSize', 0.3, 1, 0.05, pct, applyArt);
     addSlider('Rounded corners', 'artRound', 0, 60, 1, (v) => int(v) + ' px', applyArt);
     addSlider('Shadow', 'artShadow', 0, 1, 0.05, pct, applyArt);
@@ -655,14 +659,15 @@
   requestAnimationFrame(draw);
 
   // <site:extras>
-  // The big album cover on the player page (#song-image > #thumbnail > img): size, corners, shadow, glow, or gone.
-  // A music video (#song-video) is not touched.
+  // The big picture on the player page: the album cover (#song-image > #thumbnail > img) and, for songs that have
+  // one, the music video (#song-video > #movie_player > video). Size, corners, shadow, glow, edge, darken, or gone.
+  // "Videos get the same look" (artVideo) styles the video like the cover; the video can be hidden on its own (vidShow:
+  // the sound keeps playing). #player's own black box and the video's letterbox bars are made see-through.
   const artCss = document.createElement('style');
   document.head.appendChild(artCss);
   function applyArt() {
-    const S = 'html:not(.yn-off) ytmusic-player#player #song-image';
-    const clear = 'html:not(.yn-off) ytmusic-player#player { background: transparent !important; }';   // no black box around it
-    if (!cfg.artShow) { artCss.textContent = `${S} { display: none !important; } ${clear}`; return; }
+    const P0 = 'html:not(.yn-off) ytmusic-player#player';
+    const S = P0 + ' #song-image', V = P0 + ' #song-video';
     const k = num01(+cfg.artSize || 1, 0.3, 1), r = Math.max(0, +cfg.artRound || 0);
     const sh = num01(+cfg.artShadow || 0, 0, 1), gl = num01(+cfg.artGlow || 0, 0, 1);
     const ed = num01(+cfg.artEdge || 0, 0, 1), dim = num01(+cfg.artDim || 0, 0, 0.9);
@@ -670,12 +675,20 @@
     if (sh > 0) shadows.push(`0 ${Math.round(10 + sh * 20)}px ${Math.round(30 + sh * 50)}px rgba(0, 0, 0, ${(sh * 0.85).toFixed(2)})`);
     if (gl > 0) shadows.push(`0 0 ${Math.round(12 + gl * 48)}px ${Math.round(gl * 6)}px rgba(var(--yn-light), ${(gl * 0.7).toFixed(2)})`);
     if (ed > 0) shadows.push(`0 0 0 ${ed > 0.6 ? 2 : 1}px rgba(var(--yn-mid), ${ed.toFixed(2)})`);
-    artCss.textContent = `
-      ${clear}
+    const shadow = shadows.length ? shadows.join(', ') : 'none', bright = dim > 0 ? `filter: brightness(${(1 - dim).toFixed(2)});` : '';
+    let css = P0 + ' { background: transparent !important; }';            // no black box around the picture
+    if (!cfg.artShow) css += `${S} { display: none !important; }`;
+    else css += `
       ${S} #thumbnail { transform: scale(${k}); transform-origin: center; border-radius: ${r}px !important;
-        box-shadow: ${shadows.length ? shadows.join(', ') : 'none'} !important; transition: transform .3s ease, border-radius .3s ease; }
-      ${S} #thumbnail img { border-radius: ${r}px !important; ${dim > 0 ? `filter: brightness(${(1 - dim).toFixed(2)});` : ''} }
-    `;
+        box-shadow: ${shadow} !important; transition: transform .3s ease, border-radius .3s ease; }
+      ${S} #thumbnail img { border-radius: ${r}px !important; ${bright} }`;
+    if (!cfg.vidShow) css += `${V} { visibility: hidden !important; }`;
+    else if (cfg.artVideo) css += `
+      ${V} { transform: scale(${k}); transform-origin: center; transition: transform .3s ease; }
+      ${V} .html5-video-player, ${V} .html5-video-container, ${V} .player-wrapper { background: transparent !important; }
+      ${V} video { border-radius: ${r}px !important; box-shadow: ${shadow} !important; ${bright} }
+      ${V} .html5-video-container { overflow: visible !important; }`;
+    artCss.textContent = css;
   }
   applyArt();
   // </site:extras>
@@ -804,7 +817,7 @@
     let menuMode = 'simple';
     try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
     const SIMPLE = new Set(['cityMode', 'pixelSize', 'windows', 'traffic', 'clouds', 'rain', 'likeEffect', 'fireworks', 'speed', 'postDim', 'panels', 'darkMode', 'overlayCity',
-      'artShow', 'artSize', 'artRound', 'artGlow']);
+      'artShow', 'vidShow', 'artVideo', 'artSize', 'artRound', 'artGlow']);
     const modeBar = h('div', 'igm-modebar');
     const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
       const b = h('button', 'igm-mode', t);
