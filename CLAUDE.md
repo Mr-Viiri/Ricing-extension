@@ -208,5 +208,12 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 - 1.30.0 (user: "northern lights are on top of the stories and recommended people on Instagram"): the IG overlay mask
   (`updateMediaRects`) only cut out pictures of 140px+, so avatars got the screen-blended sky. All 4 IG looks now cut out
   img/video from 28px; small square ones (`round`) get an ellipse cut-out in applyMask so no dark corners.
+- 1.31.0 (user: "the pixel city is still black"): the 1.26 fix was half done. In a Firefox content script
+  `new ImageData(buf8, W, H)` works, but `putImageData` then THROWS ("Failed to extract Uint8ClampedArray ... security
+  check failed?") because buf8 is the content script's array, so paint() died every frame and the #000 canvas showed.
+  The byte-copy fallback never ran and would cost ~560 ms a frame anyway. `paint()` in all 5 city files now passes
+  `cloneInto(buf8, window)` (~2 ms) when cloneInto exists (Firefox), else buf8 (Chrome). Tested in real headless Firefox
+  162 over WebDriver BiDi (`webExtension.install` of a temp copy whose content script runs on a localhost page): 0 lit
+  pixels before, ~170k after on all 5 sites. Chrome mocks can't catch Xray bugs; test canvas/typed-array code in Firefox.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

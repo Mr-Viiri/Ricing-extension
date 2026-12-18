@@ -436,15 +436,11 @@
   });
 
   function paint() {                                                   // our buffer -> the canvas
-    let im = null;
-    try { im = new ImageData(buf8, W, H); } catch (e) { im = null; }
-    if (!im) {                                                         // fallback: copy byte by byte
-      if (!img || img.width !== W || img.height !== H) img = g.createImageData(W, H);
-      const d = img.data;
-      for (let i = 0; i < buf8.length; i++) d[i] = buf8[i];
-      im = img;
-    }
-    g.putImageData(im, 0, 0);
+    // In a Firefox content script the canvas belongs to the page: putImageData refuses an ImageData made over our
+    // own array ("security check failed") and the city stayed black (1.26 to 1.30). cloneInto copies the pixels
+    // into the page first (about 2 ms a frame). Chrome has no cloneInto and takes our array as it is.
+    const px = typeof cloneInto === 'function' ? cloneInto(buf8, window) : buf8;
+    g.putImageData(new ImageData(px, W, H), 0, 0);
   }
   function drawSky(dt) {
     const S = storm();
