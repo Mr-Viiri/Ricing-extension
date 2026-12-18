@@ -8,7 +8,7 @@ var RICE = (function () {
     ig: { name: 'Instagram', file: 'instagram', matches: ['https://www.instagram.com/*'] },
     pn: { name: 'Pinterest', file: 'pinterest', matches: ['https://*.pinterest.com/*', 'https://pinterest.com/*'] },
   };
-  // which looks exist for which site (every look on every site; Night city has no new tab)
+  // which looks exist for which site (every look on every site)
   const LOOKS = {
     stars: { name: 'Space', sites: ['yt', 'ym', 'x', 'ig', 'pn'] },
     wind: { name: 'Wind', sites: ['yt', 'ym', 'x', 'ig', 'pn'] },
@@ -22,6 +22,7 @@ var RICE = (function () {
     star: { name: 'Space', file: 'star' },
     wind: { name: 'Wind', file: 'wind' },
     water: { name: 'Underwater', file: 'water' },
+    city: { name: 'Night city', file: 'city' },
   };
   const DEFAULTS = {
     sites: {

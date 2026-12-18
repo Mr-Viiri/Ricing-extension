@@ -39,11 +39,12 @@ const ICONS = {
   sliders: 'M2.5 4.5h7M12.5 4.5h1M2.5 11.5h1M6.5 11.5h7M11 3v3M5 10v3',
   left: 'M10 3.5L5.5 8 10 12.5',
   tab: 'M2 4.5h12v8H2zM2 7h12',
+  image: 'M2.5 3.5h11v9h-11zM2.5 11l3.5-3.5 3 3 2-2 2.5 2.5M10.5 6v.1',
   panel: 'M2.5 3.5h11v9h-11zM2.5 6.5h11',
   github: 'M8 1.5a6.5 6.5 0 0 0-2 12.7c.3 0 .4-.1.4-.3v-1.2c-1.8.4-2.2-.8-2.2-.8-.3-.7-.7-.9-.7-.9-.6-.4 0-.4 0-.4.6 0 1 .7 1 .7.6 1 1.5.7 1.9.5 0-.4.2-.7.4-.9-1.4-.2-3-.7-3-3.2 0-.7.3-1.3.7-1.7-.1-.2-.3-.8 0-1.7 0 0 .6-.2 1.8.7a6 6 0 0 1 3.2 0c1.2-.9 1.8-.7 1.8-.7.3.9.1 1.5 0 1.7.4.4.7 1 .7 1.7 0 2.5-1.5 3-3 3.2.3.2.5.6.5 1.2v1.8c0 .2.1.3.4.3A6.5 6.5 0 0 0 8 1.5z',
 };
 const RICE_ICON = { stars: 'star', wind: 'moon', water: 'fish', city: 'city' };
-const RICE_TAB = { stars: 'star', wind: 'wind', water: 'water' };   // look id -> new tab id (Night city has none)
+const RICE_TAB = { stars: 'star', wind: 'wind', water: 'water', city: 'city' };   // look id -> new tab id
 
 let state = null;
 let activeTab = null;
@@ -347,7 +348,7 @@ function ricePicker() {
       });
     }
     const tab = RICE_TAB[look];
-    if (tab && RICE.NEWTABS[tab]) {                                 // Night city has no new tab
+    if (tab && RICE.NEWTABS[tab]) {
       chip('New tab', state.newtab === tab, (c) => {
         state.newtab = tab;
         c.classList.add('on');
@@ -550,7 +551,10 @@ const PARTS = {
       'traffic', 'neon', 'signs', 'ticker', 'train']],
     ['sky', 'rain', 'Sky', 'Clouds, rain, moon and searchlights', ['clouds', 'plane', 'rain', 'autoLightning', 'moon', 'beams', 'blimp', 'autoFireworks']],
     ['like', 'bolt', 'Like effect', 'Lightning or fireworks', ['likeEffect', 'fireworks', 'likeTicker']],
-    ['look', 'sliders', 'Look and speed', 'Speed and frame rate', ['speed', 'postDim', 'overlayCity', 'panels', 'darkMode', 'fps', 'menuAnim']],
+    ['look', 'sliders', 'Look and speed', 'Speed and frame rate', ['speed', 'postDim', 'overlayCity', 'panels', 'topBars', 'sidebar',
+      'darkMode', 'fps', 'menuAnim']],
+    ['media', 'image', 'Photos and videos', 'A frosted halo around them (X)', ['mediaBlur', 'mediaHalo', 'mediaTint', 'mediaEdge']],
+    ['art', 'image', 'Album cover', 'The big cover in YouTube Music', ['artShow', 'artSize', 'artRound', 'artShadow', 'artGlow', 'artEdge', 'artDim']],
     ['colours', 'palette', 'Colours', 'Preset and the main colours', ['@Preset', '@Sky', '@Windows', '@Neon']],
   ],
 };

@@ -180,7 +180,7 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   `cityMode` storm (rain, autoLightning; like = lightning onto the landmark tower + blackout) | fireworks (moon, beams, blimp,
   autoFireworks; like = `fireworks` shells). Rows of the other mode hidden (`refreshModeRows`). `build()` makes the seeded
   city (rebuilt on structural settings/palette/resize), `step()` animates. Presets `city.presets.v1` / bridge presets.city,
-  codes CITY1:. No new tab (RICE_TAB has none). Popup: icons city/rain, RICE_SCENE.city, PARTS city, rice tabs 5 columns.
+  codes CITY1:. New tab since 1.32.0 (see below). Popup: icons city/rain, RICE_SCENE.city, PARTS city, rice tabs 5 columns.
   Tracker: CITY prefix (CONF.wind w -> n) -> `st-rice-city` (pixel skyline, blinking windows, square pixel border).
 - 1.26.0 (user's Firefox report on 1.25.0): (1) Night city was all black in Firefox: in a content script `img.data` is an
   Xray of the page's array and its `.buffer` isn't there, so the Uint32Array view stayed empty. The city now keeps its own
@@ -215,5 +215,25 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   `cloneInto(buf8, window)` (~2 ms) when cloneInto exists (Firefox), else buf8 (Chrome). Tested in real headless Firefox
   162 over WebDriver BiDi (`webExtension.install` of a temp copy whose content script runs on a localhost page): 0 lit
   pixels before, ~170k after on all 5 sites. Chrome mocks can't catch Xray bugs; test canvas/typed-array code in Firefox.
+- 1.32.0 (user's X/YT Music screenshots + "the new tab does not have the pixel city, make the links as buildings"):
+  (1) X city (city-x.js): "Photos and videos" = a frosted halo around media (user asked for "blur"): markMedia() finds each
+  tweetPhoto/videoPlayer/card's outermost rounded clipping box in the post (stops at a box holding User-Name, so quoted
+  posts aren't haloed whole) = .xn-media, and a non-clipping box around it = .xn-mpar whose ::before is the halo, placed
+  by --xm-t/l/w/h/r (ResizeObserver) and sized by html vars --xn-mb/mh/mt/me (mediaBlur/mediaHalo/mediaTint/mediaEdge).
+  Mask: solid near the picture, fading over the outer 40%. (2) "Right column" (sidebar search|trim|all): trimSidebar()
+  now also hides cards holding trend / UserCell / "Trending" / "Who to follow" by content (the search-box walk alone had
+  stopped working). (3) "Bars on top" (topBars clear|glass|solid): scanPanels marks sticky/fixed boxes .xn-bar and their
+  dark/blurred layers .xn-barbg (that was the black band on top). Elements not laid out yet are looked at again later.
+  siteMenu(api, part) gets addSlider/addToggle/section too; part 'end' adds a section before Colours.
+  (4) YT Music city: "Album cover" (artShow/artSize/artRound/artShadow/artGlow/artEdge/artDim) styles
+  ytmusic-player#player #song-image #thumbnail; artShow off hides it (a video in #song-video stays). #player's own
+  background is cleared. (5) Night city NEW TAB: newtab/city.html + city.js (made once from looks/city-youtube.js by a
+  throwaway generator; edit directly). Settings key nt.city.settings.v1, shortcuts shared nt.shortcuts.v1. Each shortcut is
+  a pixel tower built in build() by buildLinkTowers() (brand colour edge + windows from BRANDS, neon name sign on the roof,
+  height from a hash of the url, cfg.towerHeight) plus a crane lot for "add"; drawLinkTowers() draws the signs every
+  frame and the hover outline (hoverLink). Clickable .nt-link boxes in #nt-links are placed over towers by placeLinks()
+  (runs from build(), so no $ there). Clock + always-visible search top. Ticker off by default (it sat among the towers).
+  Wired: RICE.NEWTABS.city, newtab.js PAGES.city, popup RICE_TAB.city. PARTS city: 'media', 'art' parts (empty parts hide).
+  Tested: X mock + YT Music mock + new tab in headless Firefox (BiDi), new tab add/hover in Chrome.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

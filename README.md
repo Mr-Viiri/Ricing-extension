@@ -20,8 +20,11 @@ Use one look everywhere, or a different one on each site.
 ## A new tab to match
 
 A full-screen new tab with a clock, a greeting, a search box (press space or /) and your
-favourite sites as little lights circling in the middle. Pick Space, Wind or Underwater (Night city has no new tab
-yet), and choose from several clock styles, from stardust digits to wind-blown particles. A 3D view gives the galaxy or the swirl real depth.
+favourite sites as little lights circling in the middle. Pick Space, Wind or Underwater, and choose from several clock
+styles, from stardust digits to wind-blown particles. A 3D view gives the galaxy or the swirl real depth.
+
+The **Night city** new tab turns your favourite sites into towers in the skyline, each lit in its site's colours with
+its name on a neon sign. Click a tower to open it, or use the crane to build a new one.
 
 <p align="center"><img src="docs/screenshots/newtab-stars.jpg" width="32%" alt="Space new tab"> <img src="docs/screenshots/newtab-night-wind.jpg" width="32%" alt="Wind new tab"> <img src="docs/screenshots/newtab-underwater.jpg" width="32%" alt="Underwater new tab"></p>
 

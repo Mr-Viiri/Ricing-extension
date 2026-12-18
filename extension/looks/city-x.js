@@ -12,11 +12,27 @@
   const COG_AT = 'top';           // the cog sits in the top right ('bottom' = bottom right)
   const DIM_TARGET = '[data-testid="primaryColumn"]';   // what "Dim behind posts" darkens ('' = no such setting)
   const SITE_DEFAULTS = {          // extra settings only this site has
-    panels: 'glass',              // X's dark boxes (side cards, search, sticky bars): 'glass', 'clear' or 'solid' (X's own)
+    panels: 'glass',              // X's dark boxes (side cards, search): 'glass', 'clear' or 'solid' (X's own)
+    topBars: 'clear',             // the sticky bars on top (For you / Following, the search bar): 'clear', 'glass' or 'solid'
+    sidebar: 'search',            // right column: 'search' (only the search box), 'trim' (no trends / who to follow), 'all'
+    mediaBlur: 8,                 // frosted halo around photos and videos: blur in px (0 = off)
+    mediaHalo: 16,                // how far the halo reaches past the picture (px)
+    mediaTint: 0.35,              // how dark the halo is
+    mediaEdge: 0.15,              // a faint light line around the picture
   };
-  const SITE_ENUMS = { panels: ['glass', 'clear', 'solid'] };
-  function siteMenu(addSelect) {  // extra cog menu rows only this site has
-    addSelect('Dark boxes', 'panels', [['glass', 'Glass'], ['clear', 'See-through'], ['solid', 'X default']], applyPanels);
+  const SITE_ENUMS = { panels: ['glass', 'clear', 'solid'], topBars: ['clear', 'glass', 'solid'], sidebar: ['search', 'trim', 'all'] };
+  function siteMenu({ addSelect, addSlider, section, pct, int }, part) {  // extra cog menu rows only this site has
+    if (part !== 'end') {         // in "Look and speed"
+      addSelect('Dark boxes', 'panels', [['glass', 'Glass'], ['clear', 'See-through'], ['solid', 'X default']], applyPanels);
+      addSelect('Bars on top', 'topBars', [['clear', 'See-through'], ['glass', 'Glass'], ['solid', 'X default (dark)']], applyPanels);
+      addSelect('Right column', 'sidebar', [['search', 'Only the search box'], ['trim', 'No trends or who to follow'], ['all', 'Everything']], applySidebar);
+      return;
+    }
+    section('Photos and videos');  // its own section, before Colours
+    addSlider('Blur around media', 'mediaBlur', 0, 24, 1, (v) => (v <= 0 ? 'Off' : int(v) + ' px'), applyMedia);
+    addSlider('Halo size', 'mediaHalo', 4, 40, 1, (v) => int(v) + ' px', applyMedia);
+    addSlider('Halo darkness', 'mediaTint', 0, 0.8, 0.05, pct, applyMedia);
+    addSlider('Edge line', 'mediaEdge', 0, 0.6, 0.05, pct, applyMedia);
   }
   let off = false;                // true = the look is switched off on this page
   function applyMask() {}         // (overlay mode only) cuts photos and videos out of a canvas
@@ -159,6 +175,29 @@
     }
     html.xn-panels-clear .xn-panel { background-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
     html.xn-panels-glass .xn-panel-in, html.xn-panels-clear .xn-panel-in { background-color: transparent !important; }
+    /* the sticky bars on top (For you / Following, the search bar): see-through, glass or X's own dark */
+    html.xn-bars-clear .xn-barbg { background-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    html.xn-bars-glass .xn-barbg {
+      background-color: rgba(var(--xn-deep), 0.14) !important;
+      -webkit-backdrop-filter: blur(14px) saturate(1.15) !important; backdrop-filter: blur(14px) saturate(1.15) !important;
+    }
+    /* Photos and videos: a frosted halo just around them so they stand apart from the city. The halo is a
+       ::before on a box that holds the picture (the picture's own box clips), placed by --xm-* from markMedia(). */
+    html.xn-mhalo:not(.xn-off) .xn-mpar::before {
+      content: ''; position: absolute; pointer-events: none;
+      top: calc(var(--xm-t) - var(--xn-mh)); left: calc(var(--xm-l) - var(--xn-mh));
+      width: calc(var(--xm-w) + 2 * var(--xn-mh)); height: calc(var(--xm-h) + 2 * var(--xn-mh));
+      border-radius: calc(var(--xm-r) + var(--xn-mh));
+      background: rgba(0, 0, 0, var(--xn-mt));
+      -webkit-backdrop-filter: blur(var(--xn-mb)); backdrop-filter: blur(var(--xn-mb));
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 calc(var(--xn-mh) * 0.6), #000 calc(100% - var(--xn-mh) * 0.6), transparent),
+        linear-gradient(to bottom, transparent, #000 calc(var(--xn-mh) * 0.6), #000 calc(100% - var(--xn-mh) * 0.6), transparent);
+      mask-image: linear-gradient(to right, transparent, #000 calc(var(--xn-mh) * 0.6), #000 calc(100% - var(--xn-mh) * 0.6), transparent),
+        linear-gradient(to bottom, transparent, #000 calc(var(--xn-mh) * 0.6), #000 calc(100% - var(--xn-mh) * 0.6), transparent);
+      -webkit-mask-composite: source-in; mask-composite: intersect;
+    }
+    html.xn-mhalo:not(.xn-off) .xn-mpar-rel { position: relative !important; }
+    html.xn-mhalo:not(.xn-off) .xn-media { box-shadow: 0 0 0 1px rgba(var(--xn-mid), var(--xn-me)) !important; }
   `;
   document.head.appendChild(style);
   // </site:styles>
@@ -640,24 +679,98 @@
   requestAnimationFrame(draw);
 
   // <site:extras>
-  // Hide everything in the right column except the search box.
-  // Walks up from the search form and hides each sibling along the way.
+  // Right column (setting "Right column"): 'search' hides everything but the search box, 'trim' hides only
+  // What's happening (trends) and Who to follow, 'all' keeps X's own. Trends and Who to follow are found by
+  // what they hold (trend rows, user cells, their labels), so it keeps working when X moves the search box.
+  const SEARCH_SEL = 'form[role="search"], [role="search"], [data-testid="SearchBox_Search_Input"], input[type="search"], input[enterkeyhint="search"]';
+  const NOISE_SEL = '[data-testid="trend"], [aria-label*="Trending" i], [aria-label*="Who to follow" i], [data-testid="UserCell"]';
+  function hideCard(el, col) {            // climb through wrapper boxes that hold only this card, hide the top one
+    let node = el;
+    while (node.parentElement && node.parentElement !== col && node.parentElement.children.length === 1) node = node.parentElement;
+    if (node !== col && !node.contains(col.querySelector(SEARCH_SEL)) && !node.classList.contains('xn-hide')) node.classList.add('xn-hide');
+  }
   function trimSidebar() {
     const col = document.querySelector('[data-testid="sidebarColumn"]');
-    if (!col) return;
-    const search = col.querySelector('form[role="search"], [role="search"]');
-    if (!search) return;
-    let node = search;
-    while (node && node !== col) {
-      const parent = node.parentElement;
-      if (!parent) break;
-      for (const sib of parent.children) {
-        if (sib !== node && !sib.classList.contains('xn-hide')) sib.classList.add('xn-hide');
+    if (!col || cfg.sidebar === 'all') return;
+    if (cfg.sidebar === 'search') {
+      const search = col.querySelector(SEARCH_SEL);
+      if (search) {                        // walk up from the search box, hiding each sibling along the way
+        for (let node = search; node && node !== col; node = node.parentElement) {
+          const parent = node.parentElement;
+          if (!parent) break;
+          for (const sib of parent.children) if (sib !== node && !sib.classList.contains('xn-hide')) sib.classList.add('xn-hide');
+        }
       }
-      node = parent;
+    }
+    for (const el of col.querySelectorAll(NOISE_SEL)) {
+      const card = el.closest('section, aside') || el;
+      if (col.contains(card) && card !== col) hideCard(card, col);
     }
   }
+  function applySidebar() {
+    for (const el of document.querySelectorAll('[data-testid="sidebarColumn"] .xn-hide')) el.classList.remove('xn-hide');
+    trimSidebar();
+  }
   setInterval(() => { if (!document.hidden) trimSidebar(); }, 700);
+
+  // Photos and videos: mark each picture's rounded box (.xn-media) and the box around it that draws the halo
+  // (.xn-mpar, with --xm-t/l/w/h/r = where the picture sits inside it). Re-placed when either changes size.
+  const MEDIA_SEL = '[data-testid="tweetPhoto"], [data-testid="videoPlayer"], [data-testid="videoComponent"], [data-testid="card.wrapper"]';
+  const mediaSeen = new WeakSet();
+  const placeHalo = (box) => {
+    const par = box.__xnPar;
+    if (!par || !par.isConnected) return;
+    const a = box.getBoundingClientRect(), b = par.getBoundingClientRect();
+    const r = parseFloat(getComputedStyle(box).borderTopLeftRadius) || 0;
+    const s = par.style;
+    s.setProperty('--xm-t', (a.top - b.top) + 'px'); s.setProperty('--xm-l', (a.left - b.left) + 'px');
+    s.setProperty('--xm-w', a.width + 'px'); s.setProperty('--xm-h', a.height + 'px'); s.setProperty('--xm-r', r + 'px');
+  };
+  const haloRO = typeof ResizeObserver === 'function' ? new ResizeObserver((list) => {
+    for (const e of list) placeHalo(e.target.__xnBox || e.target);
+  }) : null;
+  function mediaBox(el) {                  // the outermost rounded, clipping box of this picture inside the post
+    const art = el.closest('article') || document.body;
+    let best = null;
+    for (let n = el; n && n !== art; n = n.parentElement) {
+      if (n.querySelector('[data-testid="User-Name"]')) break;            // that's a quoted post or the post itself
+      const cs = getComputedStyle(n);
+      if ((parseFloat(cs.borderTopLeftRadius) || 0) >= 6 && cs.overflow !== 'visible') best = n;
+    }
+    return best;
+  }
+  function markMedia() {
+    if (!(cfg.mediaBlur > 0) || off) return;
+    for (const el of document.querySelectorAll(MEDIA_SEL)) {
+      if (mediaSeen.has(el)) continue;
+      mediaSeen.add(el);
+      const box = mediaBox(el);
+      if (!box || box.classList.contains('xn-media') || box.parentElement.closest('.xn-media')) continue;
+      let par = box.parentElement;         // the halo box must not clip: go up past clipping boxes (3 at most)
+      for (let i = 0; i < 3 && par && par.parentElement && getComputedStyle(par).overflow !== 'visible'; i++) par = par.parentElement;
+      if (!par || par === document.body) continue;
+      if (getComputedStyle(par).position === 'static') par.classList.add('xn-mpar-rel');
+      for (let k = box; k && k !== par; k = k.parentElement) {           // keep the picture painted over the halo
+        if (k.parentElement === par && getComputedStyle(k).position === 'static') k.classList.add('xn-mpar-rel');
+      }
+      box.classList.add('xn-media');
+      par.classList.add('xn-mpar');
+      box.__xnPar = par; par.__xnBox = box;
+      placeHalo(box);
+      if (haloRO) { haloRO.observe(box); haloRO.observe(par); }
+    }
+  }
+  function applyMedia() {
+    const r = document.documentElement;
+    r.classList.toggle('xn-mhalo', cfg.mediaBlur > 0);
+    r.style.setProperty('--xn-mb', Math.max(0, +cfg.mediaBlur || 0) + 'px');
+    r.style.setProperty('--xn-mh', Math.max(0, +cfg.mediaHalo || 0) + 'px');
+    r.style.setProperty('--xn-mt', String(num01(+cfg.mediaTint || 0, 0, 1)));
+    r.style.setProperty('--xn-me', String(num01(+cfg.mediaEdge || 0, 0, 1)));
+    markMedia();
+  }
+  applyMedia();
+  setInterval(() => { if (!document.hidden) markMedia(); }, 500);
 
   // Clear every box between X's columns and <body>, whatever X names its app root.
   function clearAppLayers() {
@@ -681,14 +794,21 @@
     const a = m.length > 3 ? +m[3] : 1;
     return a >= 0.3 && (+m[0] + +m[1] + +m[2]) / 3 < 48;
   }
+  // Sticky bars (position: sticky or fixed) are "Bars on top": their dark or blurred layers get .xn-barbg.
   function scanPanels() {
-    if (cfg.panels === 'solid') return;
     for (const root of document.querySelectorAll(PANEL_ROOTS)) {
       for (const el of root.getElementsByTagName('*')) {
         if (panelSeen.has(el)) continue;
+        if (el.offsetWidth < 40 || el.offsetHeight < 20) continue;        // not laid out yet: look again later
         panelSeen.add(el);
         if (el.closest(PANEL_SKIP)) continue;
-        if (el.offsetWidth < 40 || el.offsetHeight < 20) continue;
+        const cs = getComputedStyle(el);
+        if (cs.position === 'sticky' || cs.position === 'fixed') el.classList.add('xn-bar');
+        if (el.closest('.xn-bar')) {
+          const bf = cs.backdropFilter || cs.webkitBackdropFilter;
+          if (darkBox(el) || (bf && bf !== 'none')) el.classList.add('xn-barbg');
+          continue;
+        }
         if (!darkBox(el)) continue;
         const outer = el.parentElement && el.parentElement.closest('.xn-panel');
         el.classList.add(outer ? 'xn-panel-in' : 'xn-panel');
@@ -699,6 +819,8 @@
     const r = document.documentElement.classList;
     r.toggle('xn-panels-glass', cfg.panels === 'glass');
     r.toggle('xn-panels-clear', cfg.panels === 'clear');
+    r.toggle('xn-bars-glass', cfg.topBars === 'glass');
+    r.toggle('xn-bars-clear', cfg.topBars === 'clear');
     scanPanels();
   }
   applyPanels();
@@ -829,7 +951,8 @@
     const MODE_KEY = 'rice.menuMode';
     let menuMode = 'simple';
     try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
-    const SIMPLE = new Set(['cityMode', 'pixelSize', 'windows', 'traffic', 'clouds', 'rain', 'likeEffect', 'fireworks', 'speed', 'postDim', 'panels', 'darkMode', 'overlayCity']);
+    const SIMPLE = new Set(['cityMode', 'pixelSize', 'windows', 'traffic', 'clouds', 'rain', 'likeEffect', 'fireworks', 'speed', 'postDim', 'panels', 'darkMode', 'overlayCity',
+      'topBars', 'sidebar', 'mediaBlur', 'mediaTint']);
     const modeBar = h('div', 'igm-modebar');
     const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
       const b = h('button', 'igm-mode', t);
@@ -1008,10 +1131,11 @@
     addSlider('Speed', 'speed', 0.2, 2.5, 0.05, x2, () => {});
     if (DIM_TARGET) addSlider('Dim under the video', 'postDim', 0, 0.8, 0.05, pct, applyCfg);
     if (OVERLAY) addSlider('City over the page', 'overlayCity', 0, 1, 0.05, pct, () => {});
-    siteMenu(addSelect);
+    siteMenu({ addSelect, addSlider, section, pct, int });
     addSelect('Frame rate', 'fps', [['0', 'Auto (screen rate)'], ['60', '60 fps'], ['30', '30 fps'], ['20', '20 fps'], ['15', '15 fps (lightest)']], () => { cfg.fps = +cfg.fps || 0; saveCfg(); });
     addSelect('Menu opening', 'menuAnim', [['cascade', 'Smooth + cascade'], ['smooth', 'Smooth'], ['off', 'Instant']], menuAnimClass);
     menu.appendChild(h('div', 'igm-note', 'Lower the frame rate or use bigger pixels if your computer gets warm.'));
+    siteMenu({ addSelect, addSlider, section, pct, int }, 'end');
 
     // ----- Colours -----
     section('Colours');

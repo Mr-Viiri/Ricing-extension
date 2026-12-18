@@ -12,9 +12,27 @@
   const Z_SKY = 0;
   const COG_AT = 'bottom';        // the cog sits in the bottom right (top right is the profile button)
   const DIM_TARGET = '';          // no "Dim behind posts" here
-  const SITE_DEFAULTS = {};       // extra settings only this site has
+  const SITE_DEFAULTS = {          // extra settings only this site has: the big album cover on the player page
+    artShow: true,                // false = no album cover at all (the city shows there; a music video still plays)
+    artSize: 1,                   // size of the cover (share of YouTube Music's own size)
+    artRound: 6,                  // rounded corners (px)
+    artShadow: 0.5,               // dark shadow under the cover
+    artGlow: 0,                   // neon glow around it (the Neon colour)
+    artEdge: 0,                   // a thin line around it (the Windows colour)
+    artDim: 0,                    // darken the cover so it sits in the night
+  };
   const SITE_ENUMS = {};
-  function siteMenu() {}          // extra cog menu rows only this site has
+  function siteMenu({ addSlider, addToggle, section, pct, int }, part) {  // extra cog menu rows only this site has
+    if (part !== 'end') return;
+    section('Album cover');
+    addToggle('Show the album cover', 'artShow', applyArt);
+    addSlider('Cover size', 'artSize', 0.3, 1, 0.05, pct, applyArt);
+    addSlider('Rounded corners', 'artRound', 0, 60, 1, (v) => int(v) + ' px', applyArt);
+    addSlider('Shadow', 'artShadow', 0, 1, 0.05, pct, applyArt);
+    addSlider('Neon glow', 'artGlow', 0, 1, 0.05, pct, applyArt);
+    addSlider('Edge line', 'artEdge', 0, 1, 0.05, pct, applyArt);
+    addSlider('Darken', 'artDim', 0, 0.8, 0.05, pct, applyArt);
+  }
   let off = false;                // true = the look is switched off on this page
   function applyMask() {}         // (overlay mode only) cuts photos and videos out of a canvas
   const CHROME_BOTTOM = 'ytmusic-player-bar'; // a bar fixed at the bottom of the window ('' = none): the lake stays above it
@@ -637,6 +655,29 @@
   requestAnimationFrame(draw);
 
   // <site:extras>
+  // The big album cover on the player page (#song-image > #thumbnail > img): size, corners, shadow, glow, or gone.
+  // A music video (#song-video) is not touched.
+  const artCss = document.createElement('style');
+  document.head.appendChild(artCss);
+  function applyArt() {
+    const S = 'html:not(.yn-off) ytmusic-player#player #song-image';
+    const clear = 'html:not(.yn-off) ytmusic-player#player { background: transparent !important; }';   // no black box around it
+    if (!cfg.artShow) { artCss.textContent = `${S} { display: none !important; } ${clear}`; return; }
+    const k = num01(+cfg.artSize || 1, 0.3, 1), r = Math.max(0, +cfg.artRound || 0);
+    const sh = num01(+cfg.artShadow || 0, 0, 1), gl = num01(+cfg.artGlow || 0, 0, 1);
+    const ed = num01(+cfg.artEdge || 0, 0, 1), dim = num01(+cfg.artDim || 0, 0, 0.9);
+    const shadows = [];
+    if (sh > 0) shadows.push(`0 ${Math.round(10 + sh * 20)}px ${Math.round(30 + sh * 50)}px rgba(0, 0, 0, ${(sh * 0.85).toFixed(2)})`);
+    if (gl > 0) shadows.push(`0 0 ${Math.round(12 + gl * 48)}px ${Math.round(gl * 6)}px rgba(var(--yn-light), ${(gl * 0.7).toFixed(2)})`);
+    if (ed > 0) shadows.push(`0 0 0 ${ed > 0.6 ? 2 : 1}px rgba(var(--yn-mid), ${ed.toFixed(2)})`);
+    artCss.textContent = `
+      ${clear}
+      ${S} #thumbnail { transform: scale(${k}); transform-origin: center; border-radius: ${r}px !important;
+        box-shadow: ${shadows.length ? shadows.join(', ') : 'none'} !important; transition: transform .3s ease, border-radius .3s ease; }
+      ${S} #thumbnail img { border-radius: ${r}px !important; ${dim > 0 ? `filter: brightness(${(1 - dim).toFixed(2)});` : ''} }
+    `;
+  }
+  applyArt();
   // </site:extras>
 
 
@@ -762,7 +803,8 @@
     const MODE_KEY = 'rice.menuMode';
     let menuMode = 'simple';
     try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
-    const SIMPLE = new Set(['cityMode', 'pixelSize', 'windows', 'traffic', 'clouds', 'rain', 'likeEffect', 'fireworks', 'speed', 'postDim', 'panels', 'darkMode', 'overlayCity']);
+    const SIMPLE = new Set(['cityMode', 'pixelSize', 'windows', 'traffic', 'clouds', 'rain', 'likeEffect', 'fireworks', 'speed', 'postDim', 'panels', 'darkMode', 'overlayCity',
+      'artShow', 'artSize', 'artRound', 'artGlow']);
     const modeBar = h('div', 'igm-modebar');
     const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
       const b = h('button', 'igm-mode', t);
@@ -941,10 +983,11 @@
     addSlider('Speed', 'speed', 0.2, 2.5, 0.05, x2, () => {});
     if (DIM_TARGET) addSlider('Dim under the video', 'postDim', 0, 0.8, 0.05, pct, applyCfg);
     if (OVERLAY) addSlider('City over the page', 'overlayCity', 0, 1, 0.05, pct, () => {});
-    siteMenu(addSelect);
+    siteMenu({ addSelect, addSlider, addToggle, section, pct, int });
     addSelect('Frame rate', 'fps', [['0', 'Auto (screen rate)'], ['60', '60 fps'], ['30', '30 fps'], ['20', '20 fps'], ['15', '15 fps (lightest)']], () => { cfg.fps = +cfg.fps || 0; saveCfg(); });
     addSelect('Menu opening', 'menuAnim', [['cascade', 'Smooth + cascade'], ['smooth', 'Smooth'], ['off', 'Instant']], menuAnimClass);
     menu.appendChild(h('div', 'igm-note', 'Lower the frame rate or use bigger pixels if your computer gets warm.'));
+    siteMenu({ addSelect, addSlider, addToggle, section, pct, int }, 'end');
 
     // ----- Colours -----
     section('Colours');
