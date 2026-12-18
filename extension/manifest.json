@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Ricing",
-  "version": "1.35.0",
+  "version": "1.36.0",
   "description": "Space, Wind, Underwater and Night city looks plus the activity tracker for YouTube, YouTube Music, X, Instagram and Pinterest, and a space, wind, underwater or night city new tab.",
   "icons": {
     "48": "icons/icon.svg",
@@ -54,7 +54,8 @@
         "stats.js",
         "loader.js",
         "settings.js",
-        "frost.js"
+        "frost.js",
+        "cover.js"
       ],
       "run_at": "document_idle"
     }

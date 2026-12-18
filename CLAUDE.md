@@ -259,5 +259,10 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   from ytmusic-player-bar and big prev / play-pause / next buttons that click the player bar's own buttons; hidden while
   a shown video plays or in the miniplayer. (4) Popup scrollbars flashing on open (rows slide in; Firefox sizes the
   window to the content): html overflow-x hidden + scrollbar-width none.
+- 1.36.0 (user: "the cover removal is only for pixel city's settings, move it to [the] universal tab"): the YT Music album
+  cover / video settings and the now-playing buttons moved out of city-ytmusic.js into `cover.js` (static content script
+  + background inject list, music.youtube.com only, active while any look's #ys|yw|yu|yn-vars is on the page). Setting
+  "rice.cover" (same art* keys) on the popup Settings page (coverSettings); ids rice-nowplaying / rice-np-*; colours
+  --rc-light/--rc-mid fall back through yn > yw > yu > ys(pink/purple). city-ytmusic.js is back to its 1.31.0 state.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

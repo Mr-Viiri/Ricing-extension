@@ -554,7 +554,6 @@ const PARTS = {
     ['look', 'sliders', 'Look and speed', 'Speed and frame rate', ['speed', 'postDim', 'overlayCity', 'panels', 'topBars', 'sidebar',
       'darkMode', 'fps', 'menuAnim']],
     ['media', 'image', 'Photos and videos', 'A frosted halo just around them (X)', ['mediaBlur', 'mediaHalo', 'mediaTint', 'mediaEdge']],
-    ['art', 'image', 'Album cover and video', 'The big picture in YouTube Music', ['artShow', 'artControls', 'vidShow', 'artVideo', 'artSize', 'artRound', 'artShadow', 'artGlow', 'artEdge', 'artDim']],
     ['colours', 'palette', 'Colours', 'Preset and the main colours', ['@Preset', '@Sky', '@Windows', '@Neon']],
   ],
 };
@@ -726,6 +725,44 @@ function renderSnap(look, sites, box, items) {
 }
 
 // ---------- Settings: the same for every rice and site ----------
+// Album cover and video on YouTube Music (cover.js, every look): "rice.cover".
+const COVER_DEFAULTS = { artShow: true, artControls: true, vidShow: true, artVideo: true, artSize: 1, artRound: 6, artShadow: 0.5,
+  artGlow: 0, artEdge: 0, artDim: 0 };
+function coverSettings(saved) {
+  const cv = Object.assign({}, COVER_DEFAULTS, saved && typeof saved === 'object' ? saved : {});
+  const box = el('div', 'cover');
+  let timer = null;
+  const store = (now) => { clearTimeout(timer); timer = setTimeout(() => browser.storage.local.set({ 'rice.cover': Object.assign({}, cv) }), now ? 0 : 120); };
+  const draw = () => {
+    box.textContent = '';
+    const tick = (k, label, sub) => box.appendChild(item({ ic: cv[k] ? 'check' : null, iconCls: 'check', label, sub,
+      onClick: () => { cv[k] = !cv[k]; store(true); draw(); } }));
+    tick('artShow', 'Show the album cover', cv.artShow ? null : 'The city or sky shows there');
+    if (!cv.artShow) tick('artControls', 'Buttons and song info in its place');
+    tick('vidShow', 'Show the music video', cv.vidShow ? null : 'The sound keeps playing');
+    tick('artVideo', 'Videos get the same look');
+    const pct = (v) => Math.round(v * 100) + '%';
+    const rows = [['artSize', 'Size', 0.3, 1, 0.05, pct], ['artRound', 'Rounded corners', 0, 60, 1, (v) => Math.round(v) + ' px'],
+      ['artShadow', 'Shadow', 0, 1, 0.05, pct], ['artGlow', 'Glow in the look\'s colour', 0, 1, 0.05, pct], ['artEdge', 'Edge line', 0, 1, 0.05, pct],
+      ['artDim', 'Darken', 0, 0.8, 0.05, pct]];
+    for (const [k, label, min, max, step, fmt] of rows) {
+      const row = el('div', 'ctl');
+      const top = el('div', 'ctl-top');
+      top.appendChild(el('span', null, label));
+      const v = el('span', 'val', fmt(cv[k]));
+      top.appendChild(v);
+      row.appendChild(top);
+      const r = el('input');
+      r.type = 'range';
+      r.min = min; r.max = max; r.step = step; r.value = cv[k];
+      r.addEventListener('input', () => { cv[k] = +r.value; v.textContent = fmt(cv[k]); store(false); });
+      row.appendChild(r);
+      box.appendChild(row);
+    }
+  };
+  draw();
+  return box;
+}
 // Frosted glass (frost.js): blur behind posts, side menus and song lists while a look is on ("rice.frost").
 const FROST_DEFAULTS = { posts: 10, menus: 10, lists: 10, tint: 0.25 };
 function frostSliders(saved) {
@@ -824,7 +861,7 @@ async function settingsPage() {
   nav('settings');
   m.appendChild(backRow('Settings', mainMenu));
   m.appendChild(sep());
-  const o = await browser.storage.local.get(['rice.fps', 'rice.frost']);
+  const o = await browser.storage.local.get(['rice.fps', 'rice.frost', 'rice.cover']);
   const fps = typeof o['rice.fps'] === 'string' ? o['rice.fps'] : '30';
   const choice = (rows, value, pick) => {
     for (const [v, label, sub] of rows) {
@@ -847,6 +884,9 @@ async function settingsPage() {
   m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Frosted glass · every look'));
   m.appendChild(frostSliders(o['rice.frost']));
+  m.appendChild(sep());
+  m.appendChild(el('div', 'title', 'Album cover · YouTube Music'));
+  m.appendChild(coverSettings(o['rice.cover']));
   m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Look settings show'));
   choice(MODE_ROWS, menuMode, (v) => {

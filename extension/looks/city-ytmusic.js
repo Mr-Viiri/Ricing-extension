@@ -12,33 +12,9 @@
   const Z_SKY = 0;
   const COG_AT = 'bottom';        // the cog sits in the bottom right (top right is the profile button)
   const DIM_TARGET = '';          // no "Dim behind posts" here
-  const SITE_DEFAULTS = {          // extra settings only this site has: the big album cover on the player page
-    artShow: true,                // false = no album cover at all (the city shows there; a music video still plays)
-    artSize: 1,                   // size of the cover (share of YouTube Music's own size)
-    artRound: 6,                  // rounded corners (px)
-    artShadow: 0.5,               // dark shadow under the cover
-    artGlow: 0,                   // neon glow around it (the Neon colour)
-    artEdge: 0,                   // a thin line around it (the Windows colour)
-    artDim: 0,                    // darken the cover so it sits in the night
-    artControls: true,            // with the cover off: big buttons and the song's name, artist and album in its place
-    artVideo: true,               // music videos get the same size, corners, shadow, glow, edge and darken
-    vidShow: true,                // false = no music video picture (the sound keeps playing)
-  };
+  const SITE_DEFAULTS = {};       // extra settings only this site has (the album cover: cover.js, every look, 1.36.0)
   const SITE_ENUMS = {};
-  function siteMenu({ addSlider, addToggle, section, pct, int }, part) {  // extra cog menu rows only this site has
-    if (part !== 'end') return;
-    section('Album cover and video');
-    addToggle('Show the album cover', 'artShow', applyArt);
-    addToggle('Without it: buttons and song info there', 'artControls', applyArt);
-    addToggle('Show the music video', 'vidShow', applyArt);
-    addToggle('Videos get the same look', 'artVideo', applyArt);
-    addSlider('Cover size', 'artSize', 0.3, 1, 0.05, pct, applyArt);
-    addSlider('Rounded corners', 'artRound', 0, 60, 1, (v) => int(v) + ' px', applyArt);
-    addSlider('Shadow', 'artShadow', 0, 1, 0.05, pct, applyArt);
-    addSlider('Neon glow', 'artGlow', 0, 1, 0.05, pct, applyArt);
-    addSlider('Edge line', 'artEdge', 0, 1, 0.05, pct, applyArt);
-    addSlider('Darken', 'artDim', 0, 0.8, 0.05, pct, applyArt);
-  }
+  function siteMenu() {}          // extra cog menu rows only this site has
   let off = false;                // true = the look is switched off on this page
   function applyMask() {}         // (overlay mode only) cuts photos and videos out of a canvas
   const CHROME_BOTTOM = 'ytmusic-player-bar'; // a bar fixed at the bottom of the window ('' = none): the lake stays above it
@@ -661,106 +637,6 @@
   requestAnimationFrame(draw);
 
   // <site:extras>
-  // The big picture on the player page: the album cover (#song-image > #thumbnail > img) and, for songs that have
-  // one, the music video (#song-video > #movie_player > video). Size, corners, shadow, glow, edge, darken, or gone.
-  // "Videos get the same look" (artVideo) styles the video like the cover; the video can be hidden on its own (vidShow:
-  // the sound keeps playing). #player's own black box and the video's letterbox bars are made see-through.
-  const artCss = document.createElement('style');
-  document.head.appendChild(artCss);
-  function applyArt() {
-    const P0 = 'html:not(.yn-off) ytmusic-player#player';
-    const S = P0 + ' #song-image', V = P0 + ' #song-video';
-    const k = num01(+cfg.artSize || 1, 0.3, 1), r = Math.max(0, +cfg.artRound || 0);
-    const sh = num01(+cfg.artShadow || 0, 0, 1), gl = num01(+cfg.artGlow || 0, 0, 1);
-    const ed = num01(+cfg.artEdge || 0, 0, 1), dim = num01(+cfg.artDim || 0, 0, 0.9);
-    const shadows = [];
-    if (sh > 0) shadows.push(`0 ${Math.round(10 + sh * 20)}px ${Math.round(30 + sh * 50)}px rgba(0, 0, 0, ${(sh * 0.85).toFixed(2)})`);
-    if (gl > 0) shadows.push(`0 0 ${Math.round(12 + gl * 48)}px ${Math.round(gl * 6)}px rgba(var(--yn-light), ${(gl * 0.7).toFixed(2)})`);
-    if (ed > 0) shadows.push(`0 0 0 ${ed > 0.6 ? 2 : 1}px rgba(var(--yn-mid), ${ed.toFixed(2)})`);
-    const shadow = shadows.length ? shadows.join(', ') : 'none', bright = dim > 0 ? `filter: brightness(${(1 - dim).toFixed(2)});` : '';
-    let css = P0 + ' { background: transparent !important; }';            // no black box around the picture
-    if (!cfg.artShow) css += `${S} { display: none !important; }`;
-    else css += `
-      ${S} #thumbnail { transform: scale(${k}); transform-origin: center; border-radius: ${r}px !important;
-        box-shadow: ${shadow} !important; transition: transform .3s ease, border-radius .3s ease; }
-      ${S} #thumbnail img { border-radius: ${r}px !important; ${bright} }`;
-    if (!cfg.vidShow) css += `${V} { visibility: hidden !important; }`;
-    else if (cfg.artVideo) css += `
-      ${V} { transform: scale(${k}); transform-origin: center; transition: transform .3s ease; }
-      ${V} .html5-video-player, ${V} .html5-video-container, ${V} .player-wrapper { background: transparent !important; }
-      ${V} video { border-radius: ${r}px !important; box-shadow: ${shadow} !important; ${bright} }
-      ${V} .html5-video-container { overflow: visible !important; }`;
-    artCss.textContent = css;
-    placeNowPlaying();
-  }
-
-  // With the cover off (artControls): the song's name, artist · album and big previous / play-pause / next buttons sit
-  // where the cover was. They press YouTube Music's own buttons in the player bar, and read the song from it.
-  const SVGNS = 'http://www.w3.org/2000/svg';
-  const svgIcon = (d) => { const s = document.createElementNS(SVGNS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
-    const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', d); s.appendChild(p); return s; };
-  const ICON = { prev: 'M6 5h2v14H6zM20 5v14L9.5 12z', next: 'M16 5h2v14h-2zM4 5v14l10.5-7z', play: 'M7 4.5v15L19.5 12z', pause: 'M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z' };
-  const np = document.createElement('div');
-  np.id = 'yn-nowplaying';
-  const npTitle = document.createElement('div'); npTitle.className = 'yn-np-title';
-  const npSub = document.createElement('div'); npSub.className = 'yn-np-sub';
-  const npBtns = document.createElement('div'); npBtns.className = 'yn-np-btns';
-  const press = (sel) => () => { const b = document.querySelector('ytmusic-player-bar ' + sel); if (b) b.click(); setTimeout(placeNowPlaying, 150); };
-  const mkBtn = (cls, label, icon, sel) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'yn-np-b ' + cls; b.title = label;
-    b.setAttribute('aria-label', label); b.appendChild(svgIcon(icon)); b.addEventListener('click', press(sel)); npBtns.appendChild(b); return b; };
-  mkBtn('yn-np-prev', 'Previous', ICON.prev, '.previous-button');
-  const npPlay = mkBtn('yn-np-play', 'Play / pause', ICON.pause, '#play-pause-button');
-  mkBtn('yn-np-next', 'Next', ICON.next, '.next-button');
-  np.append(npTitle, npSub, npBtns);
-  document.body.appendChild(np);
-  const npCss = document.createElement('style');
-  npCss.textContent = `
-    #yn-nowplaying { position: fixed; z-index: 5; display: none; flex-direction: column; align-items: center; justify-content: center;
-      gap: 10px; text-align: center; pointer-events: none; font-family: "YouTube Sans", Roboto, Arial, sans-serif; color: #fff; }
-    #yn-nowplaying.yn-np-on { display: flex; }
-    html.yn-off #yn-nowplaying { display: none !important; }
-    .yn-np-title { font-size: clamp(22px, 3vw, 40px); font-weight: 700; line-height: 1.15; max-width: 100%; overflow-wrap: anywhere;
-      text-shadow: 0 0 14px rgba(var(--yn-light), 0.55), 0 2px 18px rgba(0, 0, 0, 0.8); }
-    .yn-np-sub { font-size: clamp(14px, 1.4vw, 18px); color: rgba(255, 255, 255, 0.75); max-width: 100%;
-      text-shadow: 0 0 10px rgba(var(--yn-mid), 0.5), 0 1px 10px rgba(0, 0, 0, 0.9); }
-    .yn-np-btns { display: flex; align-items: center; gap: 22px; margin-top: 14px; pointer-events: auto; }
-    .yn-np-b { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; padding: 0; cursor: pointer;
-      color: #fff; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(var(--yn-mid), 0.45);
-      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-      box-shadow: 0 0 18px rgba(var(--yn-mid), 0.25); transition: transform .15s, box-shadow .2s, background .2s; }
-    .yn-np-b svg { width: 30px; height: 30px; fill: currentColor; }
-    .yn-np-play { width: 88px; height: 88px; border-color: rgba(var(--yn-light), 0.7); box-shadow: 0 0 26px rgba(var(--yn-light), 0.4); }
-    .yn-np-play svg { width: 42px; height: 42px; }
-    .yn-np-b:hover { transform: scale(1.07); background: rgba(var(--yn-mid), 0.25); box-shadow: 0 0 28px rgba(var(--yn-light), 0.55); }
-    .yn-np-b:focus-visible { outline: 2px solid rgb(var(--yn-light)); outline-offset: 3px; }
-  `;
-  document.head.appendChild(npCss);
-  let npPaused = null;
-  function placeNowPlaying() {
-    const player = document.querySelector('ytmusic-player#player');
-    const vid = player && player.querySelector('#song-video');
-    const videoShown = vid && cfg.vidShow && getComputedStyle(vid).display !== 'none';
-    const r = player && player.getBoundingClientRect();
-    const on = !off && !cfg.artShow && cfg.artControls && r && r.width > 160 && r.height > 160 && !videoShown &&
-      player.getAttribute('player-ui-state') !== 'MINIPLAYER';
-    np.classList.toggle('yn-np-on', !!on);
-    if (!on) return;
-    np.style.left = r.left + 'px'; np.style.top = r.top + 'px'; np.style.width = r.width + 'px'; np.style.height = r.height + 'px';
-    const bar = document.querySelector('ytmusic-player-bar');
-    const title = bar && bar.querySelector('.title'), by = bar && bar.querySelector('.byline');
-    const tt = title ? title.textContent.trim() : '', bt = by ? by.textContent.replace(/\s+/g, ' ').trim() : '';
-    if (npTitle.textContent !== tt) npTitle.textContent = tt;
-    if (npSub.textContent !== bt) npSub.textContent = bt;
-    const v = document.querySelector('video'), paused = v ? v.paused : false;
-    if (paused !== npPaused) {
-      npPaused = paused;
-      npPlay.replaceChildren(svgIcon(paused ? ICON.play : ICON.pause));
-      npPlay.title = paused ? 'Play' : 'Pause';
-    }
-  }
-  setInterval(() => { if (!document.hidden) placeNowPlaying(); }, 400);
-  window.addEventListener('resize', placeNowPlaying);
-  applyArt();
 
   // </site:extras>
 
@@ -887,8 +763,7 @@
     const MODE_KEY = 'rice.menuMode';
     let menuMode = 'simple';
     try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
-    const SIMPLE = new Set(['cityMode', 'pixelSize', 'windows', 'traffic', 'clouds', 'rain', 'likeEffect', 'fireworks', 'speed', 'postDim', 'panels', 'darkMode', 'overlayCity',
-      'artShow', 'artControls', 'vidShow', 'artVideo', 'artSize', 'artRound', 'artGlow']);
+    const SIMPLE = new Set(['cityMode', 'pixelSize', 'windows', 'traffic', 'clouds', 'rain', 'likeEffect', 'fireworks', 'speed', 'postDim', 'panels', 'darkMode', 'overlayCity']);
     const modeBar = h('div', 'igm-modebar');
     const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
       const b = h('button', 'igm-mode', t);
@@ -1067,11 +942,10 @@
     addSlider('Speed', 'speed', 0.2, 2.5, 0.05, x2, () => {});
     if (DIM_TARGET) addSlider('Dim under the video', 'postDim', 0, 0.8, 0.05, pct, applyCfg);
     if (OVERLAY) addSlider('City over the page', 'overlayCity', 0, 1, 0.05, pct, () => {});
-    siteMenu({ addSelect, addSlider, addToggle, section, pct, int });
+    siteMenu(addSelect);
     addSelect('Frame rate', 'fps', [['0', 'Auto (screen rate)'], ['60', '60 fps'], ['30', '30 fps'], ['20', '20 fps'], ['15', '15 fps (lightest)']], () => { cfg.fps = +cfg.fps || 0; saveCfg(); });
     addSelect('Menu opening', 'menuAnim', [['cascade', 'Smooth + cascade'], ['smooth', 'Smooth'], ['off', 'Instant']], menuAnimClass);
     menu.appendChild(h('div', 'igm-note', 'Lower the frame rate or use bigger pixels if your computer gets warm.'));
-    siteMenu({ addSelect, addSlider, addToggle, section, pct, int }, 'end');
 
     // ----- Colours -----
     section('Colours');
