@@ -205,5 +205,8 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
 - 1.29.0 (user: "the northern lights speed up randomly and then slow back down"): drawAurora ran on `t * sp * (1 + aurStorm * 0.8)`,
   so a burst fading in/out rescaled ALL elapsed time and the lights raced. Now `aurClock += dt * sp` (dt capped 0.1) and
   bursts only brighten. Any time-based effect with a changing speed must integrate a clock like this, never scale t.
+- 1.30.0 (user: "northern lights are on top of the stories and recommended people on Instagram"): the IG overlay mask
+  (`updateMediaRects`) only cut out pictures of 140px+, so avatars got the screen-blended sky. All 4 IG looks now cut out
+  img/video from 28px; small square ones (`round`) get an ellipse cut-out in applyMask so no dark corners.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

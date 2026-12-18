@@ -132,9 +132,10 @@
     for (const els of mediaEls) {
       for (let i = 0; i < els.length; i++) {
         const r = els[i].getBoundingClientRect();
-        if (r.width < 140 || r.height < 140) continue;
+        if (r.width < 28 || r.height < 28) continue;   // 1.30.0: story circles and suggested people too, not only posts
         if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) continue;
-        list.push({ left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom });
+        list.push({ left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom,
+          round: r.width < 140 && Math.abs(r.width - r.height) < 4 });   // small square pictures on Instagram are round avatars
       }
     }
     // drop rectangles that sit completely inside another one
@@ -154,7 +155,10 @@
     if (!mediaRects.length) return;
     c.beginPath();
     c.rect(0, 0, W, H);
-    for (const r of mediaRects) c.rect(r.left - ox, r.top - oy, r.width, r.height);
+    for (const r of mediaRects) {
+      if (r.round) { c.moveTo(r.left - ox + r.width, r.top - oy + r.height / 2); c.ellipse(r.left - ox + r.width / 2, r.top - oy + r.height / 2, r.width / 2 + 1, r.height / 2 + 1, 0, 0, Math.PI * 2); }
+      else c.rect(r.left - ox, r.top - oy, r.width, r.height);
+    }
     c.clip('evenodd');
   }
 
