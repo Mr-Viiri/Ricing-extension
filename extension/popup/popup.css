@@ -7,6 +7,10 @@ html.mc:not(.theme-cosmic):not(.theme-orbit) {
   --a: rgb(var(--mc-a)); --c: rgb(var(--mc-c));
 }
 * { box-sizing: border-box; }
+/* no scrollbars flashing while the menu opens (rows slide in from the side / below, and Firefox sizes the window to
+   the content): never scroll sideways, and hide the up-down bar (long pages still scroll with the wheel or a swipe) */
+html { overflow-x: hidden; scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
 body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .page { padding: 4px 0; }
 .page[hidden] { display: none; }
@@ -65,6 +69,10 @@ body { margin: 0; width: 320px; background: var(--bg); color: var(--ink); font: 
 .ctl .val { color: var(--dim); font-size: 12px; }
 .ctl select { max-width: 150px; background: #1f1e25; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; font: inherit; font-size: 12px; padding: 2px 4px; }
 .ctl input[type="range"] { width: 100%; margin: 2px 0 0; accent-color: var(--acc); }
+.ctl.choice { padding: 4px 0 2px; }
+.ctl.choice .choice-lab { padding: 0 12px 0 38px; min-height: 20px; }
+.ctl.choice .choice-row { padding-left: 38px; }
+.ctl.choice .choice-row .ic { margin-left: -26px; }
 .ctl input[type="color"] { width: 32px; height: 20px; border: 0; padding: 0; background: none; }
 .cog .note { margin: 4px 12px 8px; }
 

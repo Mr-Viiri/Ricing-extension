@@ -245,5 +245,19 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   .theme-orbit; the 59 hard-coded hexes + 3 rgba() in Orbit rules/keyframes were converted), each tinted with the
   colour at the grey's own brightness. Aurora unchanged. New Orbit colour? Use var(--oN), never a hex.
   Popup test: a stub `browser` page serving extension/ (in-memory storage) in the browser pane.
+- 1.35.0: (1) Frosted glass for EVERY look (user: "blur around" X posts + the left menu, YT Music song lists, "add them
+  also to the other sites"): `frost.js` (static content script + background's inject list) puts backdrop-filter blur +
+  a background-IMAGE tint (keeps the site's own hover/playing colours) on posts / menus / lists per site (PARTS table) while
+  a look's #<p>-vars style is on the page. Setting "rice.frost" {posts, menus, lists, tint} on the popup Settings page
+  (frostSliders). YouTube, YT Music, X only: on IG/PN the sky is drawn OVER the page, so glass under a post can't soften
+  it. The Night-city-only frost added to city-x/city-ytmusic earlier was removed (X keeps "Blur just around media").
+  HEADLESS FIREFOX SCREENSHOTS DON'T DRAW backdrop-filter AT ALL (even a plain test page): check blur in Chrome.
+  (2) Popup: lists with <= 4 options (SHORT_LIST) show as ticked rows (choiceRows) instead of a native <select>, in both
+  renderCog and renderSnap (user: "i cant select between fireworks / lighting"; the look and settings.js switched fine
+  in tests, so the native dropdown in the Firefox popup was the suspect). (3) YT Music city: artControls (default on):
+  with the cover off, #yn-nowplaying (fixed, placed over ytmusic-player#player every 400 ms) shows the title + byline
+  from ytmusic-player-bar and big prev / play-pause / next buttons that click the player bar's own buttons; hidden while
+  a shown video plays or in the miniplayer. (4) Popup scrollbars flashing on open (rows slide in; Firefox sizes the
+  window to the content): html overflow-x hidden + scrollbar-width none.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.

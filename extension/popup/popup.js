@@ -553,8 +553,8 @@ const PARTS = {
     ['like', 'bolt', 'Like effect', 'Lightning or fireworks', ['likeEffect', 'fireworks', 'likeTicker']],
     ['look', 'sliders', 'Look and speed', 'Speed and frame rate', ['speed', 'postDim', 'overlayCity', 'panels', 'topBars', 'sidebar',
       'darkMode', 'fps', 'menuAnim']],
-    ['media', 'image', 'Photos and videos', 'A frosted halo around them (X)', ['mediaBlur', 'mediaHalo', 'mediaTint', 'mediaEdge']],
-    ['art', 'image', 'Album cover and video', 'The big picture in YouTube Music', ['artShow', 'vidShow', 'artVideo', 'artSize', 'artRound', 'artShadow', 'artGlow', 'artEdge', 'artDim']],
+    ['media', 'image', 'Photos and videos', 'A frosted halo just around them (X)', ['mediaBlur', 'mediaHalo', 'mediaTint', 'mediaEdge']],
+    ['art', 'image', 'Album cover and video', 'The big picture in YouTube Music', ['artShow', 'artControls', 'vidShow', 'artVideo', 'artSize', 'artRound', 'artShadow', 'artGlow', 'artEdge', 'artDim']],
     ['colours', 'palette', 'Colours', 'Preset and the main colours', ['@Preset', '@Sky', '@Windows', '@Neon']],
   ],
 };
@@ -632,6 +632,21 @@ function partCards(look, items, parent) {
 }
 
 // a look's settings from the saved copy: each change waits in "cog.pending.<look>.<site>" for settings.js
+// A look's list with only a few choices (Night city's rainy / clear night, Wind's sky...) shows as ticked rows,
+// like the rest of the menu: a native dropdown in the add-on window can fail to open or stay open in Firefox
+// (user, 1.35.0: "i cant select between fireworks / lighting"). Longer lists keep the dropdown.
+const SHORT_LIST = 4;
+function choiceRows(it, pick) {
+  const w = el('div', 'ctl choice');
+  w.appendChild(el('div', 'ctl-top choice-lab', it.label));
+  for (const [v, t] of it.options) {
+    const on = String(v) === String(it.value);
+    w.appendChild(item({ ic: on ? 'check' : null, iconCls: 'check', label: t, cls: 'choice-row' + (on ? ' chosen' : ''),
+      onClick: () => { if (!on) pick(v); } }));
+  }
+  return w;
+}
+
 function renderSnap(look, sites, box, items) {
   const setKey = async (k, value) => {
     const keys = sites.map((id) => 'cog.pending.' + look + '.' + id);
@@ -668,6 +683,10 @@ function renderSnap(look, sites, box, items) {
         renderSnap(look, sites, box, items);
       } });
       put(it, r);
+      continue;
+    }
+    if (it.type === 'select' && it.options.length <= SHORT_LIST) {
+      put(it, choiceRows(it, (v) => { it.value = v; setKey(it.k, v); body.remove(); renderSnap(look, sites, box, items); }));
       continue;
     }
     const row = el('div', 'ctl');
@@ -707,6 +726,37 @@ function renderSnap(look, sites, box, items) {
 }
 
 // ---------- Settings: the same for every rice and site ----------
+// Frosted glass (frost.js): blur behind posts, side menus and song lists while a look is on ("rice.frost").
+const FROST_DEFAULTS = { posts: 10, menus: 10, lists: 10, tint: 0.25 };
+function frostSliders(saved) {
+  const fr = Object.assign({}, FROST_DEFAULTS, saved && typeof saved === 'object' ? saved : {});
+  const box = el('div', 'frost');
+  let timer = null;
+  const px = (v) => (+v <= 0 ? 'Off' : Math.round(v) + ' px');
+  const rows = [['posts', 'Behind posts and videos', 0, 30, 1, px], ['menus', 'Behind the side menus', 0, 30, 1, px],
+    ['lists', 'Behind songs in lists', 0, 30, 1, px], ['tint', 'Glass darkness', 0, 0.8, 0.05, (v) => Math.round(v * 100) + '%']];
+  for (const [k, label, min, max, step, fmt] of rows) {
+    const row = el('div', 'ctl');
+    const top = el('div', 'ctl-top');
+    top.appendChild(el('span', null, label));
+    const v = el('span', 'val', fmt(fr[k]));
+    top.appendChild(v);
+    row.appendChild(top);
+    const r = el('input');
+    r.type = 'range';
+    r.min = min; r.max = max; r.step = step; r.value = fr[k];
+    r.addEventListener('input', () => {
+      fr[k] = +r.value;
+      v.textContent = fmt(fr[k]);
+      clearTimeout(timer);
+      timer = setTimeout(() => browser.storage.local.set({ 'rice.frost': Object.assign({}, fr) }), 120);
+    });
+    row.appendChild(r);
+    box.appendChild(row);
+  }
+  box.appendChild(el('p', 'note', 'YouTube, YouTube Music and X. On Instagram and Pinterest the sky is drawn over the page, so there is nothing to put glass under.'));
+  return box;
+}
 // Plain menu rows like the rest of the menu: a ticked row is the current choice.
 const FPS_ROWS = [['0', 'Auto', 'As smooth as your screen allows'], ['60', '60 fps', null], ['30', '30 fps', 'Default'],
   ['20', '20 fps', null], ['15', '15 fps', 'Lightest on your computer']];
@@ -774,7 +824,7 @@ async function settingsPage() {
   nav('settings');
   m.appendChild(backRow('Settings', mainMenu));
   m.appendChild(sep());
-  const o = await browser.storage.local.get('rice.fps');
+  const o = await browser.storage.local.get(['rice.fps', 'rice.frost']);
   const fps = typeof o['rice.fps'] === 'string' ? o['rice.fps'] : '30';
   const choice = (rows, value, pick) => {
     for (const [v, label, sub] of rows) {
@@ -794,6 +844,9 @@ async function settingsPage() {
   m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Frame rate · every look'));
   choice(FPS_ROWS, fps, (v) => browser.storage.local.set({ 'rice.fps': v }).then(settingsPage));
+  m.appendChild(sep());
+  m.appendChild(el('div', 'title', 'Frosted glass · every look'));
+  m.appendChild(frostSliders(o['rice.frost']));
   m.appendChild(sep());
   m.appendChild(el('div', 'title', 'Look settings show'));
   choice(MODE_ROWS, menuMode, (v) => {
@@ -875,6 +928,10 @@ function renderCog(look, box, items, head) {
     if (it.type === 'toggle') {
       put(it, item({ ic: it.value ? 'check' : null, iconCls: 'check', label: it.label,
         onClick: () => send(it.i, !it.value, true) }));
+      continue;
+    }
+    if (it.type === 'select' && it.options.length <= SHORT_LIST) {
+      put(it, choiceRows(it, (v) => send(it.i, v, true)));
       continue;
     }
     const row = el('div', 'ctl');

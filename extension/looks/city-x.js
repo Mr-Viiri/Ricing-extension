@@ -15,7 +15,7 @@
     panels: 'glass',              // X's dark boxes (side cards, search): 'glass', 'clear' or 'solid' (X's own)
     topBars: 'clear',             // the sticky bars on top (For you / Following, the search bar): 'clear', 'glass' or 'solid'
     sidebar: 'search',            // right column: 'search' (only the search box), 'trim' (no trends / who to follow), 'all'
-    mediaBlur: 8,                 // frosted halo around photos and videos: blur in px (0 = off)
+    mediaBlur: 0,                 // frosted halo just around photos and videos: blur in px (0 = off)
     mediaHalo: 16,                // how far the halo reaches past the picture (px)
     mediaTint: 0.35,              // how dark the halo is
     mediaEdge: 0.15,              // a faint light line around the picture
@@ -28,8 +28,8 @@
       addSelect('Right column', 'sidebar', [['search', 'Only the search box'], ['trim', 'No trends or who to follow'], ['all', 'Everything']], applySidebar);
       return;
     }
-    section('Photos and videos');  // its own section, before Colours
-    addSlider('Blur around media', 'mediaBlur', 0, 24, 1, (v) => (v <= 0 ? 'Off' : int(v) + ' px'), applyMedia);
+    section('Photos and videos');  // its own section, before Colours (frosted glass behind posts: Settings, frost.js)
+    addSlider('Blur just around media', 'mediaBlur', 0, 24, 1, (v) => (v <= 0 ? 'Off' : int(v) + ' px'), applyMedia);
     addSlider('Halo size', 'mediaHalo', 4, 40, 1, (v) => int(v) + ' px', applyMedia);
     addSlider('Halo darkness', 'mediaTint', 0, 0.8, 0.05, pct, applyMedia);
     addSlider('Edge line', 'mediaEdge', 0, 0.6, 0.05, pct, applyMedia);
@@ -770,6 +770,7 @@
     markMedia();
   }
   applyMedia();
+
   setInterval(() => { if (!document.hidden) markMedia(); }, 500);
 
   // Clear every box between X's columns and <body>, whatever X names its app root.
@@ -952,7 +953,7 @@
     let menuMode = 'simple';
     try { if (localStorage.getItem(MODE_KEY) === 'advanced') menuMode = 'advanced'; } catch (e) {}
     const SIMPLE = new Set(['cityMode', 'pixelSize', 'windows', 'traffic', 'clouds', 'rain', 'likeEffect', 'fireworks', 'speed', 'postDim', 'panels', 'darkMode', 'overlayCity',
-      'topBars', 'sidebar', 'mediaBlur', 'mediaTint']);
+      'topBars', 'sidebar']);
     const modeBar = h('div', 'igm-modebar');
     const modeBtns = [['simple', 'Simple'], ['advanced', 'Advanced']].map(([m, t]) => {
       const b = h('button', 'igm-mode', t);
