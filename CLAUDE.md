@@ -239,5 +239,11 @@ Built Dec 2026 from the four userscript repos, which stay the source of truth fo
   cover and video": vidShow (hide the music video picture, visibility hidden, the sound plays on) and artVideo (default
   on: the video gets the cover's size/corners/shadow/glow/edge/darken; scale on #song-video, the rest on its <video>;
   the player's black backgrounds and letterbox bars made see-through). Tested on a mock in headless Firefox.
+- 1.34.0 (user: "when i change the [menu] color it only changes it for aurora"): applyMenuColor (theme.js) now also
+  tints Classic (--mc-bg/hover/line/dim/a/c, mapped onto --bg etc. by `html.mc:not(.theme-cosmic):not(.theme-orbit)`
+  in popup.css; html.mc is set while a colour is chosen) and Orbit: its six greys are vars --o1..--o6 (rgb triplets in
+  .theme-orbit; the 59 hard-coded hexes + 3 rgba() in Orbit rules/keyframes were converted), each tinted with the
+  colour at the grey's own brightness. Aurora unchanged. New Orbit colour? Use var(--oN), never a hex.
+  Popup test: a stub `browser` page serving extension/ (in-memory storage) in the browser pane.
 - README is written for people using the add-on (user, 2026-12-15): no build/dev sections there; dev notes go here.
 - Not done yet (offered, not approved): auto-updates via `update_url` + `updates.json` + signed xpi in a release.
