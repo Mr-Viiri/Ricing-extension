@@ -2,7 +2,7 @@
 
 Ricing turns **YouTube, YouTube Music, X, Instagram and Pinterest** (and your **new tab**) into a quiet,
 animated night scene. Pick a look for each site, and every like you give becomes part of it: a star in your galaxy,
-a gust in the wind, a burst of bubbles in the water.
+a gust in the wind, a burst of bubbles in the water, lightning or fireworks over a pixel city.
 
 <p align="center"><img src="docs/screenshots/x-stars.jpg" width="49%" alt="X with the Space look"> <img src="docs/screenshots/x-night-wind.jpg" width="49%" alt="X with the Wind look"></p>
 
@@ -13,7 +13,7 @@ a gust in the wind, a burst of bubbles in the water.
 | **Space** ✦ A black sky full of twinkling stars. Each like sends a star flying into your own galaxy, which grows as you go. Prefer something different? Make it a black hole or a little solar system. | <img src="docs/screenshots/instagram-stars.jpg" alt="Instagram with Space"> |
 | **Wind** 🌙 A night sky with northern lights you can restyle (curtains, veil, windblown or corona) or soft clouds if you prefer, swirling wind and a moon that follows the real moon phase. Every like stirs up a gust that swirls into the wind. | <img src="docs/screenshots/youtube-night-wind.jpg" alt="YouTube with Wind"> |
 | **Underwater** 🐟 Deep blue water with light falling from above, gentle currents and schools of fish swimming with the flow. Likes send up bubbles. | <img src="docs/screenshots/x-underwater.jpg" alt="X with Underwater"> |
-| **Night city** 🌃 A pixel-art city at night: a dithered sky over a black skyline, lit windows, neon signs, an LED ticker and traffic on the streets. Pick a rainy night, where each like sends lightning into the tallest tower and the lights go out and come back, or a clear night with a moon, searchlights and a blimp, where each like sets off fireworks. | |
+| **Night city** 🌃 A pixel-art city at night: a dithered sky over a black skyline, lit windows, neon signs, an LED ticker and traffic on the streets. Pick a rainy night, where each like sends lightning into the tallest tower and the lights go out and come back, or a clear night with a moon, searchlights and a blimp, where each like sets off fireworks. | <img src="docs/screenshots/youtube-night-city.jpg" alt="YouTube with Night city"> |
 
 Use one look everywhere, or a different one on each site.
 
@@ -29,18 +29,19 @@ yet), and choose from several clock styles, from stardust digits to wind-blown p
 
 Click the ✦ icon in your toolbar:
 
-- **Space, Wind, Underwater, Night city:** tick the sites (and the new tab) that should use each look. The **gear** next to a
-  site opens that look's settings just for that site: colours, how many stars or fish, speed, size, glow, how the
-  like effect looks and much more. The gear next to the look's name changes all sites at once.
+- **Pick a look:** tap Space, Wind, Underwater or Night city, then tap the sites (and the new tab) that should wear
+  it. **<Look> settings** opens that look's settings: colours, how many stars or fish, speed, size, glow, how the like
+  effect looks and much more, for one site or every site at once.
 - **Tracker:** your likes, the time you spend on each site, your sessions and the average session, with a
   two-week chart.
-- **Settings:** the menu's own style (**Classic**, **Aurora** northern lights or the **Orbit** star map), how much
-  the menu moves (animations from **1 Calm** to **3 Wild**), the frame rate for every look (lower is lighter on your
-  computer), and whether the settings show just the main options (**Simple**) or everything (**Advanced**).
+- **Settings:** the menu's own style (**Classic**, **Aurora** northern lights or the **Orbit** star map), a
+  **menu colour** of your choice, how much the menu moves (animations from **1 Calm** to **3 Wild**), the frame rate
+  for every look (lower is lighter on your computer), and whether the settings show just the main options
+  (**Simple**) or everything (**Advanced**).
 
 Changes show up straight away, no reload needed.
 
-<p align="center"><img src="docs/screenshots/popup-looks.jpg" width="240" alt="The menu"> <img src="docs/screenshots/popup-rice.jpg" width="240" alt="A look with a gear for each site"> <img src="docs/screenshots/popup-site-settings.jpg" width="240" alt="Space settings for YouTube"></p>
+<p align="center"><img src="docs/screenshots/popup-looks.jpg" width="240" alt="The menu with the look picker"> <img src="docs/screenshots/popup-site-settings.jpg" width="240" alt="Space settings for YouTube"></p>
 <p align="center"><img src="docs/screenshots/popup-tracker.jpg" width="240" alt="Tracker"> <img src="docs/screenshots/popup-settings.jpg" width="240" alt="Settings"></p>
 
 ## Activity tracker
